@@ -1,0 +1,73 @@
+import { expect, test } from '@playwright/test';
+import { E2E_ADMIN } from '../playwright.config';
+
+const nuevoEmail = () => `e2e-${Date.now()}-${Math.round(Math.random() * 1e6)}@mail.com`;
+
+test('registro → mi cuenta → cerrar sesión', async ({ page }) => {
+  const email = nuevoEmail();
+  await page.goto('/registro');
+  await page.getByLabel('Nombre').fill('Lucía');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Contraseña').fill('contraseña1');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible();
+});
+
+test('un email ya registrado muestra el aviso del servidor', async ({ page }) => {
+  const email = nuevoEmail();
+  for (let i = 0; i < 2; i++) {
+    await page.goto('/registro');
+    await page.getByLabel('Nombre').fill('Lucía');
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Contraseña').fill('contraseña1');
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+    if (i === 0) {
+      await expect(page).toHaveURL(/\/cuenta$/);
+      await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    }
+  }
+  await expect(page.getByRole('alert')).toHaveText('Ya existe una cuenta con ese email');
+});
+
+test('un usuario normal que visita /admin vuelve a la portada', async ({ page }) => {
+  await page.goto('/registro');
+  await page.getByLabel('Nombre').fill('Pablo');
+  await page.getByLabel('Email').fill(nuevoEmail());
+  await page.getByLabel('Contraseña').fill('contraseña1');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('link', { name: 'Administración' })).toHaveCount(0);
+});
+
+test('el administrador ve el panel con el número de usuarios', async ({ page }) => {
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/login\?volver=%2Fadmin$/);
+  await page.getByLabel('Email').fill(E2E_ADMIN.email);
+  await page.getByLabel('Contraseña').fill(E2E_ADMIN.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Panel de administración' })).toBeVisible();
+  await expect(page.getByTestId('stat-users')).toHaveText(/^\d+$/);
+});
+
+test('la app se puede recorrer con teclado: Tab llega primero a "Saltar al contenido"', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Saltar al contenido' });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main#contenido')).toBeFocused();
+});

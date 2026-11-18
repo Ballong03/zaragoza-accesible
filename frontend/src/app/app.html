@@ -1,16 +1,38 @@
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
+<app-server-status-banner />
+
 <header class="border-bottom bg-white">
   <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
     <a class="navbar-brand fw-bold fs-4 text-decoration-none text-dark" routerLink="/">
       Zaragoza Accesible
     </a>
     <nav aria-label="Principal">
-      <ul class="nav flex-wrap">
+      <ul class="nav flex-wrap align-items-center">
         <li class="nav-item">
           <a class="nav-link" routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page"
              [routerLinkActiveOptions]="{ exact: true }">Mapa</a>
         </li>
+        @if (auth.user()) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/cuenta" routerLinkActive="active" ariaCurrentWhenActive="page">Mi cuenta</a>
+          </li>
+          @if (auth.isAdmin()) {
+            <li class="nav-item">
+              <a class="nav-link" routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">Administración</a>
+            </li>
+          }
+          <li class="nav-item">
+            <button type="button" class="btn btn-link nav-link" (click)="logout()">Cerrar sesión</button>
+          </li>
+        } @else {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Iniciar sesión</a>
+          </li>
+          <li class="nav-item">
+            <a class="btn btn-primary ms-md-2" routerLink="/registro">Crear cuenta</a>
+          </li>
+        }
       </ul>
     </nav>
   </div>

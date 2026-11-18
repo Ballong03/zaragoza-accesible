@@ -1,0 +1,27 @@
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<header class="border-bottom bg-white">
+  <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
+    <a class="navbar-brand fw-bold fs-4 text-decoration-none text-dark" routerLink="/">
+      Zaragoza Accesible
+    </a>
+    <nav aria-label="Principal">
+      <ul class="nav flex-wrap">
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page"
+             [routerLinkActiveOptions]="{ exact: true }">Mapa</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="contenido" tabindex="-1" #main class="container py-4">
+  <router-outlet />
+</main>
+
+<footer class="border-top py-3 mt-auto">
+  <div class="container small">
+    Zaragoza Accesible · Práctica final del Máster Full-Stack JS
+  </div>
+</footer>

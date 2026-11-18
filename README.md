@@ -1,23 +1,106 @@
 # Zaragoza Accesible
 
-Mapa web de Zaragoza con rutas a pie adaptadas a personas con movilidad reducida o dificultades de visión, y avisos de incidencias (obras, ascensores averiados…) validados por un administrador.
+Mapa web de Zaragoza con rutas a pie adaptadas a personas con movilidad reducida o dificultades de visión, y avisos de incidencias (obras, ascensores averiados…) que valida un administrador.
 
-Práctica final del Máster Full-Stack JS. Diseño completo en [`docs/superpowers/specs`](docs/superpowers/specs/).
+Práctica final del Máster Full-Stack JS. Diseño completo en [`docs/superpowers/specs`](docs/superpowers/specs/) y planes de trabajo en [`docs/superpowers/plans`](docs/superpowers/plans/).
+
+| Parte | Tecnología |
+|---|---|
+| Front (`frontend/`) | Angular, Bootstrap 5.3 |
+| Back (`backend/`) | Node 22, Express 5, TypeScript, Drizzle ORM |
+| Base de datos | PostgreSQL 16 + PostGIS |
+| Pruebas | Vitest, supertest, Playwright, axe |
 
 ## Arranque en local
 
 Requisitos: Node 22 y Docker.
 
-```bash
-cp .env.example .env          # y rellena JWT_SECRET
-docker compose up -d db       # PostgreSQL 16 + PostGIS
-cd backend && npm install && npm run dev
-```
+1. Copia la configuración de ejemplo y rellena `JWT_SECRET`, con al menos 32 caracteres:
 
-La API queda en http://localhost:3000/api/health.
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Arranca PostgreSQL 16 con PostGIS:
+
+   ```bash
+   docker compose up -d db
+   ```
+
+3. Arranca la API en http://localhost:3000/api:
+
+   ```bash
+   cd backend && npm install && npm run dev
+   ```
+
+4. Crea la cuenta de administrador, usando `ADMIN_EMAIL` y `ADMIN_PASSWORD` del `.env`:
+
+   ```bash
+   cd backend && npm run seed:admin
+   ```
+
+5. En otra terminal, arranca la web en http://localhost:4200:
+
+   ```bash
+   cd frontend && npm install && npm start
+   ```
 
 ## Pruebas
 
 ```bash
-cd backend && npm test
+cd backend && npm test                      # API contra la base de datos de pruebas
+cd frontend && npx ng test --watch=false    # componentes y servicios
+cd frontend && npm run e2e                  # flujos completos y accesibilidad (axe)
 ```
+
+GitHub Actions ejecuta todo esto en cada push (`.github/workflows/ci.yml`).
+
+## Variables de entorno (back)
+
+| Variable | Para qué |
+|---|---|
+| `DATABASE_URL` | Conexión a PostgreSQL. En Supabase, añade `?sslmode=no-verify` al final de la URL |
+| `JWT_SECRET` | Firma de las sesiones (mínimo 32 caracteres). El back no arranca sin ella |
+| `CORS_ORIGINS` | URLs del front permitidas, separadas por comas |
+| `PORT` | Puerto (3000 por defecto; Render pone el suyo) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Solo para `npm run seed:admin` |
+
+## Despliegue (todo gratuito)
+
+| Pieza | Servicio | Configuración |
+|---|---|---|
+| Base de datos | Supabase | Proyecto en la UE, extensión `postgis` activada |
+| API | Render (Web Service gratuito) | `render.yaml` (Blueprint) |
+| Web | Vercel | Directorio raíz `frontend`, con `frontend/vercel.json` |
+| Tareas programadas | GitHub Actions | `keepalive.yml` (diario) y `seed-admin.yml` (manual) |
+
+### 1. Supabase
+
+1. Crea un proyecto en la región de Frankfurt.
+2. En **Database → Extensions**, activa `postgis`.
+3. En **Connect**, copia la cadena del **Session pooler** y añade `?sslmode=no-verify` al final. La conexión va cifrada; Node no conoce la autoridad de certificación de Supabase, por eso no se verifica el certificado.
+
+### 2. Render (API)
+
+1. Ve a **New → Blueprint** y elige este repositorio. Render lee `render.yaml`.
+2. Rellena `DATABASE_URL` con la cadena de Supabase. Deja `CORS_ORIGINS` provisionalmente con `http://localhost:4200`.
+3. Al terminar, `https://<servicio>.onrender.com/api/health` debe responder `{"status":"ok","db":"ok",…}`. Las migraciones se aplican solas al arrancar.
+
+### 3. Secretos de GitHub y cuenta de administrador
+
+1. En **Settings → Secrets and variables → Actions**, crea `SUPABASE_DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_NAME`.
+2. En **Actions → Crear o actualizar el administrador**, pulsa **Run workflow**.
+3. Lanza también **Mantener activa la base de datos**. Después se ejecuta sola cada día.
+
+### 4. Vercel (web)
+
+1. Pon la URL de Render en `frontend/src/environments/environment.ts` (`apiUrl`, terminada en `/api`).
+2. En **Add New → Project**, importa el repositorio con **Root Directory** `frontend`.
+3. Copia la URL de Vercel en `CORS_ORIGINS` de Render y vuelve a desplegar la API.
+
+- **Parte pública:** `https://<proyecto>.vercel.app`
+- **Back-Office:** `https://<proyecto>.vercel.app/admin`
+
+### Antes de una demo o evaluación
+
+El plan gratuito de Render "duerme" la API tras 15 minutos sin uso, y el primer acceso tarda hasta un minuto. Mientras tanto, la web muestra "Despertando el servidor…". Abre `/api/health` unos minutos antes de enseñar la app.

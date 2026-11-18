@@ -1,0 +1,34 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const testDb = process.env.TEST_DATABASE_URL ?? 'postgres://za:za@localhost:5432/zaragoza_test';
+export const E2E_ADMIN = { email: 'admin@test.local', password: 'admin-e2e-clave' };
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: false,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? 'github' : 'list',
+  globalSetup: './e2e/global-setup.ts',
+  use: { baseURL: 'http://localhost:4200', trace: 'off' },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: [
+    {
+      command: 'npx tsx src/server.ts',
+      cwd: '../backend',
+      url: 'http://localhost:3000/api/health',
+      reuseExistingServer: !process.env.CI,
+      env: {
+        DATABASE_URL: testDb,
+        JWT_SECRET: 'e2e-secret-'.padEnd(40, 'x'),
+        CORS_ORIGINS: 'http://localhost:4200',
+        PORT: '3000',
+      },
+    },
+    {
+      command: 'npx ng serve --port 4200',
+      url: 'http://localhost:4200',
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+  ],
+});

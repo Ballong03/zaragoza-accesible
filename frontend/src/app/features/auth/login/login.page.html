@@ -1,0 +1,40 @@
+<div class="row justify-content-center">
+  <div class="col-md-7 col-lg-5">
+    <h1 class="mb-4">Iniciar sesión</h1>
+
+    @if (serverError(); as msg) {
+      <div class="alert alert-danger" role="alert">{{ msg }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="mb-3">
+        <label for="email" class="form-label">Email</label>
+        <input id="email" type="email" class="form-control" formControlName="email" autocomplete="email"
+               [class.is-invalid]="invalid('email')" [attr.aria-invalid]="invalid('email')"
+               [attr.aria-describedby]="invalid('email') ? 'email-error' : null" />
+        @if (invalid('email')) {
+          <div id="email-error" class="invalid-feedback">
+            {{ form.controls.email.hasError('required') ? 'Introduce tu email.' : 'Introduce un email válido.' }}
+          </div>
+        }
+      </div>
+
+      <div class="mb-4">
+        <label for="password" class="form-label">Contraseña</label>
+        <input id="password" type="password" class="form-control" formControlName="password"
+               autocomplete="current-password" [class.is-invalid]="invalid('password')"
+               [attr.aria-invalid]="invalid('password')"
+               [attr.aria-describedby]="invalid('password') ? 'password-error' : null" />
+        @if (invalid('password')) {
+          <div id="password-error" class="invalid-feedback">Introduce tu contraseña.</div>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100" [disabled]="loading()">
+        {{ loading() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+
+    <p class="mt-4">¿No tienes cuenta? <a routerLink="/registro">Crea una cuenta</a>.</p>
+  </div>
+</div>

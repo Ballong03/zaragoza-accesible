@@ -50,4 +50,11 @@ describe('authInterceptor', () => {
     ctrl.expectOne(`${environment.apiUrl}/auth/login`).flush({}, { status: 401, statusText: 'x' });
     expect(nav).not.toHaveBeenCalled();
   });
+
+  it('un 401 de /auth/me al arrancar no redirige a /login (la portada es pública)', () => {
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    http.get(`${environment.apiUrl}/auth/me`).subscribe({ error: () => undefined });
+    ctrl.expectOne(`${environment.apiUrl}/auth/me`).flush({}, { status: 401, statusText: 'x' });
+    expect(nav).not.toHaveBeenCalled();
+  });
 });

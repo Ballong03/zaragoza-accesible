@@ -18,5 +18,6 @@ export function testDatabaseUrl(): string {
 
 export async function makeTestApp() {
   const db = await getTestDb();
-  return { app: createApp({ config: testConfig(), db }), db };
+  // Límite alto: las pruebas de auth hacen muchas peticiones; el límite se prueba aparte.
+  return { app: createApp({ config: testConfig(), db, authRateLimit: 10_000 }), db };
 }

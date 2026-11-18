@@ -71,3 +71,18 @@ test('la app se puede recorrer con teclado: Tab llega primero a "Saltar al conte
   await page.keyboard.press('Enter');
   await expect(page.locator('main#contenido')).toBeFocused();
 });
+
+for (const ruta of ['/login', '/registro']) {
+  test(`"Saltar al contenido" no recarga ni cambia de página en ${ruta}`, async ({ page }) => {
+    await page.goto(ruta);
+    const h1 = await page.getByRole('heading', { level: 1 }).textContent();
+    await page.getByLabel('Email').fill('texto@escrito.es');
+    await page.getByRole('link', { name: 'Saltar al contenido' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main#contenido')).toBeFocused();
+    expect(new URL(page.url()).pathname).toBe(ruta);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1!);
+    await expect(page.getByLabel('Email')).toHaveValue('texto@escrito.es');
+  });
+}
+

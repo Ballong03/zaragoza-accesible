@@ -28,6 +28,13 @@ export class App {
       .subscribe(() => this.main().nativeElement.focus());
   }
 
+  // Con <base href="/"> un enlace "#contenido" apuntaría a "/#contenido" y recargaría la portada;
+  // por eso se mueve el foco a <main> sin navegar.
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    this.main().nativeElement.focus();
+  }
+
   protected logout(): void {
     this.auth.logout();
     void this.router.navigateByUrl('/');

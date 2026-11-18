@@ -6,7 +6,9 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 
 const isApi = (url: string) => url.startsWith(environment.apiUrl);
-const isCredentialsCall = (url: string) => /\/auth\/(login|register)$/.test(url);
+// login/register muestran su propio error; /me lo gestiona restoreSession sin redirigir
+// (un visitante con un token caducado debe poder ver la portada pública).
+const handlesOwn401 = (url: string) => /\/auth\/(login|register|me)$/.test(url);
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (!isApi(req.url)) return next(req);
@@ -17,7 +19,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authReq).pipe(
     catchError((err: unknown) => {
-      if (err instanceof HttpErrorResponse && err.status === 401 && !isCredentialsCall(req.url)) {
+      if (err instanceof HttpErrorResponse && err.status === 401 && !handlesOwn401(req.url)) {
         auth.logout();
         void router.navigateByUrl('/login');
       }

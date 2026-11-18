@@ -3,6 +3,7 @@ import express from 'express';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
+import { authRoutes } from './modules/auth/auth.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 
 export interface AppDeps {
@@ -17,6 +18,7 @@ export function createApp({ config, db }: AppDeps): express.Express {
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api/health', healthRoutes(db));
+  app.use('/api/auth', authRoutes({ db, jwtSecret: config.jwtSecret }));
 
   app.use(notFound);
   app.use(errorHandler);

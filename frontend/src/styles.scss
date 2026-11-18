@@ -1,0 +1,52 @@
+// Colores con contraste AA sobre blanco (≥ 4.5:1).
+$primary: #0a58ca;
+$success: #146c43;
+$danger: #b02a37;
+$link-decoration: underline;
+$enable-smooth-scroll: false;
+
+@import 'bootstrap/scss/bootstrap';
+
+:root {
+  --za-focus: #ffbf47;
+}
+
+// Foco siempre visible y muy marcado.
+:focus-visible {
+  outline: 3px solid #000 !important;
+  box-shadow: 0 0 0 6px var(--za-focus) !important;
+}
+
+// Objetivos táctiles de al menos 44×44 px.
+.btn,
+.nav-link,
+.form-control,
+.form-select {
+  min-height: 44px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 1000;
+  padding: 0.75rem 1rem;
+  background: #000;
+  color: #fff;
+  &:focus {
+    top: 1rem;
+  }
+}
+
+main:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

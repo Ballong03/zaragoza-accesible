@@ -3,6 +3,7 @@ import express from 'express';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
+import { adminRoutes } from './modules/admin/admin.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 
@@ -19,6 +20,7 @@ export function createApp({ config, db }: AppDeps): express.Express {
 
   app.use('/api/health', healthRoutes(db));
   app.use('/api/auth', authRoutes({ db, jwtSecret: config.jwtSecret }));
+  app.use('/api/admin', adminRoutes({ db, jwtSecret: config.jwtSecret }));
 
   app.use(notFound);
   app.use(errorHandler);

@@ -1,1 +1,10 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+coverage/
 .superpowers/
+.angular/
+test-results/
+playwright-report/

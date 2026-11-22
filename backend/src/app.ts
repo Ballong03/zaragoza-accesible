@@ -6,6 +6,8 @@ import type { Db } from './db/client.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { createOrsClient, type OrsClient } from './modules/routing/ors-client.js';
+import { routingRoutes } from './modules/routing/routing.routes.js';
 import { profilesRoutes } from './modules/profiles/profiles.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 
@@ -14,11 +16,21 @@ export interface AppDeps {
   db: Db;
   /** Intentos de login/registro por IP cada 15 minutos (por defecto 20). */
   authRateLimit?: number;
+  /** Cliente de OpenRouteService; si no se pasa, se crea desde la configuración. */
+  ors?: OrsClient;
+  /** Peticiones de ruta por IP cada 5 minutos (por defecto 30). */
+  routeRateLimit?: number;
 }
 
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
 
-export function createApp({ config, db, authRateLimit = 20 }: AppDeps): express.Express {
+export function createApp({
+  config,
+  db,
+  authRateLimit = 20,
+  ors = createOrsClient({ baseUrl: config.orsBaseUrl, apiKey: config.orsApiKey }),
+  routeRateLimit = 30,
+}: AppDeps): express.Express {
   const app = express();
   app.disable('x-powered-by');
   // Render (y casi cualquier hosting) pone un proxy delante: así req.ip es la IP real del cliente.
@@ -39,6 +51,17 @@ export function createApp({ config, db, authRateLimit = 20 }: AppDeps): express.
   app.use(['/api/auth/login', '/api/auth/register'], authLimiter);
   app.use('/api/auth', authRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use('/api/profiles', profilesRoutes(db));
+  app.use(
+    '/api/routes',
+    rateLimit({
+      windowMs: 5 * 60 * 1000,
+      limit: routeRateLimit,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      message: { error: 'Has pedido muchas rutas seguidas. Espera unos minutos.' },
+    }),
+    routingRoutes({ db, ors }),
+  );
   app.use('/api/admin', adminRoutes({ db, jwtSecret: config.jwtSecret }));
 
   app.use(notFound);

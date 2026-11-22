@@ -50,7 +50,11 @@ export function createOrsClient({
     try {
       res = await fetchFn(url, {
         ...init,
-        headers: { ...init.headers, Authorization: apiKey, Accept: 'application/json' },
+        headers: {
+          ...init.headers,
+          Authorization: apiKey,
+          Accept: 'application/geo+json, application/json',
+        },
         signal: controller.signal,
       });
     } catch {

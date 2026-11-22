@@ -1,0 +1,148 @@
+import request from 'supertest';
+import { afterAll, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.js';
+import { OrsError } from '../src/modules/routing/ors-client.js';
+import type { OrsGeojson } from '../src/modules/routing/route-analysis.js';
+import { closeTestDb, getTestDb } from './helpers/db.js';
+import { fakeOrs, type DirectionsScript } from './helpers/fake-ors.js';
+import { fixture } from './helpers/fixtures.js';
+import { testConfig } from './helpers/test-app.js';
+
+afterAll(closeTestDb);
+
+const ok = fixture<OrsGeojson>('ors-wheelchair-ok');
+const withSteps = fixture<OrsGeojson>('ors-with-steps');
+const espana = { lon: -0.8834, lat: 41.6517 };
+const aragon = { lon: -0.8835, lat: 41.6468 };
+
+async function setup(script: DirectionsScript, routeRateLimit = 10_000) {
+  const ors = fakeOrs(script);
+  const app = createApp({
+    config: testConfig(),
+    db: await getTestDb(),
+    ors,
+    routeRateLimit,
+    authRateLimit: 10_000,
+  });
+  return { ors, post: (body: object) => request(app).post('/api/routes').send(body) };
+}
+
+describe('POST /api/routes', () => {
+  it('silla-ruedas con ruta posible → 200 status ok, pasos y dataNotice', async () => {
+    const { post, ors } = await setup({ 'wheelchair+restr': ok });
+    const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'ok', profile: 'silla-ruedas', warnings: [] });
+    expect(res.body.steps.length).toBeGreaterThan(0);
+    expect(res.body.dataNotice).toMatch(/^Ruta calculada con datos de OpenStreetMap/);
+    expect(ors.calls).toHaveLength(1);
+  });
+
+  it('sin ruta de silla → wheelchair-basic → walking → status fallback con aviso de escaleras', async () => {
+    const { post, ors } = await setup({ 'foot-walking': withSteps });
+    const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('fallback');
+    expect(res.body.warnings[0].kind).toBe('steps');
+    expect(ors.calls.map((c) => [c.orsProfile, Boolean(c.body.options)])).toEqual([
+      ['wheelchair', true],
+      ['wheelchair', false],
+      ['foot-walking', false],
+    ]);
+  });
+
+  it('los overrides del usuario llegan a ORS', async () => {
+    const { post, ors } = await setup({ 'wheelchair+restr': ok });
+    await post({
+      from: espana,
+      to: aragon,
+      profile: 'silla-ruedas',
+      overrides: { maxKerbM: 0.06 },
+    });
+    expect(ors.calls[0]!.body.options).toEqual({
+      profile_params: { restrictions: { maximum_incline: 6, maximum_sloped_kerb: 0.06 } },
+    });
+  });
+
+  it('baja-vision llama directamente a foot-walking y responde status ok', async () => {
+    const { post, ors } = await setup({ 'foot-walking': ok });
+    const res = await post({ from: espana, to: aragon, profile: 'baja-vision' });
+    expect(res.body.status).toBe('ok');
+    expect(ors.calls.map((c) => c.orsProfile)).toEqual(['foot-walking']);
+  });
+
+  it('si ningún nivel encuentra ruta → 404 con el mensaje literal', async () => {
+    const { post } = await setup({});
+    const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: 'No hay ninguna ruta a pie entre esos puntos.' });
+  });
+
+  it('un punto fuera de Zaragoza → 400 y no llama a ORS', async () => {
+    const { post, ors } = await setup({ 'wheelchair+restr': ok });
+    const res = await post({
+      from: { lon: -3.7038, lat: 40.4168 },
+      to: aragon,
+      profile: 'silla-ruedas',
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('El origen y el destino deben estar dentro de Zaragoza.');
+    expect(ors.calls).toHaveLength(0);
+  });
+
+  it('ORS rate-limited → 503 y unavailable → 502, con los mensajes literales', async () => {
+    const limited = await setup({ 'wheelchair+restr': new OrsError('rate-limited', 'x') });
+    const r1 = await limited.post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(r1.status).toBe(503);
+    expect(r1.body).toEqual({
+      error: 'El servicio de rutas está saturado. Inténtalo en un minuto.',
+    });
+    const down = await setup({ 'wheelchair+restr': new OrsError('unavailable', 'x') });
+    const r2 = await down.post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(r2.status).toBe(502);
+    expect(r2.body).toEqual({
+      error: 'No se ha podido calcular la ruta ahora mismo. Inténtalo de nuevo.',
+    });
+  });
+
+  it('un error que no es no-route no pasa al siguiente nivel', async () => {
+    const { post, ors } = await setup({
+      'wheelchair+restr': new OrsError('unavailable', 'x'),
+      'foot-walking': ok,
+    });
+    await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(ors.calls).toHaveLength(1);
+  });
+
+  it('perfil inexistente → 400 "Perfil de movilidad no válido."', async () => {
+    const { post } = await setup({});
+    const res = await post({ from: espana, to: aragon, profile: 'patinete' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Perfil de movilidad no válido.');
+  });
+
+  it('overrides fuera de rango o coordenadas no numéricas → 400', async () => {
+    const { post } = await setup({});
+    expect(
+      (
+        await post({
+          from: espana,
+          to: aragon,
+          profile: 'silla-ruedas',
+          overrides: { maxInclinePct: 40 },
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (await post({ from: { lon: 'x', lat: 1 }, to: aragon, profile: 'silla-ruedas' })).status,
+    ).toBe(400);
+  });
+
+  it('supera el límite de peticiones → 429', async () => {
+    const { post } = await setup({ 'wheelchair+restr': ok }, 2);
+    const body = { from: espana, to: aragon, profile: 'silla-ruedas' };
+    await post(body);
+    await post(body);
+    expect((await post(body)).status).toBe(429);
+  });
+});

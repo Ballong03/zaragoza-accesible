@@ -38,6 +38,16 @@ describe('createOrsClient', () => {
     expect(JSON.parse(String(calls[0]!.init.body))).toEqual(body);
   });
 
+  it('pide GeoJSON en Accept para las rutas (ORS responde 406 a application/json solo)', async () => {
+    const calls: Call[] = [];
+    const ors = createOrsClient({
+      ...base,
+      fetchFn: fakeFetch(200, fixture('ors-wheelchair-ok'), calls),
+    });
+    await ors.directions('wheelchair', body);
+    expect(new Headers(calls[0]!.init.headers).get('Accept')).toContain('application/geo+json');
+  });
+
   it('404 con código 2009 → no-route; 429 → rate-limited; 500 → unavailable', async () => {
     const kind = async (status: number, b: unknown) =>
       createOrsClient({ ...base, fetchFn: fakeFetch(status, b) })

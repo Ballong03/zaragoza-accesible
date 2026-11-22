@@ -7,7 +7,7 @@ import { errorHandler, notFound } from './middleware/error-handler.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { createOrsClient, type OrsClient } from './modules/routing/ors-client.js';
-import { routingRoutes } from './modules/routing/routing.routes.js';
+import { geocodeRoutes, routingRoutes } from './modules/routing/routing.routes.js';
 import { profilesRoutes } from './modules/profiles/profiles.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 
@@ -61,6 +61,17 @@ export function createApp({
       message: { error: 'Has pedido muchas rutas seguidas. Espera unos minutos.' },
     }),
     routingRoutes({ db, ors }),
+  );
+  app.use(
+    '/api/geocode',
+    rateLimit({
+      windowMs: 60 * 1000,
+      limit: 60,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      message: { error: 'Demasiadas búsquedas seguidas. Espera un momento.' },
+    }),
+    geocodeRoutes({ ors }),
   );
   app.use('/api/admin', adminRoutes({ db, jwtSecret: config.jwtSecret }));
 

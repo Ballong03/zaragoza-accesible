@@ -8,6 +8,7 @@ export function testConfig() {
   return loadConfig({
     DATABASE_URL: testDatabaseUrl(),
     JWT_SECRET: TEST_JWT_SECRET,
+    ORS_API_KEY: 'test-ors-key',
     NODE_ENV: 'test',
   });
 }

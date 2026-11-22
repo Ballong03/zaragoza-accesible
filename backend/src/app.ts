@@ -6,6 +6,7 @@ import type { Db } from './db/client.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { profilesRoutes } from './modules/profiles/profiles.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 
 export interface AppDeps {
@@ -37,6 +38,7 @@ export function createApp({ config, db, authRateLimit = 20 }: AppDeps): express.
   app.use('/api/health', healthRoutes(db));
   app.use(['/api/auth/login', '/api/auth/register'], authLimiter);
   app.use('/api/auth', authRoutes({ db, jwtSecret: config.jwtSecret }));
+  app.use('/api/profiles', profilesRoutes(db));
   app.use('/api/admin', adminRoutes({ db, jwtSecret: config.jwtSecret }));
 
   app.use(notFound);

@@ -1,0 +1,326 @@
+{
+  "bbox": [-0.896742, 41.655852, -0.877547, 41.658806],
+  "features": [
+    {
+      "bbox": [-0.896742, 41.655852, -0.877547, 41.658806],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-0.877751, 41.656457],
+          [-0.877547, 41.656735],
+          [-0.87759, 41.656759],
+          [-0.878983, 41.657361],
+          [-0.879068, 41.657372],
+          [-0.879127, 41.65738],
+          [-0.87919, 41.65739],
+          [-0.880754, 41.657636],
+          [-0.881276, 41.657739],
+          [-0.881327, 41.657749],
+          [-0.881559, 41.657763],
+          [-0.881595, 41.657765],
+          [-0.881626, 41.657766],
+          [-0.881715, 41.65777],
+          [-0.8818, 41.657773],
+          [-0.881822, 41.657774],
+          [-0.881849, 41.657775],
+          [-0.881899, 41.657777],
+          [-0.881935, 41.657765],
+          [-0.882249, 41.65779],
+          [-0.882366, 41.657814],
+          [-0.883359, 41.657875],
+          [-0.883965, 41.657925],
+          [-0.884662, 41.657967],
+          [-0.885384, 41.658046],
+          [-0.886193, 41.658173],
+          [-0.886229, 41.658169],
+          [-0.886242, 41.658171],
+          [-0.886261, 41.658175],
+          [-0.886293, 41.658181],
+          [-0.886304, 41.658183],
+          [-0.88648, 41.658224],
+          [-0.887217, 41.65836],
+          [-0.889132, 41.658598],
+          [-0.889245, 41.658612],
+          [-0.889263, 41.658613],
+          [-0.889304, 41.658618],
+          [-0.889341, 41.658622],
+          [-0.889378, 41.658625],
+          [-0.890703, 41.658759],
+          [-0.891231, 41.65879],
+          [-0.89141, 41.658806],
+          [-0.891732, 41.658789],
+          [-0.891866, 41.658735],
+          [-0.892022, 41.658645],
+          [-0.892051, 41.658612],
+          [-0.892077, 41.658583],
+          [-0.892109, 41.658544],
+          [-0.892148, 41.658501],
+          [-0.892399, 41.658508],
+          [-0.892449, 41.658497],
+          [-0.892529, 41.65845],
+          [-0.892659, 41.658291],
+          [-0.89283, 41.658003],
+          [-0.892928, 41.657887],
+          [-0.893068, 41.657644],
+          [-0.893077, 41.65759],
+          [-0.893088, 41.657564],
+          [-0.893101, 41.657534],
+          [-0.893115, 41.657501],
+          [-0.893119, 41.657487],
+          [-0.893172, 41.657456],
+          [-0.893188, 41.65746],
+          [-0.893254, 41.657478],
+          [-0.893336, 41.657501],
+          [-0.893359, 41.657507],
+          [-0.893368, 41.65751],
+          [-0.893535, 41.65721],
+          [-0.893604, 41.65718],
+          [-0.893618, 41.657151],
+          [-0.893629, 41.65713],
+          [-0.893649, 41.657091],
+          [-0.893659, 41.657071],
+          [-0.893729, 41.657087],
+          [-0.894644, 41.657003],
+          [-0.894655, 41.657001],
+          [-0.894698, 41.656997],
+          [-0.894739, 41.656993],
+          [-0.894759, 41.656991],
+          [-0.89477, 41.65699],
+          [-0.895268, 41.656946],
+          [-0.89525, 41.656394],
+          [-0.895298, 41.656392],
+          [-0.895359, 41.65639],
+          [-0.89543, 41.656388],
+          [-0.895469, 41.656387],
+          [-0.895469, 41.656366],
+          [-0.895467, 41.656342],
+          [-0.895699, 41.656386],
+          [-0.895775, 41.656417],
+          [-0.89596, 41.656309],
+          [-0.895953, 41.656009],
+          [-0.895978, 41.655957],
+          [-0.896018, 41.655927],
+          [-0.896099, 41.655898],
+          [-0.896742, 41.655852]
+        ]
+      },
+      "properties": {
+        "segments": [
+          {
+            "distance": 1898.5,
+            "duration": 1366.9,
+            "steps": [
+              {
+                "distance": 35.6,
+                "duration": 25.7,
+                "instruction": "Camina hacia el nordeste en Calle Milagro de Calanda",
+                "name": "Calle Milagro de Calanda",
+                "type": 11,
+                "way_points": [0, 1]
+              },
+              {
+                "distance": 1225.0,
+                "duration": 882.0,
+                "instruction": "Gire a la izquierda a Paseo de Echegaray y Caballero",
+                "name": "Paseo de Echegaray y Caballero",
+                "type": 0,
+                "way_points": [1, 43]
+              },
+              {
+                "distance": 35.5,
+                "duration": 25.5,
+                "instruction": "Gire a la derecha a Plaza de Europa",
+                "name": "Plaza de Europa",
+                "type": 13,
+                "way_points": [43, 48]
+              },
+              {
+                "distance": 20.9,
+                "duration": 15.0,
+                "instruction": "Gire a la derecha a Plaza de Europa",
+                "name": "Plaza de Europa",
+                "type": 1,
+                "way_points": [48, 49]
+              },
+              {
+                "distance": 131.3,
+                "duration": 94.5,
+                "instruction": "Gire a la izquierda a Paseo de María Agustín",
+                "name": "Paseo de María Agustín",
+                "type": 12,
+                "way_points": [49, 60]
+              },
+              {
+                "distance": 5.5,
+                "duration": 4.0,
+                "instruction": "Gire ligeramente a la derecha a Paseo de María Agustín",
+                "name": "Paseo de María Agustín",
+                "type": 5,
+                "way_points": [60, 61]
+              },
+              {
+                "distance": 17.4,
+                "duration": 12.5,
+                "instruction": "Gire a la derecha",
+                "name": "-",
+                "type": 1,
+                "way_points": [61, 66]
+              },
+              {
+                "distance": 42.7,
+                "duration": 30.8,
+                "instruction": "Gire a la izquierda a Paseo de María Agustín",
+                "name": "Paseo de María Agustín",
+                "type": 0,
+                "way_points": [66, 68]
+              },
+              {
+                "distance": 13.0,
+                "duration": 9.4,
+                "instruction": "Gire a la izquierda a Paseo de María Agustín",
+                "name": "Paseo de María Agustín",
+                "type": 12,
+                "way_points": [68, 72]
+              },
+              {
+                "distance": 135.0,
+                "duration": 97.2,
+                "instruction": "Gire a la derecha a Calle de la Aljafería",
+                "name": "Calle de la Aljafería",
+                "type": 1,
+                "way_points": [72, 80]
+              },
+              {
+                "distance": 61.4,
+                "duration": 44.2,
+                "instruction": "Gire a la izquierda a Calle de los Diputados",
+                "name": "Calle de los Diputados",
+                "type": 0,
+                "way_points": [80, 81]
+              },
+              {
+                "distance": 18.2,
+                "duration": 13.1,
+                "instruction": "Gire a la derecha a Calle de los Diputados",
+                "name": "Calle de los Diputados",
+                "type": 1,
+                "way_points": [81, 85]
+              },
+              {
+                "distance": 5.0,
+                "duration": 3.6,
+                "instruction": "Gire a la izquierda a Calle de los Diputados",
+                "name": "Calle de los Diputados",
+                "type": 0,
+                "way_points": [85, 87]
+              },
+              {
+                "distance": 27.1,
+                "duration": 19.5,
+                "instruction": "Gire bastante a la derecha",
+                "name": "-",
+                "type": 3,
+                "way_points": [87, 89]
+              },
+              {
+                "distance": 124.9,
+                "duration": 89.9,
+                "instruction": "Gire a la izquierda",
+                "name": "-",
+                "type": 0,
+                "way_points": [89, 95]
+              },
+              {
+                "distance": 0.0,
+                "duration": 0.0,
+                "instruction": "Llegar a su destino, a la derecha",
+                "name": "-",
+                "type": 10,
+                "way_points": [95, 95]
+              }
+            ]
+          }
+        ],
+        "extras": {
+          "waytype": {
+            "summary": [
+              { "value": 7.0, "distance": 1871.4, "amount": 98.57 },
+              { "value": 3.0, "distance": 27.1, "amount": 1.43 }
+            ],
+            "values": [
+              [0, 87, 7],
+              [87, 89, 3],
+              [89, 95, 7]
+            ]
+          },
+          "surface": {
+            "summary": [
+              { "value": 14.0, "distance": 1837.5, "amount": 96.79 },
+              { "value": 3.0, "distance": 61.0, "amount": 3.21 }
+            ],
+            "values": [
+              [0, 27, 14],
+              [27, 29, 3],
+              [29, 45, 14],
+              [45, 47, 3],
+              [47, 57, 14],
+              [57, 59, 3],
+              [59, 62, 14],
+              [62, 65, 3],
+              [65, 69, 14],
+              [69, 71, 3],
+              [71, 75, 14],
+              [75, 77, 3],
+              [77, 82, 14],
+              [82, 84, 3],
+              [84, 95, 14]
+            ]
+          },
+          "steepness": {
+            "summary": [
+              { "value": 1.0, "distance": 1697.9, "amount": 89.44 },
+              { "value": -3.0, "distance": 200.6, "amount": 10.56 }
+            ],
+            "values": [
+              [0, 7, -3],
+              [7, 95, 1]
+            ]
+          }
+        },
+        "summary": { "distance": 1898.5, "duration": 1366.9 },
+        "warnings": [
+          { "code": 4, "message": "Extra info requested but not available: roadaccessrestrictions" }
+        ],
+        "way_points": [0, 95]
+      },
+      "type": "Feature"
+    }
+  ],
+  "metadata": {
+    "query": {
+      "coordinates": [
+        [-0.8781, 41.6566],
+        [-0.8968, 41.6563]
+      ],
+      "extra_info": ["waytype", "steepness", "surface"],
+      "format": "geojson",
+      "instructions": true,
+      "language": "es",
+      "profile": "foot-walking",
+      "profileName": "foot-walking",
+      "radiuses": [100.0, 100.0],
+      "units": "m"
+    },
+    "attribution": "openrouteservice.org | OpenStreetMap contributors",
+    "engine": {
+      "build_date": "2026-11-18T10:33:03Z",
+      "graph_date": "2026-11-16T00:26:59Z",
+      "osm_date": "2026-11-15T00:00:00Z",
+      "version": "10.1.1"
+    },
+    "service": "routing",
+    "system_message": "Please note that the URL api.openrouteservice.org has been deprecated. All information available at ask.openrouteservice.org",
+    "timestamp": 1795348034915
+  },
+  "type": "FeatureCollection"
+}

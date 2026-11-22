@@ -20,6 +20,8 @@ export default defineConfig({
       env: {
         DATABASE_URL: testDb,
         JWT_SECRET: 'e2e-secret-'.padEnd(40, 'x'),
+        // Las pruebas e2e no llaman a OpenRouteService (se simula con page.route); basta un valor.
+        ORS_API_KEY: 'e2e-no-usada',
         CORS_ORIGINS: 'http://localhost:4200',
         PORT: '3000',
       },

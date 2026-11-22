@@ -3,8 +3,10 @@ import {
   boolean,
   check,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
+  serial,
   text,
   timestamp,
   uuid,
@@ -29,3 +31,38 @@ export const users = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
+
+export interface ProfileSettings {
+  orsProfile: 'wheelchair' | 'foot-walking';
+  maxInclinePct?: number;
+  maxKerbM?: number;
+  preference?: 'recommended' | 'shortest';
+}
+
+export interface MobilityOverrides {
+  maxInclinePct?: number;
+  maxKerbM?: number;
+}
+
+export const mobilityProfiles = pgTable('mobility_profiles', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  icon: text('icon').notNull(),
+  description: text('description').notNull(),
+  settings: jsonb('settings').$type<ProfileSettings>().notNull(),
+  active: boolean('active').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+
+export const userMobility = pgTable('user_mobility', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  profileId: integer('profile_id')
+    .notNull()
+    .references(() => mobilityProfiles.id),
+  overrides: jsonb('overrides').$type<MobilityOverrides>().notNull().default({}),
+});
+
+export type MobilityProfile = typeof mobilityProfiles.$inferSelect;

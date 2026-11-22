@@ -6,6 +6,8 @@ export interface Config {
   jwtSecret: string;
   corsOrigins: string[];
   nodeEnv: NodeEnv;
+  orsApiKey: string;
+  orsBaseUrl: string;
 }
 
 const MIN_SECRET_LENGTH = 32;
@@ -21,6 +23,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     throw new Error(`JWT_SECRET debe tener al menos ${MIN_SECRET_LENGTH} caracteres`);
   }
 
+  const orsApiKey = env.ORS_API_KEY?.trim();
+  if (!orsApiKey) throw new Error('Falta la variable de entorno ORS_API_KEY');
+  const orsBaseUrl = (env.ORS_BASE_URL?.trim() || 'https://api.heigit.org').replace(/\/+$/, '');
+
   const port = Number(env.PORT ?? 3000);
   if (!Number.isInteger(port) || port <= 0) throw new Error('PORT debe ser un número de puerto');
 
@@ -34,5 +40,5 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     .map((o) => o.trim())
     .filter(Boolean);
 
-  return { port, databaseUrl, jwtSecret, corsOrigins, nodeEnv };
+  return { port, databaseUrl, jwtSecret, corsOrigins, nodeEnv, orsApiKey, orsBaseUrl };
 }

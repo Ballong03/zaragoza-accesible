@@ -1,0 +1,250 @@
+{
+  "bbox": [-0.88573, 41.646745, -0.882675, 41.651913],
+  "features": [
+    {
+      "bbox": [-0.88573, 41.646745, -0.882675, 41.651913],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-0.883263, 41.651913],
+          [-0.882857, 41.651767],
+          [-0.882875, 41.651741],
+          [-0.883036, 41.651369],
+          [-0.883187, 41.651186],
+          [-0.883163, 41.651174],
+          [-0.883331, 41.651003],
+          [-0.88335, 41.650984],
+          [-0.882776, 41.650694],
+          [-0.882744, 41.650678],
+          [-0.882675, 41.650645],
+          [-0.882864, 41.650461],
+          [-0.883255, 41.650089],
+          [-0.883774, 41.649585],
+          [-0.883879, 41.649488],
+          [-0.884375, 41.64901],
+          [-0.884426, 41.648962],
+          [-0.884497, 41.648895],
+          [-0.885076, 41.648302],
+          [-0.885507, 41.64791],
+          [-0.885576, 41.647852],
+          [-0.885677, 41.647778],
+          [-0.88573, 41.647734],
+          [-0.885685, 41.647707],
+          [-0.88566, 41.647691],
+          [-0.885627, 41.647671],
+          [-0.885591, 41.647649],
+          [-0.885538, 41.647617],
+          [-0.885485, 41.647586],
+          [-0.885449, 41.647564],
+          [-0.885434, 41.647555],
+          [-0.88547, 41.647506],
+          [-0.885488, 41.647463],
+          [-0.885491, 41.647311],
+          [-0.885495, 41.647218],
+          [-0.885441, 41.647142],
+          [-0.885399, 41.64706],
+          [-0.885411, 41.646925],
+          [-0.885436, 41.646822],
+          [-0.885447, 41.646765],
+          [-0.885365, 41.646798],
+          [-0.885327, 41.646813],
+          [-0.885322, 41.646853],
+          [-0.885274, 41.646915],
+          [-0.885131, 41.64698],
+          [-0.884283, 41.647361],
+          [-0.884182, 41.647268],
+          [-0.884089, 41.647186],
+          [-0.883977, 41.647088],
+          [-0.883869, 41.646998],
+          [-0.883673, 41.646805],
+          [-0.8836, 41.646745],
+          [-0.883494, 41.646792]
+        ]
+      },
+      "properties": {
+        "segments": [
+          {
+            "distance": 957.6,
+            "duration": 713.1,
+            "steps": [
+              {
+                "distance": 37.5,
+                "duration": 27.0,
+                "instruction": "Camina hacia el sudeste en Calle Cinco de Marzo",
+                "name": "Calle Cinco de Marzo",
+                "type": 11,
+                "way_points": [0, 1]
+              },
+              {
+                "distance": 70.6,
+                "duration": 50.8,
+                "instruction": "Gire a la derecha",
+                "name": "-",
+                "type": 1,
+                "way_points": [1, 4]
+              },
+              {
+                "distance": 2.4,
+                "duration": 1.7,
+                "instruction": "Gire a la izquierda a Pasaje Palafox",
+                "name": "Pasaje Palafox",
+                "type": 0,
+                "way_points": [4, 5]
+              },
+              {
+                "distance": 26.2,
+                "duration": 18.9,
+                "instruction": "Gire a la derecha a Pasaje Palafox",
+                "name": "Pasaje Palafox",
+                "type": 1,
+                "way_points": [5, 7]
+              },
+              {
+                "distance": 67.6,
+                "duration": 48.7,
+                "instruction": "Gire a la izquierda a Calle de San Diego",
+                "name": "Calle de San Diego",
+                "type": 0,
+                "way_points": [7, 10]
+              },
+              {
+                "distance": 411.6,
+                "duration": 296.3,
+                "instruction": "Gire a la derecha",
+                "name": "-",
+                "type": 1,
+                "way_points": [10, 22]
+              },
+              {
+                "distance": 31.7,
+                "duration": 17.2,
+                "instruction": "Gire a la izquierda",
+                "name": "-",
+                "type": 0,
+                "way_points": [22, 30]
+              },
+              {
+                "distance": 90.8,
+                "duration": 97.5,
+                "instruction": "Gire a la derecha a Paseo de la Independencia",
+                "name": "Paseo de la Independencia",
+                "type": 1,
+                "way_points": [30, 39]
+              },
+              {
+                "distance": 11.3,
+                "duration": 5.4,
+                "instruction": "Gire bastante a la izquierda",
+                "name": "-",
+                "type": 2,
+                "way_points": [39, 41]
+              },
+              {
+                "distance": 108.5,
+                "duration": 78.1,
+                "instruction": "Gire a la izquierda a Paseo de Sagasta",
+                "name": "Paseo de Sagasta",
+                "type": 0,
+                "way_points": [41, 45]
+              },
+              {
+                "distance": 89.1,
+                "duration": 64.1,
+                "instruction": "Gire a la derecha",
+                "name": "-",
+                "type": 1,
+                "way_points": [45, 51]
+              },
+              {
+                "distance": 10.3,
+                "duration": 7.4,
+                "instruction": "Gire a la izquierda a Calle de San Ignacio de Loyola",
+                "name": "Calle de San Ignacio de Loyola",
+                "type": 0,
+                "way_points": [51, 52]
+              },
+              {
+                "distance": 0.0,
+                "duration": 0.0,
+                "instruction": "Llegar a Calle de San Ignacio de Loyola, a la izquierda",
+                "name": "-",
+                "type": 10,
+                "way_points": [52, 52]
+              }
+            ]
+          }
+        ],
+        "extras": {
+          "waytype": {
+            "summary": [{ "value": 7.0, "distance": 957.6, "amount": 100.0 }],
+            "values": [[0, 52, 7]]
+          },
+          "surface": {
+            "summary": [
+              { "value": 14.0, "distance": 753.9, "amount": 78.73 },
+              { "value": 0.0, "distance": 188.1, "amount": 19.64 },
+              { "value": 3.0, "distance": 15.6, "amount": 1.63 }
+            ],
+            "values": [
+              [0, 2, 14],
+              [2, 6, 0],
+              [6, 23, 14],
+              [23, 25, 3],
+              [25, 29, 14],
+              [29, 30, 3],
+              [30, 38, 0],
+              [38, 39, 14],
+              [39, 40, 3],
+              [40, 51, 14],
+              [51, 52, 0]
+            ]
+          },
+          "steepness": {
+            "summary": [{ "value": 1.0, "distance": 957.6, "amount": 100.0 }],
+            "values": [[0, 52, 1]]
+          }
+        },
+        "summary": { "distance": 957.6, "duration": 713.1 },
+        "warnings": [
+          { "code": 4, "message": "Extra info requested but not available: roadaccessrestrictions" }
+        ],
+        "way_points": [0, 52]
+      },
+      "type": "Feature"
+    }
+  ],
+  "metadata": {
+    "query": {
+      "coordinates": [
+        [-0.8834, 41.6517],
+        [-0.8835, 41.6468]
+      ],
+      "extra_info": ["waytype", "steepness", "surface"],
+      "format": "geojson",
+      "instructions": true,
+      "language": "es",
+      "options": {
+        "profile_params": {
+          "allow_unsuitable": false,
+          "restrictions": { "maximum_incline": 6, "maximum_sloped_kerb": 0.03 },
+          "surface_quality_known": false
+        }
+      },
+      "profile": "wheelchair",
+      "profileName": "wheelchair",
+      "radiuses": [100.0, 100.0],
+      "units": "m"
+    },
+    "attribution": "openrouteservice.org | OpenStreetMap contributors",
+    "engine": {
+      "build_date": "2026-11-18T10:33:03Z",
+      "graph_date": "2026-11-17T04:16:23Z",
+      "osm_date": "2026-11-15T00:00:00Z",
+      "version": "10.1.1"
+    },
+    "service": "routing",
+    "system_message": "Please note that the URL api.openrouteservice.org has been deprecated. All information available at ask.openrouteservice.org",
+    "timestamp": 1795348034182
+  },
+  "type": "FeatureCollection"
+}

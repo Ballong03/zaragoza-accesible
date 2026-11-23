@@ -1,0 +1,178 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, input, output, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { RoutingApiService } from '../../core/routing/routing-api.service';
+import type { LonLat, Place, PublicProfile, RouteResult } from '../../core/routing/routing.models';
+import { MapPage } from './map.page';
+import { MapView } from './map-view/map-view';
+
+@Component({ selector: 'app-map-view', template: '' })
+class MapViewStub {
+  readonly route = input<RouteResult | null>(null);
+  readonly from = input<Place | null>(null);
+  readonly to = input<Place | null>(null);
+  readonly pickMode = input<'from' | 'to' | null>(null);
+  readonly picked = output<LonLat>();
+}
+
+const profiles: PublicProfile[] = [
+  { slug: 'silla-ruedas', name: 'Silla de ruedas', icon: '♿', description: '', settings: { orsProfile: 'wheelchair', maxInclinePct: 6, maxKerbM: 0.03 } },
+  { slug: 'carrito', name: 'Carrito de bebé', icon: '👶', description: '', settings: { orsProfile: 'wheelchair', maxInclinePct: 8, maxKerbM: 0.06 } },
+];
+const result: RouteResult = {
+  status: 'ok', profile: 'carrito', distanceM: 958, durationS: 720, geometry: [[-0.88, 41.65], [-0.88, 41.64]],
+  steps: [{ instruction: 'Camina hacia el sur', name: '', distanceM: 958, durationS: 720 }],
+  warnings: [], unknownSurfacePct: 0, dataNotice: 'aviso',
+};
+const espana: Place = { label: 'Plaza de España', lon: -0.8834, lat: 41.6517 };
+const aragon: Place = { label: 'Plaza Aragón', lon: -0.8835, lat: 41.6468 };
+
+function setup(opts: { loggedIn?: boolean; route?: () => Promise<RouteResult>; geolocation?: Partial<Geolocation> | null } = {}) {
+  const api = {
+    profiles: vi.fn(async () => profiles),
+    route: vi.fn(opts.route ?? (async () => result)),
+    geocode: vi.fn(() => of([])),
+    reverse: vi.fn(async () => 'Basílica del Pilar'),
+    getMobility: vi.fn(async () => ({ profile: 'carrito', overrides: { maxKerbM: 0.1 } })),
+  };
+  const user = signal(opts.loggedIn ? { id: '1', name: 'Ana', email: 'a@a.es', role: 'user' as const } : null);
+  TestBed.configureTestingModule({
+    imports: [MapPage],
+    providers: [
+      { provide: RoutingApiService, useValue: api },
+      { provide: AuthService, useValue: { user, ready: async () => undefined } },
+    ],
+  }).overrideComponent(MapPage, { remove: { imports: [MapView] }, add: { imports: [MapViewStub] } });
+  if (opts.geolocation !== undefined) {
+    Object.defineProperty(navigator, 'geolocation', { value: opts.geolocation, configurable: true });
+  }
+  return { api };
+}
+
+async function render() {
+  const f = TestBed.createComponent(MapPage);
+  document.body.appendChild(f.nativeElement);
+  // ngOnInit encadena varias esperas (perfiles → sesión → perfil guardado) y ngModel escribe en un microtask.
+  for (let i = 0; i < 3; i++) {
+    f.detectChanges();
+    await f.whenStable();
+    await new Promise((r) => setTimeout(r));
+  }
+  f.detectChanges();
+  const page = f.componentInstance as unknown as { from: ReturnType<typeof signal<Place | null>>; to: ReturnType<typeof signal<Place | null>> };
+  const el = f.nativeElement as HTMLElement;
+  const submit = async () => {
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+  };
+  return { f, el, page, submit };
+}
+
+describe('MapPage', () => {
+  it('tiene un único h1 "Rutas accesibles por Zaragoza" y el select de perfiles', async () => {
+    setup();
+    const { el } = await render();
+    expect(el.querySelectorAll('h1')).toHaveLength(1);
+    expect(el.querySelector('h1')!.textContent).toContain('Rutas accesibles por Zaragoza');
+    expect(el.querySelector('label[for="perfil"]')).not.toBeNull();
+    expect(el.querySelectorAll('select#perfil option')).toHaveLength(2);
+  });
+
+  it('sin sesión usa el primer perfil; con sesión el guardado y sus ajustes', async () => {
+    setup();
+    expect((await render()).el.querySelector<HTMLSelectElement>('select#perfil')!.value).toBe('silla-ruedas');
+    TestBed.resetTestingModule();
+    const { api } = setup({ loggedIn: true });
+    const { el, page, submit } = await render();
+    expect(el.querySelector<HTMLSelectElement>('select#perfil')!.value).toBe('carrito');
+    page.from.set(espana);
+    page.to.set(aragon);
+    await submit();
+    expect(api.route).toHaveBeenCalledWith({
+      from: { lon: espana.lon, lat: espana.lat },
+      to: { lon: aragon.lon, lat: aragon.lat },
+      profile: 'carrito',
+      overrides: { maxKerbM: 0.1 },
+    });
+  });
+
+  it('pide origen y destino antes de calcular', async () => {
+    const { api } = setup();
+    const { el, submit } = await render();
+    await submit();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Elige el origen y el destino.');
+    expect(api.route).not.toHaveBeenCalled();
+  });
+
+  it('un origen fuera de Zaragoza muestra el error y no llama a route()', async () => {
+    const { api } = setup();
+    const { el, page, submit } = await render();
+    page.from.set({ label: 'Madrid', lon: -3.7, lat: 40.41 });
+    page.to.set(aragon);
+    await submit();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain(
+      'El origen y el destino deben estar dentro de Zaragoza.',
+    );
+    expect(api.route).not.toHaveBeenCalled();
+  });
+
+  it('error 502 del API se muestra en role=alert y el botón vuelve a "Calcular ruta"', async () => {
+    setup({
+      route: async () => {
+        throw new HttpErrorResponse({ status: 502, error: { error: 'No se ha podido calcular la ruta ahora mismo. Inténtalo de nuevo.' } });
+      },
+    });
+    const { el, page, submit } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await submit();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('No se ha podido calcular la ruta ahora mismo.');
+    const btn = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(btn.disabled).toBe(false);
+    expect(btn.textContent).toContain('Calcular ruta');
+  });
+
+  it('al llegar la ruta se muestra el resultado y el foco pasa al <h2> "Tu ruta"', async () => {
+    setup();
+    const { el, page, submit, f } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await submit();
+    await new Promise((r) => setTimeout(r));
+    f.detectChanges();
+    expect(el.querySelector('app-route-result-panel h2')?.textContent).toContain('Tu ruta');
+    expect(document.activeElement?.tagName).toBe('H2');
+  });
+
+  it('geolocalización denegada muestra el mensaje y el formulario sigue usable', async () => {
+    setup({
+      geolocation: {
+        getCurrentPosition: (_ok: PositionCallback, err?: PositionErrorCallback | null) =>
+          err?.({ code: 1, message: 'denied' } as GeolocationPositionError),
+      },
+    });
+    const { el, f } = await render();
+    el.querySelector<HTMLButtonElement>('[data-testid="usar-ubicacion"]')!.click();
+    f.detectChanges();
+    expect(el.textContent).toContain('No se ha podido obtener tu ubicación. Escribe la dirección o márcala en el mapa.');
+    expect(el.querySelector<HTMLInputElement>('input#origen')!.disabled).toBe(false);
+  });
+
+  it('elegir origen en el mapa rellena el origen con la dirección del punto', async () => {
+    const { api } = setup();
+    const { el, f, page } = await render();
+    el.querySelector<HTMLButtonElement>('[data-testid="elegir-origen"]')!.click();
+    f.detectChanges();
+    expect(el.textContent).toContain('Pulsa en el mapa para elegir el origen');
+    (f.componentInstance as unknown as { onPicked(p: LonLat): Promise<void> }).onPicked({ lon: -0.878, lat: 41.656 });
+    await f.whenStable();
+    await new Promise((r) => setTimeout(r));
+    f.detectChanges();
+    expect(api.reverse).toHaveBeenCalled();
+    expect(page.from()?.label).toBe('Basílica del Pilar');
+  });
+});

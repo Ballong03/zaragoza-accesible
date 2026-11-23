@@ -1,0 +1,132 @@
+import { Component, inject, Injector, afterNextRender, OnInit, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { apiErrorMessage } from '../../core/api/api-error';
+import { AuthService } from '../../core/auth/auth.service';
+import { RoutingApiService } from '../../core/routing/routing-api.service';
+import {
+  isInZaragoza,
+  type LonLat,
+  type MobilityOverrides,
+  type Place,
+  type PublicProfile,
+  type RouteResult,
+} from '../../core/routing/routing.models';
+import { MapView } from './map-view/map-view';
+import { PlaceAutocomplete } from './place-autocomplete/place-autocomplete';
+import { RouteResultPanel } from './route-result/route-result-panel';
+
+const OUTSIDE = 'El origen y el destino deben estar dentro de Zaragoza.';
+const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe la dirección o márcala en el mapa.';
+
+@Component({
+  selector: 'app-map-page',
+  imports: [FormsModule, PlaceAutocomplete, MapView, RouteResultPanel],
+  templateUrl: './map.page.html',
+})
+export class MapPage implements OnInit {
+  private readonly api = inject(RoutingApiService);
+  private readonly auth = inject(AuthService);
+  private readonly injector = inject(Injector);
+  private readonly panel = viewChild(RouteResultPanel);
+
+  readonly from = signal<Place | null>(null);
+  readonly to = signal<Place | null>(null);
+  protected readonly profiles = signal<PublicProfile[]>([]);
+  protected readonly profileSlug = signal('');
+  protected readonly pickMode = signal<'from' | 'to' | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly geoMessage = signal<string | null>(null);
+  protected readonly result = signal<RouteResult | null>(null);
+  /** Perfil y ajustes guardados por el usuario (si tiene sesión). */
+  private saved: { profile: string | null; overrides: MobilityOverrides } = { profile: null, overrides: {} };
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const profiles = await this.api.profiles();
+      this.profiles.set(profiles);
+      this.profileSlug.set(profiles[0]?.slug ?? '');
+      await this.auth.ready();
+      if (this.auth.user()) {
+        this.saved = await this.api.getMobility();
+        if (this.saved.profile && profiles.some((p) => p.slug === this.saved.profile)) {
+          this.profileSlug.set(this.saved.profile);
+        }
+      }
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    }
+  }
+
+  protected pickOnMap(mode: 'from' | 'to'): void {
+    this.pickMode.set(this.pickMode() === mode ? null : mode);
+  }
+
+  async onPicked(p: LonLat): Promise<void> {
+    const mode = this.pickMode();
+    if (!mode) return;
+    this.pickMode.set(null);
+    const target = mode === 'from' ? this.from : this.to;
+    const place: Place = { label: 'Punto en el mapa', ...p };
+    target.set(place);
+    try {
+      const label = await this.api.reverse(p);
+      if (label && target() === place) target.set({ ...place, label });
+    } catch {
+      /* se queda como "Punto en el mapa" */
+    }
+  }
+
+  protected useMyLocation(): void {
+    this.geoMessage.set(null);
+    if (!navigator.geolocation) {
+      this.geoMessage.set(GEO_ERROR);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const p = { lon: coords.longitude, lat: coords.latitude };
+        if (!isInZaragoza(p)) {
+          this.geoMessage.set(`Tu ubicación está fuera de Zaragoza. ${OUTSIDE}`);
+          return;
+        }
+        this.from.set({ label: 'Mi ubicación', ...p });
+      },
+      () => this.geoMessage.set(GEO_ERROR),
+      { timeout: 10_000, maximumAge: 60_000 },
+    );
+  }
+
+  protected async calculate(): Promise<void> {
+    this.error.set(null);
+    const from = this.from();
+    const to = this.to();
+    if (!from || !to) {
+      this.error.set('Elige el origen y el destino.');
+      return;
+    }
+    if (!isInZaragoza(from) || !isInZaragoza(to)) {
+      this.error.set(OUTSIDE);
+      return;
+    }
+    if (this.loading()) return;
+    this.loading.set(true);
+    try {
+      const profile = this.profileSlug();
+      const result = await this.api.route({
+        from: { lon: from.lon, lat: from.lat },
+        to: { lon: to.lon, lat: to.lat },
+        profile,
+        ...(profile === this.saved.profile && Object.keys(this.saved.overrides).length
+          ? { overrides: this.saved.overrides }
+          : {}),
+      });
+      this.result.set(result);
+      afterNextRender(() => this.panel()?.focusHeading(), { injector: this.injector });
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+}

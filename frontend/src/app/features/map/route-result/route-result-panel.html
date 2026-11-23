@@ -1,0 +1,34 @@
+@let r = result();
+<section class="mt-4" aria-labelledby="tu-ruta">
+  <h2 id="tu-ruta" #heading tabindex="-1" class="h4">Tu ruta</h2>
+  <p class="fs-5 mb-3">
+    <strong>{{ formatDistance(r.distanceM) }}</strong> · unos {{ formatDuration(r.durationS) }} a pie
+  </p>
+
+  @if (r.status === 'fallback') {
+    <div class="alert alert-warning" role="alert">
+      <p class="mb-2">
+        No hemos encontrado una ruta que cumpla tu perfil. Esta es la alternativa menos exigente; revisa estos problemas:
+      </p>
+      <ul class="mb-0">
+        @for (w of r.warnings; track $index) {
+          <li>{{ w.message }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  <h3 class="h6">Indicaciones paso a paso</h3>
+  <ol class="list-group list-group-numbered mb-3">
+    @for (step of r.steps; track $index) {
+      <li class="list-group-item">
+        {{ step.instruction }} <span class="text-body-secondary">({{ formatDistance(step.distanceM) }})</span>
+      </li>
+    }
+  </ol>
+
+  <p class="small text-body-secondary mb-1">{{ r.dataNotice }}</p>
+  @if (r.unknownSurfacePct > 0) {
+    <p class="small text-body-secondary">Un {{ r.unknownSurfacePct }} % del recorrido no tiene datos de superficie.</p>
+  }
+</section>

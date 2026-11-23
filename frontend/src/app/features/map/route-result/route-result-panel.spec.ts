@@ -1,0 +1,82 @@
+import { TestBed } from '@angular/core/testing';
+import type { RouteResult } from '../../../core/routing/routing.models';
+import { formatDistance, formatDuration } from './route-format';
+import { RouteResultPanel } from './route-result-panel';
+
+const base: RouteResult = {
+  status: 'ok',
+  profile: 'silla-ruedas',
+  distanceM: 958,
+  durationS: 720,
+  geometry: [],
+  steps: [
+    { instruction: 'Camina hacia el sur en Plaza de España', name: 'Plaza de España', distanceM: 120, durationS: 90 },
+    { instruction: 'Gira a la derecha en Calle Coso', name: 'Calle Coso', distanceM: 838, durationS: 630 },
+  ],
+  warnings: [],
+  unknownSurfacePct: 20,
+  dataNotice:
+    'Ruta calculada con datos de OpenStreetMap y avisos de la comunidad. Algunos tramos pueden no tener información de accesibilidad completa.',
+};
+
+function render(result: RouteResult) {
+  const f = TestBed.createComponent(RouteResultPanel);
+  f.componentRef.setInput('result', result);
+  f.detectChanges();
+  return f.nativeElement as HTMLElement;
+}
+
+describe('formato', () => {
+  it('formatea 850 m / 1234 m como "850 m" / "1,2 km" y la duración en minutos', () => {
+    expect(formatDistance(850)).toBe('850 m');
+    expect(formatDistance(1234)).toBe('1,2 km');
+    expect(formatDuration(20)).toBe('1 min');
+    expect(formatDuration(720)).toBe('12 min');
+    expect(formatDuration(3900)).toBe('1 h 5 min');
+  });
+});
+
+describe('RouteResultPanel', () => {
+  it('muestra el h2 "Tu ruta" enfocable con distancia y duración', () => {
+    const el = render(base);
+    const h2 = el.querySelector('h2')!;
+    expect(h2.textContent).toContain('Tu ruta');
+    expect(h2.getAttribute('tabindex')).toBe('-1');
+    expect(el.textContent).toContain('958 m');
+    expect(el.textContent).toContain('12 min');
+  });
+
+  it('status ok no muestra ninguna alerta', () => {
+    expect(render(base).querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('status fallback muestra role=alert con el texto literal y cada warning', () => {
+    const el = render({
+      ...base,
+      status: 'fallback',
+      warnings: [
+        { kind: 'steps', distanceM: 19, message: 'La ruta incluye escaleras (≈ 19 m).' },
+        { kind: 'steep', distanceM: 201, message: 'La ruta tiene tramos con más pendiente de la que indicaste (≈ 201 m).' },
+      ],
+    });
+    const alert = el.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain(
+      'No hemos encontrado una ruta que cumpla tu perfil. Esta es la alternativa menos exigente; revisa estos problemas:',
+    );
+    expect([...alert.querySelectorAll('li')].map((li) => li.textContent?.trim())).toEqual([
+      'La ruta incluye escaleras (≈ 19 m).',
+      'La ruta tiene tramos con más pendiente de la que indicaste (≈ 201 m).',
+    ]);
+  });
+
+  it('lista los pasos en un <ol> y muestra el dataNotice y el % sin datos de superficie', () => {
+    const el = render(base);
+    const items = [...el.querySelectorAll('ol li')];
+    expect(items).toHaveLength(2);
+    expect(items[1]!.textContent).toContain('Gira a la derecha en Calle Coso');
+    expect(items[1]!.textContent).toContain('838 m');
+    expect(el.textContent).toContain(base.dataNotice);
+    expect(el.textContent).toContain('Un 20 % del recorrido no tiene datos de superficie.');
+    expect(render({ ...base, unknownSurfacePct: 0 }).textContent).not.toContain('datos de superficie');
+  });
+});

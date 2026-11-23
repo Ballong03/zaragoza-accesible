@@ -1,0 +1,71 @@
+<h1 class="h2 mb-3">Rutas accesibles por Zaragoza</h1>
+<p class="lead">Calcula rutas a pie adaptadas a ti: sin escalones, con poca pendiente o con indicaciones claras.</p>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <form (ngSubmit)="calculate()" novalidate aria-describedby="ayuda-ruta">
+      <p id="ayuda-ruta" class="visually-hidden">
+        Escribe el origen y el destino o márcalos en el mapa, elige tu perfil y pulsa Calcular ruta.
+      </p>
+
+      <div class="mb-2">
+        <app-place-autocomplete label="Origen" inputId="origen" [(value)]="from" />
+      </div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-testid="usar-ubicacion"
+                (click)="useMyLocation()">Usar mi ubicación como origen</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-testid="elegir-origen"
+                [attr.aria-pressed]="pickMode() === 'from'" (click)="pickOnMap('from')">Elegir origen en el mapa</button>
+      </div>
+      @if (geoMessage(); as msg) {
+        <p class="text-danger small" role="alert">{{ msg }}</p>
+      }
+
+      <div class="mb-2">
+        <app-place-autocomplete label="Destino" inputId="destino" [(value)]="to" />
+      </div>
+      <div class="mb-3">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-testid="elegir-destino"
+                [attr.aria-pressed]="pickMode() === 'to'" (click)="pickOnMap('to')">Elegir destino en el mapa</button>
+      </div>
+
+      <div class="mb-3">
+        <label for="perfil" class="form-label fw-semibold">Perfil de movilidad</label>
+        <select id="perfil" name="perfil" class="form-select" [ngModel]="profileSlug()"
+                (ngModelChange)="profileSlug.set($event)">
+          @for (p of profiles(); track p.slug) {
+            <option [value]="p.slug">{{ p.icon }} {{ p.name }}</option>
+          }
+        </select>
+      </div>
+
+      @if (error(); as msg) {
+        <div class="alert alert-danger" role="alert">{{ msg }}</div>
+      }
+
+      <button type="submit" class="btn btn-primary w-100" [disabled]="loading()">
+        {{ loading() ? 'Calculando…' : 'Calcular ruta' }}
+      </button>
+    </form>
+
+    <div class="visually-hidden" aria-live="polite">
+      @switch (pickMode()) {
+        @case ('from') { Pulsa en el mapa para elegir el origen }
+        @case ('to') { Pulsa en el mapa para elegir el destino }
+      }
+    </div>
+    @if (pickMode(); as mode) {
+      <p class="alert alert-info mt-3 mb-0" aria-hidden="true">
+        Pulsa en el mapa para elegir el {{ mode === 'from' ? 'origen' : 'destino' }}
+      </p>
+    }
+
+    @if (result(); as r) {
+      <app-route-result-panel [result]="r" />
+    }
+  </div>
+
+  <div class="col-lg-8">
+    <app-map-view [route]="result()" [from]="from()" [to]="to()" [pickMode]="pickMode()" (picked)="onPicked($event)" />
+  </div>
+</div>

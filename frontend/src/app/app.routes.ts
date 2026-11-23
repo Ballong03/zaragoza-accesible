@@ -3,11 +3,11 @@ import { adminGuard, authGuard } from './core/auth/auth.guards';
 import { AccountPage } from './features/account/account.page';
 import { LoginPage } from './features/auth/login/login.page';
 import { RegisterPage } from './features/auth/register/register.page';
-import { HomePage } from './features/home/home.page';
+import { MapPage } from './features/map/map.page';
 import { NotFoundPage } from './features/not-found/not-found.page';
 
 export const routes: Routes = [
-  { path: '', component: HomePage, title: 'Zaragoza Accesible' },
+  { path: '', component: MapPage, title: 'Zaragoza Accesible' },
   { path: 'login', component: LoginPage, title: 'Iniciar sesión · Zaragoza Accesible' },
   { path: 'registro', component: RegisterPage, title: 'Crear cuenta · Zaragoza Accesible' },
   {

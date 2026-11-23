@@ -60,12 +60,12 @@
       </p>
     }
 
-    @if (result(); as r) {
+    @if (shownResult(); as r) {
       <app-route-result-panel [result]="r" />
     }
   </div>
 
   <div class="col-lg-8">
-    <app-map-view [route]="result()" [from]="from()" [to]="to()" [pickMode]="pickMode()" (picked)="onPicked($event)" />
+    <app-map-view [route]="shownResult()" [from]="from()" [to]="to()" [pickMode]="pickMode()" (picked)="onPicked($event)" />
   </div>
 </div>

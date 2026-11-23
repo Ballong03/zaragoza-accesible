@@ -1,12 +1,11 @@
 import {
   afterNextRender,
   Component,
-  effect,
+  computed,
   inject,
   Injector,
   OnInit,
   signal,
-  untracked,
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -51,15 +50,16 @@ export class MapPage implements OnInit {
   /** Perfil y ajustes guardados por el usuario (si tiene sesión). */
   private saved: { profile: string | null; overrides: MobilityOverrides } = { profile: null, overrides: {} };
 
-  constructor() {
-    // Una ruta mostrada solo vale para el origen, destino y perfil con que se calculó.
-    effect(() => {
-      this.from();
-      this.to();
-      this.profileSlug();
-      untracked(() => this.result.set(null));
-    });
-  }
+  /** Origen, destino y perfil con los que se calculó `result`. */
+  private readonly resultKey = signal<string | null>(null);
+  private readonly currentKey = computed(() => requestKey(this.from(), this.to(), this.profileSlug()));
+  /**
+   * La ruta solo se muestra mientras origen, destino y perfil sean los mismos con que se calculó.
+   * Es un computed (no un effect) para que no dependa del orden en que Angular ejecuta los efectos.
+   */
+  protected readonly shownResult = computed(() =>
+    this.result() && this.resultKey() === this.currentKey() ? this.result() : null,
+  );
 
   async ngOnInit(): Promise<void> {
     try {
@@ -142,6 +142,7 @@ export class MapPage implements OnInit {
           ? { overrides: this.saved.overrides }
           : {}),
       });
+      this.resultKey.set(requestKey(from, to, profile));
       this.result.set(result);
       afterNextRender(() => this.panel()?.focusHeading(), { injector: this.injector });
     } catch (err) {
@@ -150,4 +151,8 @@ export class MapPage implements OnInit {
       this.loading.set(false);
     }
   }
+}
+
+function requestKey(from: Place | null, to: Place | null, profile: string): string {
+  return JSON.stringify([from?.lon, from?.lat, to?.lon, to?.lat, profile]);
 }

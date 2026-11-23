@@ -1,0 +1,53 @@
+<section class="mt-5" aria-labelledby="perfil-movilidad">
+  <h2 id="perfil-movilidad" class="h4">Mi perfil de movilidad</h2>
+  <p class="text-body-secondary">El mapa usará este perfil y estos límites por defecto al calcular tus rutas.</p>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate class="col-md-8 col-lg-6">
+    <div class="mb-3">
+      <label for="perfil-guardado" class="form-label">Perfil</label>
+      <select id="perfil-guardado" class="form-select" formControlName="profile" (change)="onProfileChange()">
+        @for (p of profiles(); track p.slug) {
+          <option [value]="p.slug">{{ p.icon }} {{ p.name }}</option>
+        }
+      </select>
+      @if (selected(); as p) {
+        <div class="form-text">{{ p.description }}</div>
+      }
+    </div>
+
+    @if (isWheelchair()) {
+      <div class="mb-3">
+        <label for="pendiente" class="form-label">Pendiente máxima (%)</label>
+        <input id="pendiente" type="number" class="form-control" formControlName="inclinePct" min="0" max="15" step="1"
+               [class.is-invalid]="invalid('inclinePct')" [attr.aria-invalid]="invalid('inclinePct')"
+               [attr.aria-describedby]="invalid('inclinePct') ? 'pendiente-ayuda pendiente-error' : 'pendiente-ayuda'" />
+        <div id="pendiente-ayuda" class="form-text">Una rampa accesible suele tener un 6 % como mucho.</div>
+        @if (invalid('inclinePct')) {
+          <div id="pendiente-error" class="invalid-feedback d-block">Entre 0 y 15.</div>
+        }
+      </div>
+      <div class="mb-3">
+        <label for="bordillo" class="form-label">Bordillo máximo que puedes superar (cm)</label>
+        <input id="bordillo" type="number" class="form-control" formControlName="kerbCm" min="0" max="31" step="1"
+               [class.is-invalid]="invalid('kerbCm')" [attr.aria-invalid]="invalid('kerbCm')"
+               [attr.aria-describedby]="invalid('kerbCm') ? 'bordillo-error' : null" />
+        @if (invalid('kerbCm')) {
+          <div id="bordillo-error" class="invalid-feedback d-block">Entre 0 y 31.</div>
+        }
+      </div>
+    }
+
+    @if (error(); as msg) {
+      <div class="alert alert-danger" role="alert">{{ msg }}</div>
+    }
+    <div role="status" class="mb-2">
+      @if (saved()) {
+        <span class="text-success fw-semibold">Perfil guardado.</span>
+      }
+    </div>
+
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      {{ saving() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </form>
+</section>

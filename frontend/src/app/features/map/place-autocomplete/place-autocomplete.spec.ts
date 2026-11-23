@@ -51,8 +51,10 @@ describe('PlaceAutocomplete', () => {
       f.detectChanges();
     };
     const key = (k: string) => {
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+      const ev = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true });
+      input.dispatchEvent(ev);
       f.detectChanges();
+      return ev;
     };
     return { f, el, input, type, key };
   }
@@ -156,5 +158,17 @@ describe('PlaceAutocomplete', () => {
     expect(el.querySelector('[role="option"][aria-disabled="true"]')?.textContent).toContain(msg);
     expect(el.querySelector('[aria-live="polite"]')?.textContent).toContain(msg);
     expect(el.textContent).not.toContain('Sin resultados');
+  });
+
+  it('Enter con sugerencias pero sin ninguna marcada elige la primera y no envía el formulario', () => {
+    const { f, input, type, key } = render();
+    type('Aljaf');
+    vi.advanceTimersByTime(300);
+    queries[0]!.out.next([aljaferia, parque]);
+    f.detectChanges();
+    const ev = key('Enter');
+    expect(ev.defaultPrevented).toBe(true);
+    expect(f.componentInstance.value()).toEqual(aljaferia);
+    expect(input.getAttribute('aria-expanded')).toBe('false');
   });
 });

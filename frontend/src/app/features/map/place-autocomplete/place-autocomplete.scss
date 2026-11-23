@@ -1,0 +1,10 @@
+.suggestions {
+  z-index: 1100; // por encima del mapa de Leaflet
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+.list-group-item {
+  min-height: 44px;
+  cursor: pointer;
+}

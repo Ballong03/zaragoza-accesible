@@ -49,11 +49,23 @@ export async function computeRoute(
     );
     try {
       const geojson = await deps.ors.directions(orsProfile, body);
-      return toRouteResult(geojson, {
+      const result = toRouteResult(geojson, {
         profileSlug: profile.slug,
         status: i === 0 ? 'ok' : 'fallback',
         maxInclinePct: i === 0 ? undefined : maxInclinePct,
       });
+      if (i > 0) {
+        // Una alternativa siempre explica qué no se ha podido garantizar (spec §7.1).
+        const kerbCm = Math.round(
+          (req.overrides?.maxKerbM ?? profile.settings.maxKerbM ?? 0) * 100,
+        );
+        const message =
+          level === 'wheelchair-basic'
+            ? `Esta ruta evita escaleras, pero no garantiza bordillos de ${kerbCm} cm como máximo ni pendientes del ${maxInclinePct} % como máximo.`
+            : 'Es una ruta a pie normal: puede tener escalones, bordillos altos o cuestas.';
+        result.warnings.unshift({ kind: 'limits', distanceM: 0, message });
+      }
+      return result;
     } catch (err) {
       if (err instanceof OrsError && err.kind === 'no-route') continue;
       throw orsToHttpError(err);

@@ -43,7 +43,7 @@ describe('POST /api/routes', () => {
     const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('fallback');
-    expect(res.body.warnings[0].kind).toBe('steps');
+    expect(res.body.warnings.map((w: { kind: string }) => w.kind)).toEqual(['limits', 'steps']);
     expect(ors.calls.map((c) => [c.orsProfile, Boolean(c.body.options)])).toEqual([
       ['wheelchair', true],
       ['wheelchair', false],
@@ -144,5 +144,32 @@ describe('POST /api/routes', () => {
     await post(body);
     await post(body);
     expect((await post(body)).status).toBe(429);
+  });
+
+  it('una alternativa en silla sin límites explica qué no se ha podido garantizar', async () => {
+    const { post } = await setup({ wheelchair: ok });
+    const res = await post({
+      from: espana,
+      to: aragon,
+      profile: 'silla-ruedas',
+      overrides: { maxKerbM: 0.06 },
+    });
+    expect(res.body.status).toBe('fallback');
+    expect(res.body.warnings[0]).toEqual({
+      kind: 'limits',
+      distanceM: 0,
+      message:
+        'Esta ruta evita escaleras, pero no garantiza bordillos de 6 cm como máximo ni pendientes del 6 % como máximo.',
+    });
+  });
+
+  it('una alternativa a pie avisa siempre de que puede tener escalones', async () => {
+    const { post } = await setup({ 'foot-walking': ok });
+    const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(res.body.warnings[0]).toEqual({
+      kind: 'limits',
+      distanceM: 0,
+      message: 'Es una ruta a pie normal: puede tener escalones, bordillos altos o cuestas.',
+    });
   });
 });

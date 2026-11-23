@@ -66,6 +66,27 @@ describe('GET /api/geocode', () => {
   });
 });
 
+describe('caché del buscador', () => {
+  it('la misma búsqueda (sin distinguir mayúsculas) solo llama una vez a ORS', async () => {
+    const { app, calls } = await setup((o) => {
+      o.places = [{ label: 'Plaza del Pilar, Zaragoza', lon: -0.878, lat: 41.656 }];
+    });
+    await request(app).get('/api/geocode').query({ q: 'Pilar' });
+    const second = await request(app).get('/api/geocode').query({ q: ' pilar ' });
+    expect(second.body.results).toHaveLength(1);
+    expect(calls()).toBe(1);
+  });
+
+  it('rechaza búsquedas de más de 200 caracteres sin llamar a ORS', async () => {
+    const { app, calls } = await setup();
+    const res = await request(app)
+      .get('/api/geocode')
+      .query({ q: 'a'.repeat(201) });
+    expect(res.status).toBe(400);
+    expect(calls()).toBe(0);
+  });
+});
+
 describe('GET /api/geocode/reverse', () => {
   it('devuelve la etiqueta, o null si ORS no encuentra nada', async () => {
     const { app } = await setup((o) => {

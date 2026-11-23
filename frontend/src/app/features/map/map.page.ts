@@ -1,4 +1,14 @@
-import { Component, inject, Injector, afterNextRender, OnInit, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  effect,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
@@ -40,6 +50,16 @@ export class MapPage implements OnInit {
   protected readonly result = signal<RouteResult | null>(null);
   /** Perfil y ajustes guardados por el usuario (si tiene sesión). */
   private saved: { profile: string | null; overrides: MobilityOverrides } = { profile: null, overrides: {} };
+
+  constructor() {
+    // Una ruta mostrada solo vale para el origen, destino y perfil con que se calculó.
+    effect(() => {
+      this.from();
+      this.to();
+      this.profileSlug();
+      untracked(() => this.result.set(null));
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     try {
@@ -99,6 +119,7 @@ export class MapPage implements OnInit {
 
   protected async calculate(): Promise<void> {
     this.error.set(null);
+    this.result.set(null);
     const from = this.from();
     const to = this.to();
     if (!from || !to) {

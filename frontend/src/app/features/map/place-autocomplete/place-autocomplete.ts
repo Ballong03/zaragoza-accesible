@@ -6,6 +6,8 @@ import type { Place } from '../../../core/routing/routing.models';
 
 const MIN_CHARS = 3;
 const DEBOUNCE_MS = 300;
+const SEARCH_DOWN =
+  'El buscador no está disponible ahora. Puedes marcar el punto en el mapa o intentarlo en un momento.';
 
 /** Combobox accesible (patrón ARIA 1.2) para buscar lugares de Zaragoza. */
 @Component({
@@ -26,12 +28,15 @@ export class PlaceAutocomplete {
   protected readonly results = signal<Place[] | null>(null);
   protected readonly activeIndex = signal(-1);
   protected readonly busy = signal(false);
+  protected readonly failed = signal(false);
+  protected readonly searchDown = SEARCH_DOWN;
   protected readonly open = computed(() => this.results() !== null);
   protected readonly listboxId = computed(() => `${this.inputId()}-listbox`);
   protected readonly announcement = computed(() => {
     const r = this.results();
     if (r === null) return '';
-    return r.length === 0 ? 'Sin resultados' : `${r.length} sugerencias disponibles`;
+    if (r.length === 0) return this.failed() ? SEARCH_DOWN : 'Sin resultados';
+    return `${r.length} sugerencias disponibles`;
   });
 
   constructor() {
@@ -42,13 +47,14 @@ export class PlaceAutocomplete {
         switchMap((q) => {
           if (q.length < MIN_CHARS) return of(null);
           this.busy.set(true);
-          return this.api.geocode(q).pipe(catchError(() => of([] as Place[])));
+          return this.api.geocode(q).pipe(catchError(() => of('error' as const)));
         }),
         takeUntilDestroyed(inject(DestroyRef)),
       )
       .subscribe((places) => {
         this.busy.set(false);
-        this.results.set(places);
+        this.failed.set(places === 'error');
+        this.results.set(places === 'error' ? [] : places);
         this.activeIndex.set(-1);
       });
 

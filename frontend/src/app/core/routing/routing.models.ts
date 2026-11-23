@@ -42,7 +42,7 @@ export interface RouteRequest {
 }
 
 export interface RouteWarning {
-  kind: 'steps' | 'steep';
+  kind: 'steps' | 'steep' | 'limits';
   message: string;
   distanceM: number;
 }

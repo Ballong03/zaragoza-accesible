@@ -175,4 +175,41 @@ describe('MapPage', () => {
     expect(api.reverse).toHaveBeenCalled();
     expect(page.from()?.label).toBe('Basílica del Pilar');
   });
+
+  it('si un nuevo cálculo falla, la ruta anterior desaparece', async () => {
+    let fail = false;
+    setup({
+      route: async () => {
+        if (fail) throw new HttpErrorResponse({ status: 503, error: { error: 'Saturado' } });
+        return result;
+      },
+    });
+    const { el, page, submit } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await submit();
+    expect(el.querySelector('app-route-result-panel')).not.toBeNull();
+    fail = true;
+    await submit();
+    expect(el.querySelector('app-route-result-panel')).toBeNull();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Saturado');
+  });
+
+  it('cambiar origen, destino o perfil borra la ruta mostrada', async () => {
+    setup();
+    const { el, f, page, submit } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await submit();
+    expect(el.querySelector('app-route-result-panel')).not.toBeNull();
+    const select = el.querySelector<HTMLSelectElement>('select#perfil')!;
+    select.value = 'carrito';
+    select.dispatchEvent(new Event('change'));
+    f.detectChanges();
+    expect(el.querySelector('app-route-result-panel')).toBeNull();
+    await submit();
+    page.to.set({ ...aragon, label: 'Otro sitio', lon: -0.88 });
+    f.detectChanges();
+    expect(el.querySelector('app-route-result-panel')).toBeNull();
+  });
 });

@@ -106,6 +106,14 @@ GitHub Actions ejecuta todo esto en cada push (`.github/workflows/ci.yml`).
 - **Parte pública:** `https://<proyecto>.vercel.app`
 - **Back-Office:** `https://<proyecto>.vercel.app/admin`
 
+### Actualizar producción cuando cambian las variables del back
+
+Render solo pide las variables `sync: false` al crear el Blueprint. Si una versión nueva necesita una variable nueva (por ejemplo `ORS_API_KEY` en la fase 2):
+
+1. Añádela en **Render → zaragoza-accesible-api → Environment** y guarda.
+2. Comprueba que el servicio vuelve a **Live** y que `/api/health` responde.
+3. Solo entonces fusiona en `main`. Así Vercel no publica una web que pida datos a un back que aún no los tiene.
+
 ### Antes de una demo o evaluación
 
 El plan gratuito de Render "duerme" la API tras 15 minutos sin uso, y el primer acceso tarda hasta un minuto. Mientras tanto, la web muestra "Despertando el servidor…". Abre `/api/health` unos minutos antes de enseñar la app.

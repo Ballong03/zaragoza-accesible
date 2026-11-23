@@ -79,4 +79,9 @@ describe('RouteResultPanel', () => {
     expect(el.textContent).toContain('Un 20 % del recorrido no tiene datos de superficie.');
     expect(render({ ...base, unknownSurfacePct: 0 }).textContent).not.toContain('datos de superficie');
   });
+
+  it('una alternativa sin avisos no deja una lista vacía', () => {
+    const el = render({ ...base, status: 'fallback', warnings: [] });
+    expect(el.querySelector('[role="alert"] ul')).toBeNull();
+  });
 });

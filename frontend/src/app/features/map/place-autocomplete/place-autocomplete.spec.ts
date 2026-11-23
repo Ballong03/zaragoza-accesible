@@ -145,4 +145,16 @@ describe('PlaceAutocomplete', () => {
     type('Otra cosa');
     expect(f.componentInstance.value()).toBeNull();
   });
+
+  it('si el buscador falla, lo dice en vez de "Sin resultados"', () => {
+    const { f, el, type } = render();
+    type('Aljaf');
+    vi.advanceTimersByTime(300);
+    queries[0]!.out.error(new Error('503'));
+    f.detectChanges();
+    const msg = 'El buscador no está disponible ahora. Puedes marcar el punto en el mapa o intentarlo en un momento.';
+    expect(el.querySelector('[role="option"][aria-disabled="true"]')?.textContent).toContain(msg);
+    expect(el.querySelector('[aria-live="polite"]')?.textContent).toContain(msg);
+    expect(el.textContent).not.toContain('Sin resultados');
+  });
 });

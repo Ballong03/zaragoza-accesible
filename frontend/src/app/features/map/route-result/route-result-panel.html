@@ -8,13 +8,15 @@
   @if (r.status === 'fallback') {
     <div class="alert alert-warning" role="alert">
       <p class="mb-2">
-        No hemos encontrado una ruta que cumpla tu perfil. Esta es la alternativa menos exigente; revisa estos problemas:
+        No hemos encontrado una ruta que cumpla tu perfil. Esta es la alternativa menos exigente{{ r.warnings.length ? '; revisa estos problemas:' : '.' }}
       </p>
-      <ul class="mb-0">
-        @for (w of r.warnings; track $index) {
-          <li>{{ w.message }}</li>
-        }
-      </ul>
+      @if (r.warnings.length) {
+        <ul class="mb-0">
+          @for (w of r.warnings; track $index) {
+            <li>{{ w.message }}</li>
+          }
+        </ul>
+      }
     </div>
   }
 

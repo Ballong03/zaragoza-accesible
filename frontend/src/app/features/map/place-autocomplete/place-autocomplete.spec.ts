@@ -1,0 +1,148 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
+import { RoutingApiService } from '../../../core/routing/routing-api.service';
+import type { Place } from '../../../core/routing/routing.models';
+import { PlaceAutocomplete } from './place-autocomplete';
+
+@Component({
+  imports: [PlaceAutocomplete],
+  template: `<app-place-autocomplete label="Origen" inputId="origen" [(value)]="value" />`,
+})
+class Host {
+  value = signal<Place | null>(null);
+}
+
+const aljaferia: Place = { label: 'Palacio de la Aljafería', lon: -0.8967, lat: 41.6565 };
+const parque: Place = { label: 'Parque de la Aljafería', lon: -0.897, lat: 41.657 };
+
+describe('PlaceAutocomplete', () => {
+  let queries: { q: string; out: Subject<Place[]> }[];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    queries = [];
+    TestBed.configureTestingModule({
+      imports: [Host],
+      providers: [
+        {
+          provide: RoutingApiService,
+          useValue: {
+            geocode: (q: string) => {
+              const out = new Subject<Place[]>();
+              queries.push({ q, out });
+              return out;
+            },
+          },
+        },
+      ],
+    });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  function render() {
+    const f = TestBed.createComponent(Host);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const input = el.querySelector<HTMLInputElement>('input#origen')!;
+    const type = (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      f.detectChanges();
+    };
+    const key = (k: string) => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+      f.detectChanges();
+    };
+    return { f, el, input, type, key };
+  }
+
+  it('tiene label asociado y el patrón combobox', () => {
+    const { el, input } = render();
+    expect(el.querySelector('label[for="origen"]')?.textContent).toContain('Origen');
+    expect(input.getAttribute('role')).toBe('combobox');
+    expect(input.getAttribute('aria-autocomplete')).toBe('list');
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector(`#${input.getAttribute('aria-controls')}`)?.getAttribute('role')).toBe('listbox');
+  });
+
+  it('no busca con menos de 3 caracteres y espera 300 ms antes de buscar', () => {
+    const { type } = render();
+    type('Al');
+    vi.advanceTimersByTime(1000);
+    expect(queries).toHaveLength(0);
+    type('Alja');
+    vi.advanceTimersByTime(299);
+    expect(queries).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    expect(queries.map((q) => q.q)).toEqual(['Alja']);
+  });
+
+  it('una respuesta antigua no sustituye a la más reciente', () => {
+    const { f, el, type } = render();
+    type('Alja');
+    vi.advanceTimersByTime(300);
+    type('Aljaf');
+    vi.advanceTimersByTime(300);
+    queries[1]!.out.next([parque]);
+    queries[0]!.out.next([aljaferia]);
+    f.detectChanges();
+    const options = [...el.querySelectorAll('[role="option"]')].map((o) => o.textContent?.trim());
+    expect(options).toEqual(['Parque de la Aljafería']);
+  });
+
+  it('↓ y Enter eligen la opción, emiten value y cierran la lista', () => {
+    const { f, el, input, type, key } = render();
+    type('Aljaf');
+    vi.advanceTimersByTime(300);
+    queries[0]!.out.next([aljaferia, parque]);
+    f.detectChanges();
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    key('ArrowDown');
+    key('ArrowDown');
+    const active = input.getAttribute('aria-activedescendant')!;
+    expect(el.querySelector(`#${active}`)?.textContent).toContain('Parque');
+    expect(el.querySelector(`#${active}`)?.getAttribute('aria-selected')).toBe('true');
+    key('Enter');
+    expect(f.componentInstance.value()).toEqual(parque);
+    expect(input.value).toBe('Parque de la Aljafería');
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('Escape cierra la lista sin cambiar value', () => {
+    const { f, input, type, key } = render();
+    type('Aljaf');
+    vi.advanceTimersByTime(300);
+    queries[0]!.out.next([aljaferia]);
+    f.detectChanges();
+    key('Escape');
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(f.componentInstance.value()).toBeNull();
+  });
+
+  it('anuncia "N sugerencias disponibles" y "Sin resultados"', () => {
+    const { f, el, type } = render();
+    type('Aljaf');
+    vi.advanceTimersByTime(300);
+    queries[0]!.out.next([aljaferia, parque]);
+    f.detectChanges();
+    expect(el.querySelector('[aria-live="polite"]')?.textContent).toContain('2 sugerencias disponibles');
+    type('Xyzzy');
+    vi.advanceTimersByTime(300);
+    queries[1]!.out.next([]);
+    f.detectChanges();
+    expect(el.querySelector('[role="option"][aria-disabled="true"]')?.textContent).toContain('Sin resultados');
+  });
+
+  it('al escribir de nuevo tras elegir, value vuelve a null', () => {
+    const { f, type, key } = render();
+    type('Aljaf');
+    vi.advanceTimersByTime(300);
+    queries[0]!.out.next([aljaferia]);
+    f.detectChanges();
+    key('ArrowDown');
+    key('Enter');
+    type('Otra cosa');
+    expect(f.componentInstance.value()).toBeNull();
+  });
+});

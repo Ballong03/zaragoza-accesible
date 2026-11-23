@@ -12,6 +12,7 @@ Práctica final del Máster Full-Stack JS. Diseño completo en [`docs/superpower
 | Back (`backend/`) | Node 22, Express 5, TypeScript, Drizzle ORM |
 | Base de datos | PostgreSQL 16 + PostGIS |
 | Pruebas | Vitest, supertest, Playwright, axe |
+| Mapa y rutas | Leaflet + OpenStreetMap, OpenRouteService (perfiles `wheelchair` y `foot-walking`) |
 
 ## Arranque en local
 
@@ -64,6 +65,8 @@ GitHub Actions ejecuta todo esto en cada push (`.github/workflows/ci.yml`).
 | `DATABASE_URL` | Conexión a PostgreSQL. En Supabase, añade `?sslmode=no-verify` al final de la URL |
 | `JWT_SECRET` | Firma de las sesiones (mínimo 32 caracteres). El back no arranca sin ella |
 | `CORS_ORIGINS` | URLs del front permitidas, separadas por comas |
+| `ORS_API_KEY` | Clave gratuita de OpenRouteService (HeiGIT), para calcular rutas y buscar direcciones. El back no arranca sin ella |
+| `ORS_BASE_URL` | Opcional. Por defecto `https://api.heigit.org` |
 | `PORT` | Puerto (3000 por defecto; Render pone el suyo) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Solo para `npm run seed:admin` |
 
@@ -85,7 +88,7 @@ GitHub Actions ejecuta todo esto en cada push (`.github/workflows/ci.yml`).
 ### 2. Render (API)
 
 1. Ve a **New → Blueprint** y elige este repositorio. Render lee `render.yaml`.
-2. Rellena `DATABASE_URL` con la cadena de Supabase. Deja `CORS_ORIGINS` provisionalmente con `http://localhost:4200`.
+2. Rellena `DATABASE_URL` con la cadena de Supabase y `ORS_API_KEY` con tu clave de https://account.heigit.org. Deja `CORS_ORIGINS` provisionalmente con `http://localhost:4200`.
 3. Al terminar, `https://<servicio>.onrender.com/api/health` debe responder `{"status":"ok","db":"ok",…}`. Las migraciones se aplican solas al arrancar.
 
 ### 3. Secretos de GitHub y cuenta de administrador

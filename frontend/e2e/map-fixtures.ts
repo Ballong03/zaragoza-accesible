@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export const profiles = {
   profiles: [
@@ -53,9 +53,13 @@ export async function mockMapApi(page: Page, routeResponse: { status: number; bo
 }
 
 export async function choosePlace(page: Page, label: 'Origen' | 'Destino', text: string) {
+  const id = label === 'Origen' ? 'origen' : 'destino';
   const input = page.getByRole('combobox', { name: label });
   await input.fill(text);
-  await page.getByRole('option').first().waitFor();
+  // Las sugerencias de ESTE campo (no las de otro que aún se esté cerrando).
+  await expect(page.locator(`#${id}-listbox`).getByRole('option').first()).toBeVisible();
   await input.press('ArrowDown');
+  await expect(input).toHaveAttribute('aria-activedescendant', `${id}-opt-0`);
   await input.press('Enter');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
 }

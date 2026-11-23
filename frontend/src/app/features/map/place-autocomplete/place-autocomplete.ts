@@ -91,9 +91,10 @@ export class PlaceAutocomplete {
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       this.activeIndex.update((i) => (i <= 0 ? places.length - 1 : i - 1));
-    } else if (event.key === 'Enter' && this.activeIndex() >= 0) {
+    } else if (event.key === 'Enter') {
+      // Con sugerencias a la vista, Enter elige (la marcada o la primera) en vez de enviar el formulario.
       event.preventDefault();
-      this.choose(places[this.activeIndex()]!);
+      this.choose(places[Math.max(0, this.activeIndex())]!);
     }
   }
 

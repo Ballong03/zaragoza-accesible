@@ -1,3 +1,4 @@
+import { ChoiceGroup, type ChoiceOption } from '../../../shared/choice-group/choice-group';
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api/api-error';
@@ -14,7 +15,7 @@ const MAX_PHOTO = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-new-report-page',
-  imports: [PlaceAutocomplete, MapView, RouterLink],
+  imports: [PlaceAutocomplete, MapView, RouterLink, ChoiceGroup],
   templateUrl: './new-report.page.html',
 })
 export class NewReportPage implements OnInit {
@@ -26,6 +27,9 @@ export class NewReportPage implements OnInit {
 
   protected readonly types = signal<PublicReportType[]>([]);
   protected readonly typeSlug = signal('');
+  protected readonly typeOptions = computed<ChoiceOption[]>(() =>
+    this.types().map((t) => ({ value: t.slug, label: t.name, icon: t.icon })),
+  );
   readonly place = signal<Place | null>(null);
   protected readonly description = signal('');
   protected readonly photo = signal<File | null>(null);

@@ -70,13 +70,13 @@ test('admin crea un tipo que desvía 15 m → aparece en /avisar; al desactivarl
   await expect(row).toContainText('15 m');
 
   await page.goto('/avisar');
-  await expect(page.getByLabel('Tipo de problema').locator('option', { hasText: typeName })).toHaveCount(1);
+  await expect(page.getByRole('radio', { name: new RegExp(typeName) })).toHaveCount(1);
 
   await page.goto('/admin/tipos');
   await page.locator('tbody tr').filter({ hasText: typeName }).getByRole('button', { name: 'Desactivar' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'desactivado' })).toBeVisible();
   await page.goto('/avisar');
-  await expect(page.getByLabel('Tipo de problema').locator('option', { hasText: typeName })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: new RegExp(typeName) })).toHaveCount(0);
 
   await page.goto('/admin/tipos');
   await page.locator('tbody tr').filter({ hasText: typeName }).getByRole('button', { name: 'Borrar' }).click();

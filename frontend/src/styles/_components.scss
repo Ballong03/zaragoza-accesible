@@ -43,3 +43,18 @@
     color: var(--za-verde);
   }
 }
+
+// Mapa para marcar el lugar de un aviso.
+.za-report-map {
+  height: min(70vh, 640px);
+  min-height: 320px;
+}
+
+// Páginas de formulario: ancho cómodo de lectura.
+.za-page-narrow {
+  max-width: 720px;
+  margin-inline: auto;
+}
+.za-report-item:last-child {
+  border-bottom: 0 !important;
+}

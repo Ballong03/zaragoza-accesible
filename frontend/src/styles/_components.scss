@@ -58,3 +58,21 @@
 .za-report-item:last-child {
   border-bottom: 0 !important;
 }
+
+// Login y registro: tarjeta centrada con el logotipo encima.
+.za-auth {
+  display: flex;
+  justify-content: center;
+  padding-block: 1rem;
+}
+.za-auth__card {
+  width: 100%;
+  max-width: 440px;
+  padding: 2rem 1.5rem;
+  @media (min-width: 576px) {
+    padding: 2.25rem 2.5rem;
+  }
+}
+.za-auth__logo {
+  margin-bottom: 1rem;
+}

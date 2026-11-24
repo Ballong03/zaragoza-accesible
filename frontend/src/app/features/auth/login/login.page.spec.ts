@@ -92,4 +92,12 @@ describe('LoginPage', () => {
     expect(login).toHaveBeenCalledWith('ana@mail.com', 'clave-larga');
     expect(nav).toHaveBeenCalled();
   });
+
+  it('el formulario va en una .za-card con el logotipo decorativo encima', () => {
+    const el = render().el;
+    const card = el.querySelector('.za-card')!;
+    expect(card).not.toBeNull();
+    expect(card.querySelector('form')).not.toBeNull();
+    expect(card.querySelector('app-logo svg')?.getAttribute('aria-hidden')).toBe('true');
+  });
 });

@@ -14,6 +14,18 @@ Práctica final del Máster Full-Stack JS. Diseño completo en [`docs/superpower
 | Pruebas | Vitest, supertest, Playwright, axe |
 | Mapa y rutas | Leaflet + OpenStreetMap, OpenRouteService (perfiles `wheelchair` y `foot-walking`) |
 
+## Back-Office (`/admin`)
+
+Solo para cuentas con rol de administrador:
+
+| Sección | Qué permite |
+|---|---|
+| **Panel** | Avisos pendientes, aceptados, por revisar y resueltos; usuarios registrados y bloqueados |
+| **Avisos** | Cola de moderación (aceptar con fecha de fin opcional, rechazar = borrar), editar tipo, descripción y fecha, filtrar por estado y tipo, marcar como resuelto |
+| **Usuarios** | Buscar, ver sus avisos enviados, aceptados y rechazados, bloquear o desbloquear, cambiar el rol. Nadie puede bloquearse ni quitarse el rol a sí mismo, y siempre queda al menos un administrador activo |
+| **Tipos de aviso** | Crear, editar, desactivar y borrar (solo si no tienen avisos). Cada tipo indica si desvía las rutas y en qué radio |
+| **Perfiles** | Crear y editar los perfiles de movilidad (tipo de ruta, pendiente y bordillo máximos, rutas cortas). Siempre queda al menos uno activo |
+
 ## Arranque en local
 
 Requisitos: Node 22 y Docker.

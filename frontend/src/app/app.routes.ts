@@ -8,7 +8,7 @@ import { NewReportPage } from './features/reports/new-report/new-report.page';
 import { NotFoundPage } from './features/not-found/not-found.page';
 
 export const routes: Routes = [
-  { path: '', component: MapPage, title: 'Zaragoza Accesible' },
+  { path: '', component: MapPage, title: 'Zaragoza Accesible', data: { layout: 'full' } },
   { path: 'login', component: LoginPage, title: 'Iniciar sesión · Zaragoza Accesible' },
   { path: 'registro', component: RegisterPage, title: 'Crear cuenta · Zaragoza Accesible' },
   {

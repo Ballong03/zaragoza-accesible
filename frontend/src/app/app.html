@@ -45,11 +45,11 @@
   </div>
 </header>
 
-<main id="contenido" tabindex="-1" #main class="container py-4">
+<main id="contenido" tabindex="-1" #main [class]="fullLayout() ? 'za-main--full' : 'container py-4'">
   <router-outlet />
 </main>
 
-<footer class="za-footer py-3 mt-auto">
+<footer class="za-footer py-3 mt-auto" [class.za-footer--full]="fullLayout()">
   <div class="container small">
     Zaragoza Accesible · Práctica final del Máster Full-Stack JS
   </div>

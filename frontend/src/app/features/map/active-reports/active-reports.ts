@@ -6,7 +6,7 @@ import type { PublicReport } from '../../../core/reports/reports.models';
 @Component({
   selector: 'app-active-reports',
   template: `
-    <details class="mt-3">
+    <details class="mt-3" open>
       <summary class="fw-semibold">Avisos activos en el mapa ({{ reports().length }})</summary>
       @if (reports().length === 0) {
         <p class="mt-2 mb-0 text-body-secondary">No hay avisos activos.</p>

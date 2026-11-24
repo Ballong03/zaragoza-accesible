@@ -69,7 +69,7 @@ test('flujo completo: aviso con foto → admin acepta → aparece en el mapa y e
   await expect(page.getByRole('status').filter({ hasText: 'Aviso aceptado.' })).toBeVisible();
 
   await page.goto('/');
-  await page.getByText(/Avisos activos en el mapa \(\d+\)/).click();
+  // La lista de avisos activos está abierta por defecto.
   await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible();
 
   // La ruta (simulada) devuelve el aviso como cercano.

@@ -85,22 +85,22 @@ async function render() {
 }
 
 describe('MapPage', () => {
-  it('tiene un único h1 "Rutas accesibles por Zaragoza" y el select de perfiles', async () => {
+  it('tiene un único h1 "¿A dónde vas?" y un radio por perfil', async () => {
     setup();
     const { el } = await render();
     expect(el.querySelectorAll('h1')).toHaveLength(1);
-    expect(el.querySelector('h1')!.textContent).toContain('Rutas accesibles por Zaragoza');
-    expect(el.querySelector('label[for="perfil"]')).not.toBeNull();
-    expect(el.querySelectorAll('select#perfil option')).toHaveLength(2);
+    expect(el.querySelector('h1')!.textContent).toContain('¿A dónde vas?');
+    expect(el.querySelector('fieldset legend')?.textContent).toContain('Me desplazo');
+    expect(el.querySelectorAll('input[type="radio"][name="perfil"]')).toHaveLength(2);
   });
 
   it('sin sesión usa el primer perfil; con sesión el guardado y sus ajustes', async () => {
     setup();
-    expect((await render()).el.querySelector<HTMLSelectElement>('select#perfil')!.value).toBe('silla-ruedas');
+    expect((await render()).el.querySelector<HTMLInputElement>('input[name="perfil"]:checked')!.value).toBe('silla-ruedas');
     TestBed.resetTestingModule();
     const { api } = setup({ loggedIn: true });
     const { el, page, submit } = await render();
-    expect(el.querySelector<HTMLSelectElement>('select#perfil')!.value).toBe('carrito');
+    expect(el.querySelector<HTMLInputElement>('input[name="perfil"]:checked')!.value).toBe('carrito');
     page.from.set(espana);
     page.to.set(aragon);
     await submit();
@@ -214,9 +214,7 @@ describe('MapPage', () => {
     page.to.set(aragon);
     await submit();
     expect(el.querySelector('app-route-result-panel')).not.toBeNull();
-    const select = el.querySelector<HTMLSelectElement>('select#perfil')!;
-    select.value = 'carrito';
-    select.dispatchEvent(new Event('change'));
+    el.querySelector<HTMLInputElement>('#perfil-carrito')!.click();
     f.detectChanges();
     expect(el.querySelector('app-route-result-panel')).toBeNull();
     await submit();
@@ -231,6 +229,8 @@ describe('MapPage', () => {
     const stub = f.debugElement.query((d) => d.name === 'app-map-view').componentInstance as MapViewStub;
     expect(stub.reports()).toEqual([activeReport]);
     expect(el.textContent).toContain('Avisos activos en el mapa (1)');
+    // Abierto por defecto: es la alternativa en texto a los marcadores del mapa.
+    expect(el.querySelector<HTMLDetailsElement>('app-active-reports details')!.open).toBe(true);
   });
 
   it('si active() falla, el mapa sigue usable y avisa "No se han podido cargar los avisos."', async () => {

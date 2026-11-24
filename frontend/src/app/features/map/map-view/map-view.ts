@@ -11,7 +11,8 @@ const CENTER: L.LatLngExpression = [41.6561, -0.8773];
   selector: 'app-map-view',
   template: `<div #map class="map" role="region" aria-label="Mapa de la ruta" [class.picking]="pickMode()"></div>`,
   styles: `
-    .map { height: 70vh; min-height: 320px; border-radius: 0.5rem; }
+    :host { display: block; height: 100%; }
+    .map { height: 100%; min-height: 280px; }
     .picking { cursor: crosshair; }
     :host ::ng-deep .report-marker {
       display: flex; align-items: center; justify-content: center; font-size: 18px;
@@ -38,7 +39,8 @@ export class MapView implements OnDestroy {
 
   constructor() {
     afterNextRender(() => {
-      this.map = L.map(this.container().nativeElement, { center: CENTER, zoom: 14 });
+      this.map = L.map(this.container().nativeElement, { center: CENTER, zoom: 14, zoomControl: false });
+      L.control.zoom({ position: 'bottomright' }).addTo(this.map);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -90,7 +92,15 @@ export class MapView implements OnDestroy {
       bounds.push([place.lat, place.lon]);
     }
     // Sin animación: si el componente se destruye a mitad de un zoom animado, Leaflet falla (_leaflet_pos).
-    if (bounds.length > 1) this.map.fitBounds(L.latLngBounds(bounds), { padding: [40, 40], animate: false });
+    if (bounds.length > 1) {
+      // En escritorio el panel flotante tapa la izquierda del mapa: la ruta se encuadra a su derecha.
+      const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 992px)').matches;
+      this.map.fitBounds(L.latLngBounds(bounds), {
+        paddingTopLeft: wide ? [420, 40] : [40, 40],
+        paddingBottomRight: [40, 40],
+        animate: false,
+      });
+    }
     else if (bounds.length === 1) this.map.setView(bounds[0]!, 16, { animate: false });
   }
 

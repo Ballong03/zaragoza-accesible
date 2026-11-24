@@ -19,6 +19,8 @@ export class App {
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   /** Menú plegable en pantallas estrechas. */
   protected readonly menuOpen = signal(false);
+  /** Páginas a ancho y alto completos (el mapa): sin contenedor ni pie en escritorio. */
+  protected readonly fullLayout = signal(false);
   private readonly menuToggle = viewChild.required<ElementRef<HTMLButtonElement>>('menuToggle');
 
   constructor() {
@@ -26,7 +28,12 @@ export class App {
     // para que el lector de pantalla anuncie el nuevo contenido.
     this.router.events.pipe(
         filter((e) => e instanceof NavigationEnd),
-        tap(() => this.menuOpen.set(false)),
+        tap(() => {
+          this.menuOpen.set(false);
+          let r = this.router.routerState.snapshot.root;
+          while (r.firstChild) r = r.firstChild;
+          this.fullLayout.set(r.data['layout'] === 'full');
+        }),
         skip(1),
         takeUntilDestroyed(inject(DestroyRef)),
       )

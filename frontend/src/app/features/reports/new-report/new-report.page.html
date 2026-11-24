@@ -1,0 +1,80 @@
+<h1 class="h2 mb-3">Avisar de un problema</h1>
+<p class="lead">Cuéntanos qué pasa (obras, un ascensor averiado, una acera cortada…). Lo revisaremos antes de mostrarlo en el mapa.</p>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div role="status">
+      @if (sent()) {
+        <div class="alert alert-success">
+          ¡Gracias! Tu aviso está pendiente de revisión. Lo verás en «Mis avisos».
+          <a href="/cuenta#mis-avisos" class="alert-link">Ir a Mis avisos</a>
+        </div>
+      }
+    </div>
+
+    <form (submit)="$event.preventDefault(); submit()" novalidate>
+      <div class="mb-3">
+        <label for="tipo" class="form-label fw-semibold">Tipo de problema</label>
+        <select id="tipo" class="form-select" [value]="typeSlug()" (change)="typeSlug.set($any($event.target).value)">
+          @for (t of types(); track t.slug) {
+            <option [value]="t.slug">{{ t.icon }} {{ t.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="mb-2">
+        <app-place-autocomplete label="Lugar" inputId="lugar" [(value)]="place" />
+        @if (submitted() && placeError(); as msg) {
+          <div class="invalid-feedback d-block" id="lugar-error">{{ msg }}</div>
+        }
+      </div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="useMyLocation()">Usar mi ubicación</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" [attr.aria-pressed]="picking()"
+                (click)="picking.set(!picking())">Marcar en el mapa</button>
+      </div>
+      @if (geoMessage(); as msg) {
+        <p class="text-danger small" role="alert">{{ msg }}</p>
+      }
+      @if (picking()) {
+        <p class="alert alert-info" role="status">Pulsa en el mapa para marcar el lugar del problema.</p>
+      }
+
+      <div class="mb-3">
+        <label for="descripcion" class="form-label fw-semibold">Descripción</label>
+        <textarea id="descripcion" class="form-control" rows="4" maxlength="500" [value]="description()"
+                  (input)="onDescription($event)"
+                  [class.is-invalid]="submitted() && descriptionError()"
+                  [attr.aria-invalid]="!!(submitted() && descriptionError())"
+                  [attr.aria-describedby]="submitted() && descriptionError() ? 'descripcion-contador descripcion-error' : 'descripcion-contador'"></textarea>
+        <div id="descripcion-contador" class="form-text">{{ descriptionLength() }}/500</div>
+        @if (submitted() && descriptionError(); as msg) {
+          <div id="descripcion-error" class="invalid-feedback d-block">{{ msg }}</div>
+        }
+      </div>
+
+      <div class="mb-3">
+        <label for="foto" class="form-label fw-semibold">Foto (opcional)</label>
+        <input id="foto" type="file" class="form-control" accept="image/jpeg,image/png,image/webp"
+               (change)="onPhoto($event)" [class.is-invalid]="photoError()" [attr.aria-invalid]="!!photoError()"
+               [attr.aria-describedby]="photoError() ? 'foto-ayuda foto-error' : 'foto-ayuda'" />
+        <div id="foto-ayuda" class="form-text">JPG, PNG o WEBP, hasta 5 MB. Se eliminan los datos de ubicación de la foto.</div>
+        @if (photoError(); as msg) {
+          <div id="foto-error" class="invalid-feedback d-block">{{ msg }}</div>
+        }
+      </div>
+
+      @if (error(); as msg) {
+        <div class="alert alert-danger" role="alert">{{ msg }}</div>
+      }
+      <button type="submit" class="btn btn-primary w-100" [disabled]="saving()">
+        {{ saving() ? 'Enviando…' : 'Enviar aviso' }}
+      </button>
+    </form>
+    <p class="mt-3"><a routerLink="/">Volver al mapa</a></p>
+  </div>
+
+  <div class="col-lg-7">
+    <app-map-view [to]="place()" [pickMode]="picking() ? 'to' : null" (picked)="onPicked($event)" />
+  </div>
+</div>

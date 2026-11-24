@@ -14,10 +14,13 @@ const CENTER: L.LatLngExpression = [41.6561, -0.8773];
     :host { display: block; height: 100%; }
     .map { height: 100%; min-height: 280px; }
     .picking { cursor: crosshair; }
+    /* Chincheta en forma de gota, color ladrillo, con el emoticono del tipo dentro. */
     :host ::ng-deep .report-marker {
-      display: flex; align-items: center; justify-content: center; font-size: 18px;
-      background: #fff; border: 2px solid #212529; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: #9a3d1e; border: 3px solid #fff; border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
+    :host ::ng-deep .report-marker > span { transform: rotate(45deg); font-size: 16px; line-height: 1; }
   `,
 })
 export class MapView implements OnDestroy {
@@ -56,7 +59,7 @@ export class MapView implements OnDestroy {
       const f = this.focus();
       if (f) {
         this.map.setView([f.lat, f.lon], 18, { animate: false });
-        L.circle([f.lat, f.lon], { radius: 20, color: '#b02a37', weight: 3, fillOpacity: 0.1 }).addTo(this.focusLayer);
+        L.circle([f.lat, f.lon], { radius: 20, color: '#9a3d1e', weight: 3, fillOpacity: 0.1 }).addTo(this.focusLayer);
       }
     });
     effect(() => {
@@ -78,12 +81,14 @@ export class MapView implements OnDestroy {
     const bounds: L.LatLngExpression[] = [];
     if (route?.geometry.length) {
       const line = route.geometry.map(([lon, lat]) => [lat, lon] as L.LatLngTuple);
-      L.polyline(line, { color: '#0a58ca', weight: 6, opacity: 0.85 }).addTo(this.layers);
+      // Borde blanco debajo para que la ruta destaque sobre cualquier fondo del mapa.
+      L.polyline(line, { color: '#fff', weight: 11, opacity: 1 }).addTo(this.layers);
+      L.polyline(line, { color: '#0b5f6e', weight: 6, opacity: 1 }).addTo(this.layers);
       bounds.push(...line);
     }
     for (const [place, color, name] of [
-      [this.from(), '#146c43', 'Origen'],
-      [this.to(), '#b02a37', 'Destino'],
+      [this.from(), '#0b5f6e', 'Origen'],
+      [this.to(), '#9a3d1e', 'Destino'],
     ] as const) {
       if (!place) continue;
       L.circleMarker([place.lat, place.lon], { radius: 9, color: '#fff', weight: 3, fillColor: color, fillOpacity: 1 })
@@ -111,8 +116,8 @@ export class MapView implements OnDestroy {
       const icon = L.divIcon({
         className: 'report-marker',
         html: `<span aria-hidden="true">${escapeHtml(r.type.icon)}</span>`,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16],
+        iconSize: [34, 34],
+        iconAnchor: [17, 34],
       });
       L.marker([r.lat, r.lon], { icon, keyboard: false })
         .bindTooltip(`${escapeHtml(r.type.name)}: ${escapeHtml(r.description)}`)

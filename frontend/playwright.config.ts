@@ -1,3 +1,5 @@
+import os from 'node:os';
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const testDb = process.env.TEST_DATABASE_URL ?? 'postgres://za:za@localhost:5432/zaragoza_test';
@@ -22,6 +24,11 @@ export default defineConfig({
         JWT_SECRET: 'e2e-secret-'.padEnd(40, 'x'),
         // Las pruebas e2e no llaman a OpenRouteService (se simula con page.route); basta un valor.
         ORS_API_KEY: 'e2e-no-usada',
+        // Las e2e registran muchas cuentas seguidas desde la misma IP.
+        AUTH_RATE_LIMIT: '1000',
+        REPORT_RATE_LIMIT: '1000',
+        PHOTO_STORAGE: 'local',
+        PHOTOS_DIR: path.join(os.tmpdir(), 'za-e2e-fotos'),
         CORS_ORIGINS: 'http://localhost:4200',
         PORT: '3000',
       },

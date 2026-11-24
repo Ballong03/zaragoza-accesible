@@ -53,8 +53,8 @@ export async function mockMapApi(page: Page, routeResponse: { status: number; bo
   return calls;
 }
 
-export async function choosePlace(page: Page, label: 'Origen' | 'Destino', text: string) {
-  const id = label === 'Origen' ? 'origen' : 'destino';
+export async function choosePlace(page: Page, label: 'Origen' | 'Destino' | 'Lugar', text: string) {
+  const id = { Origen: 'origen', Destino: 'destino', Lugar: 'lugar' }[label];
   const input = page.getByRole('combobox', { name: label });
   await input.fill(text);
   // Las sugerencias de ESTE campo (no las de otro que aún se esté cerrando).

@@ -67,6 +67,9 @@ GitHub Actions ejecuta todo esto en cada push (`.github/workflows/ci.yml`).
 | `CORS_ORIGINS` | URLs del front permitidas, separadas por comas |
 | `ORS_API_KEY` | Clave gratuita de OpenRouteService (HeiGIT), para calcular rutas y buscar direcciones. El back no arranca sin ella |
 | `ORS_BASE_URL` | Opcional. Por defecto `https://api.heigit.org` |
+| `PHOTO_STORAGE` | Dónde se guardan las fotos de los avisos: `local` (disco, por defecto) o `supabase` (producción) |
+| `PHOTOS_DIR` | Carpeta de fotos con `PHOTO_STORAGE=local` (por defecto `./uploads`) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Obligatorias con `PHOTO_STORAGE=supabase`. La clave `service_role` es secreta: solo en Render |
 | `PORT` | Puerto (3000 por defecto; Render pone el suyo) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Solo para `npm run seed:admin` |
 
@@ -85,10 +88,15 @@ GitHub Actions ejecuta todo esto en cada push (`.github/workflows/ci.yml`).
 2. En **Database → Extensions**, activa `postgis`.
 3. En **Connect**, copia la cadena del **Session pooler** y añade `?sslmode=no-verify` al final. La conexión va cifrada; Node no conoce la autoridad de certificación de Supabase, por eso no se verifica el certificado.
 
+### 1b. Supabase Storage (fotos de los avisos)
+
+1. Ve a **Storage → New bucket**, ponle el nombre `report-photos` y déjalo **privado** (sin "Public bucket").
+2. En **Project Settings → API**, copia la **Project URL** y la clave **service_role**.
+
 ### 2. Render (API)
 
 1. Ve a **New → Blueprint** y elige este repositorio. Render lee `render.yaml`.
-2. Rellena `DATABASE_URL` con la cadena de Supabase y `ORS_API_KEY` con tu clave de https://account.heigit.org. Deja `CORS_ORIGINS` provisionalmente con `http://localhost:4200`.
+2. Rellena `DATABASE_URL` con la cadena de Supabase, `ORS_API_KEY` con tu clave de https://account.heigit.org, y `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` con los datos del paso 1b. Deja `CORS_ORIGINS` provisionalmente con `http://localhost:4200`.
 3. Al terminar, `https://<servicio>.onrender.com/api/health` debe responder `{"status":"ok","db":"ok",…}`. Las migraciones se aplican solas al arrancar.
 
 ### 3. Secretos de GitHub y cuenta de administrador

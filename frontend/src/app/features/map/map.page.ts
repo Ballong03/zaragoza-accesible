@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { ReportsApiService } from '../../core/reports/reports-api.service';
 import type { PublicReport } from '../../core/reports/reports.models';
@@ -39,6 +40,7 @@ export class MapPage implements OnInit {
   private readonly api = inject(RoutingApiService);
   private readonly auth = inject(AuthService);
   private readonly reportsApi = inject(ReportsApiService);
+  private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
   private readonly panel = viewChild(RouteResultPanel);
 
@@ -53,6 +55,8 @@ export class MapPage implements OnInit {
   protected readonly result = signal<RouteResult | null>(null);
   protected readonly activeReports = signal<PublicReport[]>([]);
   protected readonly reportsError = signal(false);
+  /** Punto en el que centrar el mapa (enlace "Ver en el mapa" del Back-Office: /?lon=…&lat=…). */
+  protected readonly focus = signal<LonLat | null>(null);
   /** Perfil y ajustes guardados por el usuario (si tiene sesión). */
   private saved: { profile: string | null; overrides: MobilityOverrides } = { profile: null, overrides: {} };
 
@@ -68,6 +72,11 @@ export class MapPage implements OnInit {
   );
 
   async ngOnInit(): Promise<void> {
+    const q = this.route.snapshot.queryParamMap;
+    const p = { lon: Number(q.get('lon')), lat: Number(q.get('lat')) };
+    if (q.has('lon') && q.has('lat') && Number.isFinite(p.lon) && Number.isFinite(p.lat) && isInZaragoza(p)) {
+      this.focus.set(p);
+    }
     // Los avisos no bloquean el mapa: si fallan, se avisa y se sigue.
     this.reportsApi
       .active()

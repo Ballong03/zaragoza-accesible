@@ -1,3 +1,4 @@
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, input, output, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -17,6 +18,7 @@ class MapViewStub {
   readonly to = input<Place | null>(null);
   readonly pickMode = input<'from' | 'to' | null>(null);
   readonly reports = input<PublicReport[]>([]);
+  readonly focus = input<LonLat | null>(null);
   readonly picked = output<LonLat>();
 }
 
@@ -49,6 +51,7 @@ function setup(opts: { loggedIn?: boolean; route?: () => Promise<RouteResult>; g
   TestBed.configureTestingModule({
     imports: [MapPage],
     providers: [
+      provideRouter([]),
       { provide: RoutingApiService, useValue: api },
       { provide: AuthService, useValue: { user, ready: async () => undefined } },
       { provide: ReportsApiService, useValue: reportsApi },
@@ -235,5 +238,25 @@ describe('MapPage', () => {
     const { el } = await render();
     expect(el.textContent).toContain('No se han podido cargar los avisos.');
     expect(el.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(false);
+  });
+
+  it('con ?lon=&lat= de Zaragoza centra el mapa en ese punto (enlace "Ver en el mapa")', async () => {
+    setup();
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { snapshot: { queryParamMap: convertToParamMap({ lon: '-0.8781', lat: '41.6566' }) } },
+    });
+    const { f } = await render();
+    const stub = f.debugElement.query((d) => d.name === 'app-map-view').componentInstance as MapViewStub;
+    expect(stub.focus()).toEqual({ lon: -0.8781, lat: 41.6566 });
+  });
+
+  it('ignora ?lon=&lat= fuera de Zaragoza o no numéricos', async () => {
+    setup();
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { snapshot: { queryParamMap: convertToParamMap({ lon: '-3.7', lat: 'x' }) } },
+    });
+    const { f } = await render();
+    const stub = f.debugElement.query((d) => d.name === 'app-map-view').componentInstance as MapViewStub;
+    expect(stub.focus()).toBeNull();
   });
 });

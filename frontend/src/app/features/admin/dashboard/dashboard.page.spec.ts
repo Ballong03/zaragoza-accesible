@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { DashboardPage } from './dashboard.page';
 
@@ -8,7 +9,7 @@ describe('DashboardPage', () => {
   it('muestra el número de usuarios de /api/admin/stats', async () => {
     TestBed.configureTestingModule({
       imports: [DashboardPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     const f = TestBed.createComponent(DashboardPage);
     f.detectChanges();

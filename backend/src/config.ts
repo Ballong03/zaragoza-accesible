@@ -8,6 +8,10 @@ export interface Config {
   nodeEnv: NodeEnv;
   orsApiKey: string;
   orsBaseUrl: string;
+  photoStorage: 'local' | 'supabase';
+  photosDir: string;
+  supabaseUrl?: string;
+  supabaseServiceRoleKey?: string;
 }
 
 const MIN_SECRET_LENGTH = 32;
@@ -27,6 +31,19 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   if (!orsApiKey) throw new Error('Falta la variable de entorno ORS_API_KEY');
   const orsBaseUrl = (env.ORS_BASE_URL?.trim() || 'https://api.heigit.org').replace(/\/+$/, '');
 
+  const photoStorage = (env.PHOTO_STORAGE?.trim() || 'local') as Config['photoStorage'];
+  if (!['local', 'supabase'].includes(photoStorage)) {
+    throw new Error('PHOTO_STORAGE debe ser local o supabase');
+  }
+  const supabaseUrl = env.SUPABASE_URL?.trim() || undefined;
+  const supabaseServiceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim() || undefined;
+  if (photoStorage === 'supabase') {
+    if (!supabaseUrl) throw new Error('Falta la variable de entorno SUPABASE_URL');
+    if (!supabaseServiceRoleKey)
+      throw new Error('Falta la variable de entorno SUPABASE_SERVICE_ROLE_KEY');
+  }
+  const photosDir = env.PHOTOS_DIR?.trim() || './uploads';
+
   const port = Number(env.PORT ?? 3000);
   if (!Number.isInteger(port) || port <= 0) throw new Error('PORT debe ser un número de puerto');
 
@@ -40,5 +57,17 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     .map((o) => o.trim())
     .filter(Boolean);
 
-  return { port, databaseUrl, jwtSecret, corsOrigins, nodeEnv, orsApiKey, orsBaseUrl };
+  return {
+    port,
+    databaseUrl,
+    jwtSecret,
+    corsOrigins,
+    nodeEnv,
+    orsApiKey,
+    orsBaseUrl,
+    photoStorage,
+    photosDir,
+    supabaseUrl,
+    supabaseServiceRoleKey,
+  };
 }

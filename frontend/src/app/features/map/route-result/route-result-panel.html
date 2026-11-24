@@ -26,7 +26,7 @@
       Hay {{ r.nearbyReports.length }} {{ r.nearbyReports.length === 1 ? 'aviso' : 'avisos' }} cerca de tu ruta.
     </span></p>
     <h3 id="avisos-en-ruta" class="h6">Avisos en tu ruta</h3>
-    <ul class="za-route-list mb-3" aria-labelledby="avisos-en-ruta">
+    <ul class="za-route-list mb-3" role="list" aria-labelledby="avisos-en-ruta">
       @for (a of r.nearbyReports; track a.id) {
         <li>
           <span aria-hidden="true">{{ a.type.icon }}</span> <strong>{{ a.type.name }}</strong>: {{ a.description }}
@@ -36,7 +36,7 @@
   }
 
   <h3 class="h6">Indicaciones paso a paso</h3>
-  <ol class="za-route-list za-route-list--steps mb-3">
+  <ol class="za-route-list za-route-list--steps mb-3" role="list">
     @for (step of r.steps; track $index) {
       <li>
         {{ step.instruction }} <span class="text-body-secondary">({{ formatDistance(step.distanceM) }})</span>

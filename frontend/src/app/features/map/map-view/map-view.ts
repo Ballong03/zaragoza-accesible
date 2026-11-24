@@ -14,13 +14,18 @@ const CENTER: L.LatLngExpression = [41.6561, -0.8773];
     :host { display: block; height: 100%; }
     .map { height: 100%; min-height: 280px; }
     .picking { cursor: crosshair; }
-    /* Chincheta en forma de gota, color ladrillo, con el emoticono del tipo dentro. */
-    :host ::ng-deep .report-marker {
+    /*
+     * Chincheta en forma de gota, color ladrillo, con el emoticono del tipo dentro.
+     * Leaflet mueve el contenedor (.report-marker) con su propio transform, así que el giro va en .za-pin.
+     * Una gota de 34 px girada 45° mide ≈ 48 px de alto: el contenedor es de 48×48 y la punta queda abajo en el centro.
+     */
+    :host ::ng-deep .report-marker .za-pin {
+      box-sizing: border-box; width: 34px; height: 34px; margin: 7px 0 0 7px;
       display: flex; align-items: center; justify-content: center;
       background: #9a3d1e; border: 3px solid #fff; border-radius: 50% 50% 50% 0;
       transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
-    :host ::ng-deep .report-marker > span { transform: rotate(45deg); font-size: 16px; line-height: 1; }
+    :host ::ng-deep .report-marker .za-pin > span { transform: rotate(45deg); font-size: 16px; line-height: 1; }
   `,
 })
 export class MapView implements OnDestroy {
@@ -115,9 +120,9 @@ export class MapView implements OnDestroy {
     for (const r of this.reports()) {
       const icon = L.divIcon({
         className: 'report-marker',
-        html: `<span aria-hidden="true">${escapeHtml(r.type.icon)}</span>`,
-        iconSize: [34, 34],
-        iconAnchor: [17, 34],
+        html: `<div class="za-pin"><span aria-hidden="true">${escapeHtml(r.type.icon)}</span></div>`,
+        iconSize: [48, 48],
+        iconAnchor: [24, 48],
       });
       L.marker([r.lat, r.lon], { icon, keyboard: false })
         .bindTooltip(`${escapeHtml(r.type.name)}: ${escapeHtml(r.description)}`)

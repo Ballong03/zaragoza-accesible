@@ -1,3 +1,4 @@
+import { AssistantApiService } from '../../core/assistant/assistant-api.service';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, input, output, signal } from '@angular/core';
@@ -55,6 +56,7 @@ function setup(opts: { loggedIn?: boolean; route?: () => Promise<RouteResult>; g
       { provide: RoutingApiService, useValue: api },
       { provide: AuthService, useValue: { user, ready: async () => undefined } },
       { provide: ReportsApiService, useValue: reportsApi },
+      { provide: AssistantApiService, useValue: { ask: vi.fn() } },
     ],
   }).overrideComponent(MapPage, { remove: { imports: [MapView] }, add: { imports: [MapViewStub] } });
   if (opts.geolocation !== undefined) {
@@ -258,5 +260,50 @@ describe('MapPage', () => {
     const { f } = await render();
     const stub = f.debugElement.query((d) => d.name === 'app-map-view').componentInstance as MapViewStub;
     expect(stub.focus()).toBeNull();
+  });
+
+  it('tiene pestañas Buscar ruta / Pregúntame con roles ARIA y flechas', async () => {
+    setup();
+    const { el, f } = await render();
+    const tablist = el.querySelector('[role="tablist"]')!;
+    expect(tablist.getAttribute('aria-label')).toBe('Modo');
+    const buscar = el.querySelector<HTMLButtonElement>('#tab-buscar')!;
+    const preguntar = el.querySelector<HTMLButtonElement>('#tab-preguntar')!;
+    expect(buscar.getAttribute('role')).toBe('tab');
+    expect(buscar.textContent!.trim()).toBe('Buscar ruta');
+    expect(preguntar.textContent!.trim()).toBe('Pregúntame');
+    expect(buscar.getAttribute('aria-selected')).toBe('true');
+    const panelBuscar = el.querySelector<HTMLElement>(`#${buscar.getAttribute('aria-controls')}`)!;
+    const panelPreguntar = el.querySelector<HTMLElement>(`#${preguntar.getAttribute('aria-controls')}`)!;
+    expect(panelBuscar.getAttribute('role')).toBe('tabpanel');
+    expect(panelBuscar.getAttribute('aria-labelledby')).toBe('tab-buscar');
+    expect(panelPreguntar.hidden).toBe(true);
+    buscar.focus();
+    buscar.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    f.detectChanges();
+    expect(preguntar.getAttribute('aria-selected')).toBe('true');
+    expect(buscar.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(preguntar);
+    expect(panelPreguntar.hidden).toBe(false);
+    expect(panelBuscar.hidden).toBe(true);
+    // El buscador sigue en el DOM (conserva su estado).
+    expect(el.querySelector('form')).not.toBeNull();
+    expect(panelPreguntar.querySelector('app-assistant-chat')).not.toBeNull();
+  });
+
+  it('routeReady del asistente pinta la ruta y rellena origen, destino y perfil', async () => {
+    setup();
+    const { el, f } = await render();
+    const chat = f.debugElement.query((d) => d.name === 'app-assistant-chat').componentInstance as {
+      routeReady: { emit(v: unknown): void };
+    };
+    chat.routeReady.emit({ from: espana, to: aragon, profile: 'carrito', route: result });
+    f.detectChanges();
+    const stub = f.debugElement.query((d) => d.name === 'app-map-view').componentInstance as MapViewStub;
+    expect(stub.route()).toEqual(result);
+    const page = f.componentInstance as unknown as { from: () => Place | null; to: () => Place | null };
+    expect(page.from()).toEqual(espana);
+    expect(page.to()).toEqual(aragon);
+    expect(el.querySelector<HTMLInputElement>('input[name="perfil"]:checked')!.value).toBe('carrito');
   });
 });

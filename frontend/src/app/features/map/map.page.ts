@@ -2,6 +2,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  ElementRef,
   inject,
   Injector,
   OnInit,
@@ -24,6 +25,7 @@ import {
   type RouteResult,
 } from '../../core/routing/routing.models';
 import { ChoiceGroup, type ChoiceOption } from '../../shared/choice-group/choice-group';
+import { AssistantChat, type AssistantRoute } from './assistant-chat/assistant-chat';
 import { ActiveReportsList } from './active-reports/active-reports';
 import { MapView } from './map-view/map-view';
 import { PlaceAutocomplete } from './place-autocomplete/place-autocomplete';
@@ -34,7 +36,7 @@ const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe la dirección 
 
 @Component({
   selector: 'app-map-page',
-  imports: [FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ActiveReportsList, ChoiceGroup],
+  imports: [FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ActiveReportsList, ChoiceGroup, AssistantChat],
   templateUrl: './map.page.html',
   styleUrl: './map.page.scss',
 })
@@ -45,6 +47,10 @@ export class MapPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
   private readonly panel = viewChild(RouteResultPanel);
+  private readonly tabBuscar = viewChild.required<ElementRef<HTMLButtonElement>>('tabBuscar');
+  private readonly tabPreguntar = viewChild.required<ElementRef<HTMLButtonElement>>('tabPreguntar');
+  /** Pestaña del panel: buscador clásico o asistente (§7.2). */
+  protected readonly mode = signal<'buscar' | 'preguntar'>('buscar');
 
   readonly from = signal<Place | null>(null);
   readonly to = signal<Place | null>(null);
@@ -140,6 +146,27 @@ export class MapPage implements OnInit {
       () => this.geoMessage.set(GEO_ERROR),
       { timeout: 10_000, maximumAge: 60_000 },
     );
+  }
+
+  /** Patrón ARIA de pestañas: las flechas cambian de pestaña y mueven el foco. */
+  protected onTabKey(e: KeyboardEvent): void {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    const next =
+      e.key === 'Home' ? 'buscar' : e.key === 'End' ? 'preguntar' : this.mode() === 'buscar' ? 'preguntar' : 'buscar';
+    this.mode.set(next);
+    (next === 'buscar' ? this.tabBuscar() : this.tabPreguntar()).nativeElement.focus();
+  }
+
+  /** Una ruta del asistente se pinta en el mapa y deja el buscador con el mismo origen, destino y perfil. */
+  showAssistantRoute(e: AssistantRoute): void {
+    this.error.set(null);
+    this.pickMode.set(null);
+    this.from.set(e.from);
+    this.to.set(e.to);
+    if (this.profiles().some((p) => p.slug === e.profile)) this.profileSlug.set(e.profile);
+    this.result.set(e.route);
+    this.resultKey.set(requestKey(e.from, e.to, this.profileSlug()));
   }
 
   protected async calculate(): Promise<void> {

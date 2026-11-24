@@ -36,12 +36,17 @@ export class ReportsApiService {
     return URL.createObjectURL(blob);
   }
 
-  async adminList(status: AdminStatusFilter): Promise<AdminReport[]> {
-    return (
-      await firstValueFrom(
-        this.http.get<{ reports: AdminReport[] }>(`${this.api}/admin/reports`, { params: { status } }),
-      )
-    ).reports;
+  async adminList(status: AdminStatusFilter, type?: string): Promise<AdminReport[]> {
+    const params: Record<string, string> = type ? { status, type } : { status };
+    return (await firstValueFrom(this.http.get<{ reports: AdminReport[] }>(`${this.api}/admin/reports`, { params })))
+      .reports;
+  }
+
+  update(
+    id: string,
+    patch: { type?: string; description?: string; expectedEndDate?: string | null },
+  ): Promise<AdminReport> {
+    return firstValueFrom(this.http.patch<AdminReport>(`${this.api}/admin/reports/${id}`, patch));
   }
 
   accept(id: string, expectedEndDate?: string | null): Promise<AdminReport> {

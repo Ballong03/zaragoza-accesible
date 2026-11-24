@@ -1,0 +1,68 @@
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { apiErrorMessage } from '../../../core/api/api-error';
+import { formatDate } from '../../../core/reports/report-format';
+import { ReportsApiService } from '../../../core/reports/reports-api.service';
+import { STATUS_LABEL, type PublicReport } from '../../../core/reports/reports.models';
+
+@Component({
+  selector: 'app-my-reports',
+  imports: [RouterLink],
+  template: `
+    <section class="mt-5" aria-labelledby="mis-avisos">
+      <h2 id="mis-avisos" class="h4">Mis avisos</h2>
+      @if (error(); as msg) {
+        <div class="alert alert-danger" role="alert">{{ msg }}</div>
+      } @else if (reports() === null) {
+        <p class="text-body-secondary">Cargando…</p>
+      } @else if (reports()!.length === 0) {
+        <p>Todavía no has enviado ningún aviso. <a routerLink="/avisar">Avisar de un problema</a></p>
+      } @else {
+        <ul class="list-group">
+          @for (r of reports(); track r.id) {
+            <li class="list-group-item d-flex gap-3 align-items-start">
+              @if (photos()[r.id]; as src) {
+                <img [src]="src" [alt]="'Foto del aviso: ' + r.type.name" width="96" height="72" class="rounded object-fit-cover" />
+              }
+              <div>
+                <span aria-hidden="true">{{ r.type.icon }}</span> <strong>{{ r.type.name }}</strong>
+                <span class="text-body-secondary small">· {{ formatDate(r.createdAt) }}</span>
+                <span class="badge ms-2" [class]="badgeClass[r.status]">{{ statusLabel[r.status] }}</span>
+                <p class="mb-0 mt-1">{{ r.description }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  `,
+})
+export class MyReports implements OnInit, OnDestroy {
+  private readonly api = inject(ReportsApiService);
+  protected readonly reports = signal<PublicReport[] | null>(null);
+  protected readonly photos = signal<Record<string, string>>({});
+  protected readonly error = signal<string | null>(null);
+  protected readonly statusLabel = STATUS_LABEL;
+  protected readonly formatDate = formatDate;
+  // Colores con contraste AA sobre su fondo; el estado también va en texto.
+  protected readonly badgeClass = { pendiente: 'text-bg-warning', aceptado: 'text-bg-success', resuelto: 'text-bg-secondary' };
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const reports = await this.api.mine();
+      this.reports.set(reports);
+      for (const r of reports.filter((x) => x.hasPhoto)) {
+        this.api
+          .photoBlobUrl(r.id)
+          .then((url) => this.photos.update((p) => ({ ...p, [r.id]: url })))
+          .catch(() => undefined);
+      }
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    }
+  }
+
+  ngOnDestroy(): void {
+    for (const url of Object.values(this.photos())) URL.revokeObjectURL(url);
+  }
+}

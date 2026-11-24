@@ -2,6 +2,9 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
+  geometry,
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -66,3 +69,43 @@ export const userMobility = pgTable('user_mobility', {
 });
 
 export type MobilityProfile = typeof mobilityProfiles.$inferSelect;
+
+export const reportTypes = pgTable('report_types', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  icon: text('icon').notNull(),
+  blocksPath: boolean('blocks_path').notNull().default(false),
+  radiusM: integer('radius_m').notNull().default(0),
+  active: boolean('active').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+
+export const reportStatus = pgEnum('report_status', ['pendiente', 'aceptado', 'resuelto']);
+
+export const reports = pgTable(
+  'reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    typeId: integer('type_id')
+      .notNull()
+      .references(() => reportTypes.id),
+    location: geometry('location', { type: 'point', mode: 'xy', srid: 4326 }).notNull(),
+    description: text('description').notNull(),
+    photoPath: text('photo_path'),
+    status: reportStatus('status').notNull().default('pendiente'),
+    expectedEndDate: date('expected_end_date'),
+    acceptedBy: uuid('accepted_by'),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('reports_location_gix').using('gist', t.location),
+    index('reports_status_idx').on(t.status),
+  ],
+);
+
+export type ReportType = typeof reportTypes.$inferSelect;
+export type Report = typeof reports.$inferSelect;

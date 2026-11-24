@@ -47,6 +47,20 @@ describe('App (layout accesible)', () => {
     expect(document.activeElement?.id).toBe('contenido');
   });
 
+  it('el mapa usa el layout de página completa y el resto de páginas el contenedor', async () => {
+    const fixture = render();
+    const router = TestBed.inject(Router);
+    const main = (fixture.nativeElement as HTMLElement).querySelector('main')!;
+    await router.navigateByUrl('/');
+    fixture.detectChanges();
+    expect(main.classList.contains('container')).toBe(false);
+    expect(main.classList.contains('za-main--full')).toBe(true);
+    await router.navigateByUrl('/login');
+    fixture.detectChanges();
+    expect(main.classList.contains('container')).toBe(true);
+    expect(main.classList.contains('za-main--full')).toBe(false);
+  });
+
   it('la portada tiene un único <h1>', async () => {
     const fixture = render();
     await TestBed.inject(Router).navigateByUrl('/');
@@ -110,5 +124,65 @@ describe('App (navegación según la sesión)', () => {
     const f = TestBed.createComponent(App);
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).querySelector('app-server-status-banner [role="status"]')).not.toBeNull();
+  });
+
+  it('sin sesión muestra "Avisar de un problema" enlazando a /avisar', () => {
+    const f = TestBed.createComponent(App);
+    f.detectChanges();
+    const a = [...(f.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('nav[aria-label="Principal"] a')].find(
+      (x) => x.textContent!.trim() === 'Avisar de un problema',
+    );
+    expect(a?.getAttribute('href')).toMatch(/\/avisar$/);
+  });
+
+  it('el logotipo es decorativo (aria-hidden) y el nombre de la app es el texto del enlace', () => {
+    const f = TestBed.createComponent(App);
+    f.detectChanges();
+    const brand = (f.nativeElement as HTMLElement).querySelector('header a')!;
+    expect(brand.querySelector('app-logo svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(brand.textContent!.trim()).toBe('Zaragoza Accesible');
+  });
+
+  describe('menú móvil', () => {
+    function renderAttached() {
+      const f = TestBed.createComponent(App);
+      f.detectChanges();
+      document.body.appendChild(f.nativeElement);
+      const el = f.nativeElement as HTMLElement;
+      const toggle = el.querySelector<HTMLButtonElement>('#menu-toggle')!;
+      return { f, el, toggle };
+    }
+
+    it('el botón Menú alterna aria-expanded y controla el nav', () => {
+      const { f, toggle } = renderAttached();
+      expect(toggle.textContent!.trim()).toBe('Menú');
+      expect(toggle.getAttribute('aria-controls')).toBe('nav-principal');
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      toggle.click();
+      f.detectChanges();
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      toggle.click();
+      f.detectChanges();
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('el menú se cierra al navegar', async () => {
+      const { f, toggle } = renderAttached();
+      toggle.click();
+      f.detectChanges();
+      await TestBed.inject(Router).navigateByUrl('/login');
+      f.detectChanges();
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    // La vuelta del foco se prueba en e2e con viewport de móvil: aquí (1024 px) el botón está oculto.
+    it('Escape cierra el menú', () => {
+      const { f, el, toggle } = renderAttached();
+      toggle.click();
+      f.detectChanges();
+      el.querySelector('#nav-principal')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      f.detectChanges();
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    });
   });
 });

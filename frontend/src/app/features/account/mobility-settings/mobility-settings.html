@@ -1,15 +1,11 @@
-<section class="mt-5" aria-labelledby="perfil-movilidad">
+<section class="za-card p-3 p-md-4 mt-4" aria-labelledby="perfil-movilidad">
   <h2 id="perfil-movilidad" class="h4">Mi perfil de movilidad</h2>
   <p class="text-body-secondary">El mapa usará este perfil y estos límites por defecto al calcular tus rutas.</p>
 
-  <form [formGroup]="form" (ngSubmit)="save()" novalidate class="col-md-8 col-lg-6">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate class="za-form">
     <div class="mb-3">
-      <label for="perfil-guardado" class="form-label">Perfil</label>
-      <select id="perfil-guardado" class="form-select" formControlName="profile" (change)="onProfileChange()">
-        @for (p of profiles(); track p.slug) {
-          <option [value]="p.slug">{{ p.icon }} {{ p.name }}</option>
-        }
-      </select>
+      <app-choice-group legend="Perfil" name="perfil-guardado" [options]="profileOptions()"
+                        [value]="selectedSlug()" (valueChange)="pickProfile($event)" />
       @if (selected(); as p) {
         <div class="form-text">{{ p.description }}</div>
       }

@@ -75,6 +75,8 @@ describe('AdminProfilesPage', () => {
   it('lista perfiles con sus ajustes en cm y %', async () => {
     setup();
     const { el, row } = await render();
+    // La navegación la pinta AdminShell, no cada página.
+    expect(el.querySelector('nav[aria-label="Administración"]')).toBeNull();
     expect(el.querySelector('h1')?.textContent).toContain('Perfiles de movilidad');
     const r = row('Silla de ruedas').textContent!.replace(/\s+/g, ' ');
     expect(r).toContain('Silla de ruedas');

@@ -1,4 +1,3 @@
-<app-admin-nav />
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h2 mb-0">Tipos de aviso</h1>
   <button type="button" class="btn btn-primary" (click)="openForm()">Nuevo tipo</button>
@@ -15,7 +14,8 @@
 
 @if (types(); as list) {
   <div class="table-responsive">
-    <table class="table align-middle">
+    <div class="za-table-wrap">
+    <table class="table align-middle za-table">
       <caption>Los tipos con avisos no se pueden borrar: desactívalos para ocultarlos del formulario.</caption>
       <thead>
         <tr>
@@ -35,7 +35,7 @@
             <td>{{ t.name }}</td>
             <td>{{ t.blocksPath ? 'Sí' : 'No' }}</td>
             <td>{{ t.blocksPath ? t.radiusM + ' m' : '—' }}</td>
-            <td>{{ t.active ? 'Activo' : 'Inactivo' }}</td>
+            <td><span class="za-pill" [class.za-pill--verde]="t.active" [class.za-pill--neutro]="!t.active">{{ t.active ? 'Activo' : 'Inactivo' }}</span></td>
             <td>{{ t.reportsCount }}</td>
             <td class="d-flex flex-wrap gap-1">
               <button type="button" class="btn btn-sm btn-outline-primary" (click)="openForm(t)"
@@ -54,12 +54,13 @@
         }
       </tbody>
     </table>
+    </div>
   </div>
 } @else {
   <p class="text-body-secondary">Cargando…</p>
 }
 
-<dialog #formDialog class="border rounded p-4" aria-labelledby="tipo-form-titulo">
+<dialog #formDialog class="za-dialog" aria-labelledby="tipo-form-titulo">
   <h2 id="tipo-form-titulo" class="h5">{{ editingId() ? 'Editar tipo de aviso' : 'Nuevo tipo de aviso' }}</h2>
   <form (submit)="$event.preventDefault(); save()" novalidate>
     <div class="mb-3">
@@ -109,7 +110,7 @@
   </form>
 </dialog>
 
-<dialog #confirmDialog class="border rounded p-4" aria-labelledby="tipo-borrar-titulo" (cancel)="toDelete.set(null)">
+<dialog #confirmDialog class="za-dialog" aria-labelledby="tipo-borrar-titulo" (cancel)="toDelete.set(null)">
   <h2 id="tipo-borrar-titulo" class="h5">¿Borrar el tipo «{{ toDelete()?.name }}»? Esta acción no se puede deshacer.</h2>
   <div class="d-flex gap-2 justify-content-end mt-3">
     <button type="button" class="btn btn-outline-secondary" (click)="cancelDelete()">Cancelar</button>

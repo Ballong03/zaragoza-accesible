@@ -1,0 +1,141 @@
+@use '../styles/tokens' as *;
+
+.za-header {
+  background: $za-tinta;
+  color: #fff;
+  // Línea lisa de oro bajo la cabecera.
+  border-bottom: 6px solid $za-oro;
+  position: relative;
+  z-index: 1100;
+
+  // Sobre fondo oscuro el contorno del foco es blanco.
+  :focus-visible {
+    outline-color: #fff !important;
+  }
+}
+
+.za-header__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 1.5rem;
+}
+
+.za-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-decoration: none;
+}
+
+.za-menu-toggle {
+  display: none;
+  color: #fff;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  font-weight: 700;
+}
+
+.za-nav__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.za-nav .nav-link {
+  display: inline-flex;
+  align-items: center;
+  color: #fff;
+  text-decoration: none;
+  padding: 0.5rem 0.85rem;
+  border-radius: 0;
+  &:hover {
+    color: #fff;
+    text-decoration: underline;
+  }
+  &.active {
+    box-shadow: inset 0 -3px 0 $za-oro;
+  }
+}
+
+.za-btn-avisar {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 0.5rem;
+  padding: 0.5rem 1.15rem;
+  border-radius: 999px;
+  background: $za-oro;
+  color: $za-tinta;
+  font-weight: 700;
+  text-decoration: none;
+  &:hover {
+    color: $za-tinta;
+    background: #f5c55a;
+  }
+  &--active {
+    box-shadow: inset 0 0 0 2px $za-tinta;
+  }
+}
+
+.za-footer {
+  background: #fff;
+  border-top: 1px solid $za-linea;
+  color: $za-texto-suave;
+}
+
+// Pantallas estrechas: el menú se pliega tras el botón «Menú».
+@media (max-width: 991.98px) {
+  .za-header__bar {
+    padding: 0.5rem 1rem;
+  }
+  .za-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+  }
+  .za-nav {
+    display: none;
+    flex-basis: 100%;
+    &--open {
+      display: block;
+    }
+  }
+  .za-nav__list {
+    flex-direction: column;
+    align-items: stretch;
+    padding-bottom: 0.5rem;
+  }
+  .za-btn-avisar {
+    margin: 0.5rem 0 0;
+    justify-content: center;
+  }
+}
+
+// Layout del mapa: en escritorio la página ocupa exactamente la ventana.
+.za-main--full {
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 992px) {
+  :host:has(.za-main--full) {
+    height: 100dvh;
+    min-height: 0 !important;
+  }
+  .za-main--full {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .za-footer--full {
+    display: none;
+  }
+}

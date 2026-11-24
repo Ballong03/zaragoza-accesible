@@ -1,4 +1,3 @@
-<app-admin-nav />
 <h1 class="h2 mb-3" tabindex="-1">Avisos</h1>
 
 <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filtrar avisos por estado">
@@ -88,7 +87,7 @@
   </ul>
 }
 
-<dialog #confirmDialog class="border rounded p-4" aria-labelledby="confirm-title" (cancel)="confirm.set(null)">
+<dialog #confirmDialog class="za-dialog" aria-labelledby="confirm-title" (cancel)="confirm.set(null)">
   <h2 id="confirm-title" class="h5">
     {{ confirm()?.kind === 'remove' ? '¿Eliminar este aviso? Esta acción no se puede deshacer.' : '¿Rechazar y borrar este aviso? Esta acción no se puede deshacer.' }}
   </h2>
@@ -101,7 +100,7 @@
   </div>
 </dialog>
 
-<dialog #editDialog id="editar-aviso" class="border rounded p-4" aria-labelledby="editar-titulo" (cancel)="editing.set(null)">
+<dialog #editDialog id="editar-aviso" class="za-dialog" aria-labelledby="editar-titulo" (cancel)="editing.set(null)">
   <h2 id="editar-titulo" class="h5">Editar aviso</h2>
   <form (submit)="$event.preventDefault(); saveEdit()" novalidate>
     <div class="mb-3">

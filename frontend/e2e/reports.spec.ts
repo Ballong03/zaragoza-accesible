@@ -27,7 +27,7 @@ async function loginAdmin(page: Page) {
 
 async function sendReport(page: Page, description: string, withPhoto = true) {
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Avisar de un problema' }).click();
-  await page.getByLabel('Tipo de problema').selectOption('obras');
+  await page.getByRole('radio', { name: /Obras/ }).check();
   await choosePlace(page, 'Lugar', 'Plaza de España');
   await page.getByLabel('Descripción').fill(description);
   if (withPhoto) await page.getByLabel('Foto (opcional)').setInputFiles(photo);
@@ -69,7 +69,7 @@ test('flujo completo: aviso con foto → admin acepta → aparece en el mapa y e
   await expect(page.getByRole('status').filter({ hasText: 'Aviso aceptado.' })).toBeVisible();
 
   await page.goto('/');
-  await page.getByText(/Avisos activos en el mapa \(\d+\)/).click();
+  // La lista de avisos activos está abierta por defecto.
   await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible();
 
   // La ruta (simulada) devuelve el aviso como cercano.

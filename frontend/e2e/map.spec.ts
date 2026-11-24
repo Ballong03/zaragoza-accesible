@@ -8,7 +8,7 @@ test('buscar origen y destino con el teclado, elegir perfil y calcular → pasos
   await choosePlace(page, 'Origen', 'Plaza de España');
   await choosePlace(page, 'Destino', 'Plaza Aragón');
   await expect(page.getByRole('combobox', { name: 'Origen' })).toHaveValue('Plaza de España, Zaragoza, España');
-  await page.getByLabel('Perfil de movilidad').selectOption('carrito');
+  await page.getByRole('radio', { name: /Carrito/ }).check();
   await page.getByRole('button', { name: 'Calcular ruta' }).press('Enter');
 
   const heading = page.getByRole('heading', { name: 'Tu ruta' });
@@ -50,11 +50,11 @@ test('usuario registrado guarda "Carrito de bebé" en Mi cuenta y el mapa lo usa
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
 
-  await page.getByLabel('Perfil', { exact: true }).selectOption('carrito');
+  await page.getByRole('radio', { name: /Carrito/ }).check();
   await expect(page.getByLabel('Bordillo máximo que puedes superar (cm)')).toHaveValue('6');
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Perfil guardado.' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Mapa' }).click();
-  await expect(page.getByLabel('Perfil de movilidad')).toHaveValue('carrito');
+  await expect(page.getByRole('radio', { name: /Carrito/ })).toBeChecked();
 });

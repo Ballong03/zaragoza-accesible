@@ -3,11 +3,10 @@ import { AdminApiService } from '../../../core/admin/admin-api.service';
 import type { AdminReportType, ReportTypeInput } from '../../../core/admin/admin.models';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { closeDialog, openDialog } from '../../../core/dialog';
-import { AdminNav } from '../admin-nav/admin-nav';
 
 @Component({
   selector: 'app-admin-report-types-page',
-  imports: [AdminNav],
+  imports: [],
   templateUrl: './admin-report-types.page.html',
 })
 export class AdminReportTypesPage implements OnInit {

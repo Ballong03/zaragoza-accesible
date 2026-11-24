@@ -79,7 +79,8 @@ describe('NewReportPage', () => {
     setup();
     const { el, set } = await render();
     expect(el.querySelector('h1')?.textContent).toContain('Avisar de un problema');
-    for (const id of ['tipo', 'lugar', 'descripcion', 'foto']) expect(el.querySelector(`label[for="${id}"]`)).not.toBeNull();
+    for (const id of ['lugar', 'descripcion', 'foto']) expect(el.querySelector(`label[for="${id}"]`)).not.toBeNull();
+    expect(el.querySelector('fieldset legend')?.textContent).toContain('Tipo de problema');
     set('#descripcion', 'Valla');
     const counter = el.querySelector('#descripcion-contador')!;
     expect(counter.textContent).toContain('5/500');
@@ -111,10 +112,20 @@ describe('NewReportPage', () => {
     expect(api.create).not.toHaveBeenCalled();
   });
 
+  it('el tipo se elige con radios y conserva el emoticono', async () => {
+    setup();
+    const { el } = await render();
+    expect(el.querySelector('fieldset legend')?.textContent).toContain('Tipo de problema');
+    expect(el.querySelectorAll('input[type="radio"][name="tipo"]')).toHaveLength(2);
+    expect(el.querySelector<HTMLInputElement>('#tipo-obras')!.checked).toBe(true);
+    expect(el.querySelector('label[for="tipo-obras"]')?.textContent).toContain('🚧');
+  });
+
   it('envía FormData con type, lon, lat, description y photo', async () => {
     const api = setup();
-    const { page, set, setFile, submit } = await render();
-    set('#tipo', 'otro');
+    const { el, f, page, set, setFile, submit } = await render();
+    el.querySelector<HTMLInputElement>('#tipo-otro')!.click();
+    f.detectChanges();
     page.place.set(coso);
     set('#descripcion', 'Valla de obras en la acera');
     const photo = new File(['jpg'], 'foto.jpg', { type: 'image/jpeg' });

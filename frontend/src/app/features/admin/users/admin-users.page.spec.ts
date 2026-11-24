@@ -72,6 +72,8 @@ describe('AdminUsersPage', () => {
   it('lista usuarios en una tabla con caption y cabeceras', async () => {
     setup();
     const { el, row } = await render();
+    // La navegación la pinta AdminShell, no cada página.
+    expect(el.querySelector('nav[aria-label="Administración"]')).toBeNull();
     expect(el.querySelector('h1')?.textContent).toContain('Usuarios');
     expect(el.querySelector('table caption')).not.toBeNull();
     expect(
@@ -188,5 +190,13 @@ describe('AdminUsersPage', () => {
     btn('Siguiente').click();
     await settle();
     expect(api.users).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
+  });
+
+  it('el estado de la cuenta es una píldora: Activo en verde', async () => {
+    setup();
+    const { row } = await render();
+    const pill = row('Ana').querySelector('.za-pill')!;
+    expect(pill.textContent!.trim()).toBe('Activo');
+    expect(pill.classList.contains('za-pill--verde')).toBe(true);
   });
 });

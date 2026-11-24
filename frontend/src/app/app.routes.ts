@@ -4,6 +4,7 @@ import { AccountPage } from './features/account/account.page';
 import { LoginPage } from './features/auth/login/login.page';
 import { RegisterPage } from './features/auth/register/register.page';
 import { MapPage } from './features/map/map.page';
+import { NewReportPage } from './features/reports/new-report/new-report.page';
 import { NotFoundPage } from './features/not-found/not-found.page';
 
 export const routes: Routes = [
@@ -15,6 +16,12 @@ export const routes: Routes = [
     component: AccountPage,
     canActivate: [authGuard],
     title: 'Mi cuenta · Zaragoza Accesible',
+  },
+  {
+    path: 'avisar',
+    component: NewReportPage,
+    canActivate: [authGuard],
+    title: 'Avisar de un problema · Zaragoza Accesible',
   },
   {
     path: 'admin',

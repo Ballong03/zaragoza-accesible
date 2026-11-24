@@ -15,6 +15,9 @@
         </li>
         @if (auth.user()) {
           <li class="nav-item">
+            <a class="nav-link" routerLink="/avisar" routerLinkActive="active" ariaCurrentWhenActive="page">Avisar de un problema</a>
+          </li>
+          <li class="nav-item">
             <a class="nav-link" routerLink="/cuenta" routerLinkActive="active" ariaCurrentWhenActive="page">Mi cuenta</a>
           </li>
           @if (auth.isAdmin()) {

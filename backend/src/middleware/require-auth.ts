@@ -40,3 +40,19 @@ export function requireAuth(deps: { db: Db; jwtSecret: string }): RequestHandler
     }
   };
 }
+
+/** Como requireAuth, pero sin token (o con uno no válido) deja pasar como anónimo. */
+export function optionalAuth(deps: { db: Db; jwtSecret: string }): RequestHandler {
+  return async (req, _res, next) => {
+    const match = /^Bearer\s+(.+)$/i.exec(req.get('authorization') ?? '');
+    if (!match) return next();
+    try {
+      const { sub } = verifyToken(match[1]!, deps.jwtSecret);
+      const user = await findUserById(deps.db, sub);
+      if (user && !user.blocked) req.user = toPublicUser(user);
+    } catch {
+      /* token no válido: anónimo */
+    }
+    next();
+  };
+}

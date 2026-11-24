@@ -1,6 +1,12 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { createApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 import { getTestDb } from './db.js';
+
+/** Carpeta temporal de fotos para las pruebas (una por proceso). */
+export const TEST_PHOTOS_DIR = mkdtempSync(path.join(tmpdir(), 'za-fotos-'));
 
 export const TEST_JWT_SECRET = 'test-secret-'.padEnd(40, 'x');
 
@@ -9,6 +15,7 @@ export function testConfig() {
     DATABASE_URL: testDatabaseUrl(),
     JWT_SECRET: TEST_JWT_SECRET,
     ORS_API_KEY: 'test-ors-key',
+    PHOTOS_DIR: TEST_PHOTOS_DIR,
     NODE_ENV: 'test',
   });
 }
@@ -21,7 +28,13 @@ export async function makeTestApp() {
   const db = await getTestDb();
   // Límite alto: las pruebas de auth hacen muchas peticiones; el límite se prueba aparte.
   return {
-    app: createApp({ config: testConfig(), db, authRateLimit: 10_000, routeRateLimit: 10_000 }),
+    app: createApp({
+      config: testConfig(),
+      db,
+      authRateLimit: 10_000,
+      routeRateLimit: 10_000,
+      reportRateLimit: 10_000,
+    }),
     db,
   };
 }

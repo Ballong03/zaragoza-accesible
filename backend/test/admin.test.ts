@@ -33,7 +33,11 @@ describe('admin', () => {
     await registerAs('user@mail.com');
     const res = await stats(admin);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ users: 2 });
+    expect(res.body).toEqual({
+      users: 2,
+      blockedUsers: 0,
+      reports: { pendiente: 0, aceptado: 0, resuelto: 0, revisar: 0 },
+    });
   });
 
   it('un usuario normal recibe 403 en /api/admin/stats', async () => {

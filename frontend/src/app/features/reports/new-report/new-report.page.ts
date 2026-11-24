@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { ReportsApiService } from '../../../core/reports/reports-api.service';
@@ -22,6 +22,7 @@ export class NewReportPage implements OnInit {
   private readonly routing = inject(RoutingApiService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly photoInput = viewChild<ElementRef<HTMLInputElement>>('photoInput');
 
   protected readonly types = signal<PublicReportType[]>([]);
   protected readonly typeSlug = signal('');
@@ -123,6 +124,8 @@ export class NewReportPage implements OnInit {
       this.place.set(null);
       this.description.set('');
       this.photo.set(null);
+      const input = this.photoInput()?.nativeElement;
+      if (input) input.value = '';
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {

@@ -7,7 +7,7 @@
       @if (sent()) {
         <div class="alert alert-success">
           ¡Gracias! Tu aviso está pendiente de revisión. Lo verás en «Mis avisos».
-          <a href="/cuenta#mis-avisos" class="alert-link">Ir a Mis avisos</a>
+          <a routerLink="/cuenta" fragment="mis-avisos" class="alert-link">Ir a Mis avisos</a>
         </div>
       }
     </div>
@@ -57,7 +57,7 @@
 
       <div class="mb-3">
         <label for="foto" class="form-label fw-semibold">Foto (opcional)</label>
-        <input id="foto" type="file" class="form-control" accept="image/jpeg,image/png,image/webp"
+        <input #photoInput id="foto" type="file" class="form-control" accept="image/jpeg,image/png,image/webp"
                (change)="onPhoto($event)" [class.is-invalid]="photoError()" [attr.aria-invalid]="!!photoError()"
                [attr.aria-describedby]="photoError() ? 'foto-ayuda foto-error' : 'foto-ayuda'" />
         <div id="foto-ayuda" class="form-text">JPG, PNG o WEBP, hasta 5 MB. Se eliminan los datos de ubicación de la foto.</div>

@@ -1,5 +1,6 @@
 import { Component, effect, ElementRef, input, OnDestroy, output, viewChild, afterNextRender } from '@angular/core';
 import * as L from 'leaflet';
+import { escapeHtml } from '../../../core/html';
 import type { PublicReport } from '../../../core/reports/reports.models';
 import type { LonLat, Place, RouteResult } from '../../../core/routing/routing.models';
 
@@ -99,12 +100,12 @@ export class MapView implements OnDestroy {
     for (const r of this.reports()) {
       const icon = L.divIcon({
         className: 'report-marker',
-        html: `<span aria-hidden="true">${r.type.icon}</span>`,
+        html: `<span aria-hidden="true">${escapeHtml(r.type.icon)}</span>`,
         iconSize: [32, 32],
         iconAnchor: [16, 16],
       });
       L.marker([r.lat, r.lon], { icon, keyboard: false })
-        .bindTooltip(`${r.type.name}: ${escapeHtml(r.description)}`)
+        .bindTooltip(`${escapeHtml(r.type.name)}: ${escapeHtml(r.description)}`)
         .addTo(this.reportLayer);
     }
   }
@@ -118,6 +119,3 @@ export class MapView implements OnDestroy {
   }
 }
 
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-}

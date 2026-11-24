@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AdminApiService } from '../../../core/admin/admin-api.service';
 import { ReportsApiService } from '../../../core/reports/reports-api.service';
 import type { AdminReport } from '../../../core/reports/reports.models';
 import { AdminReportsPage } from './admin-reports.page';
@@ -19,9 +20,20 @@ function setup(over: Partial<Record<keyof ReportsApiService, unknown>> = {}) {
     resolve: vi.fn(async () => ({ ...pending, status: 'resuelto' })),
     remove: vi.fn(async () => undefined),
     photoBlobUrl: vi.fn(async () => 'blob:foto'),
+    update: vi.fn(async (id: string, patch: object) => ({ ...pending, id, ...patch })),
     ...over,
   };
-  TestBed.configureTestingModule({ imports: [AdminReportsPage], providers: [provideRouter([]), { provide: ReportsApiService, useValue: api }] });
+  const adminApi = {
+    reportTypes: vi.fn(async () => [
+      { id: 1, slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true, radiusM: 25, active: true, sortOrder: 1, reportsCount: 1 },
+      { id: 3, slug: 'acera-cortada', name: 'Acera cortada u obstáculo', icon: '⛔', blocksPath: true, radiusM: 20, active: true, sortOrder: 3, reportsCount: 0 },
+      { id: 7, slug: 'otro', name: 'Otro problema', icon: 'ℹ️', blocksPath: false, radiusM: 0, active: false, sortOrder: 7, reportsCount: 0 },
+    ]),
+  };
+  TestBed.configureTestingModule({
+    imports: [AdminReportsPage],
+    providers: [provideRouter([]), { provide: ReportsApiService, useValue: api }, { provide: AdminApiService, useValue: adminApi }],
+  });
   return api;
 }
 async function settle(f: ReturnType<typeof TestBed.createComponent<AdminReportsPage>>) {
@@ -104,7 +116,7 @@ describe('AdminReportsPage', () => {
     const api = setup();
     const { el, click } = await render();
     await click('Revisar');
-    expect(api.adminList).toHaveBeenLastCalledWith('revisar');
+    expect(api.adminList).toHaveBeenLastCalledWith('revisar', undefined);
     const tab = [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Revisar'))!;
     expect(tab.getAttribute('aria-pressed')).toBe('true');
     expect(el.textContent).toContain('No hay avisos en esta lista.');
@@ -120,5 +132,61 @@ describe('AdminReportsPage', () => {
     expect(document.activeElement?.closest('li')?.textContent).toContain('Ascensor parado en Delicias');
     await click('Aceptar');
     expect(document.activeElement).toBe(el.querySelector('h1'));
+  });
+
+  it('el filtro de tipo pide adminList(status, "obras")', async () => {
+    const api = setup();
+    const { el, f } = await render();
+    const sel = el.querySelector<HTMLSelectElement>('#filtro-tipo')!;
+    expect([...sel.options].map((o) => o.textContent!.trim())).toEqual(['Todos', '🚧 Obras', '⛔ Acera cortada u obstáculo', 'ℹ️ Otro problema']);
+    sel.value = 'obras';
+    sel.dispatchEvent(new Event('change'));
+    await settle(f);
+    expect(api.adminList).toHaveBeenLastCalledWith('pendiente', 'obras');
+  });
+
+  it('Editar abre el diálogo con los valores actuales y guarda los cambios', async () => {
+    const api = setup();
+    const { el, f, click } = await render();
+    await click('Editar');
+    const dialog = el.querySelector<HTMLDialogElement>('dialog#editar-aviso')!;
+    expect(dialog.hasAttribute('open')).toBe(true);
+    const type = dialog.querySelector<HTMLSelectElement>('#editar-tipo')!;
+    expect(type.value).toBe('obras');
+    expect([...type.options].map((o) => o.value)).toEqual(['obras', 'acera-cortada']); // solo activos
+    const desc = dialog.querySelector<HTMLTextAreaElement>('#editar-descripcion')!;
+    expect(desc.value).toBe('Valla de obras en el Coso');
+    type.value = 'acera-cortada';
+    type.dispatchEvent(new Event('change'));
+    desc.value = 'Zanja que corta la acera';
+    desc.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    await click('Guardar cambios');
+    expect(api.update).toHaveBeenCalledWith('p1', { type: 'acera-cortada', description: 'Zanja que corta la acera', expectedEndDate: null });
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Aviso actualizado.');
+  });
+
+  it('Quitar fecha envía expectedEndDate null', async () => {
+    const api = setup({ adminList: vi.fn(async () => [{ ...pending, expectedEndDate: '2030-01-10' }]) });
+    const { el, click } = await render();
+    await click('Editar');
+    expect(el.querySelector<HTMLInputElement>('#editar-fecha')!.value).toBe('2030-01-10');
+    await click('Quitar fecha');
+    expect(el.querySelector<HTMLInputElement>('#editar-fecha')!.value).toBe('');
+    await click('Guardar cambios');
+    expect(api.update).toHaveBeenCalledWith('p1', expect.objectContaining({ expectedEndDate: null }));
+  });
+
+  it('un 409 al editar se muestra en role=alert y recarga', async () => {
+    const api = setup({
+      update: vi.fn(async () => {
+        throw new HttpErrorResponse({ status: 409, error: { error: 'Los avisos resueltos no se pueden editar.' } });
+      }),
+    });
+    const { el, click } = await render();
+    await click('Editar');
+    await click('Guardar cambios');
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Los avisos resueltos no se pueden editar.');
+    expect(api.adminList).toHaveBeenCalledTimes(2);
   });
 });

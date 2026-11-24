@@ -1,10 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { MobilitySettingsForm } from './mobility-settings/mobility-settings';
+import { MyReports } from './my-reports/my-reports';
 
 @Component({
   selector: 'app-account-page',
-  imports: [MobilitySettingsForm],
+  imports: [MobilitySettingsForm, MyReports],
   template: `
     <h1 class="mb-4">Mi cuenta</h1>
     @if (auth.user(); as u) {
@@ -17,6 +18,7 @@ import { MobilitySettingsForm } from './mobility-settings/mobility-settings';
         <dd class="col-sm-9">{{ u.role === 'admin' ? 'Administrador' : 'Usuario' }}</dd>
       </dl>
       <app-mobility-settings />
+      <app-my-reports />
     }
   `,
 })

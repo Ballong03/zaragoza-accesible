@@ -20,6 +20,20 @@
     </div>
   }
 
+  @if (r.nearbyReports.length) {
+    <p class="fw-semibold">
+      Hay {{ r.nearbyReports.length }} {{ r.nearbyReports.length === 1 ? 'aviso' : 'avisos' }} cerca de tu ruta.
+    </p>
+    <h3 id="avisos-en-ruta" class="h6">Avisos en tu ruta</h3>
+    <ul class="list-group mb-3" aria-labelledby="avisos-en-ruta">
+      @for (a of r.nearbyReports; track a.id) {
+        <li class="list-group-item list-group-item-warning">
+          <span aria-hidden="true">{{ a.type.icon }}</span> <strong>{{ a.type.name }}</strong>: {{ a.description }}
+        </li>
+      }
+    </ul>
+  }
+
   <h3 class="h6">Indicaciones paso a paso</h3>
   <ol class="list-group list-group-numbered mb-3">
     @for (step of r.steps; track $index) {

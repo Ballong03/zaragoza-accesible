@@ -28,6 +28,7 @@ export function route(status: 'ok' | 'fallback', profile = 'silla-ruedas') {
     ],
     warnings: status === 'fallback' ? [{ kind: 'steps', distanceM: 19, message: 'La ruta incluye escaleras (≈ 19 m).' }] : [],
     unknownSurfacePct: 20,
+    nearbyReports: [] as unknown[],
     dataNotice:
       'Ruta calculada con datos de OpenStreetMap y avisos de la comunidad. Algunos tramos pueden no tener información de accesibilidad completa.',
   };

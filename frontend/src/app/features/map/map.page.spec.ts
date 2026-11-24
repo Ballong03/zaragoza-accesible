@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { RoutingApiService } from '../../core/routing/routing-api.service';
+import { ReportsApiService } from '../../core/reports/reports-api.service';
+import type { PublicReport } from '../../core/reports/reports.models';
 import type { LonLat, Place, PublicProfile, RouteResult } from '../../core/routing/routing.models';
 import { MapPage } from './map.page';
 import { MapView } from './map-view/map-view';
@@ -14,6 +16,7 @@ class MapViewStub {
   readonly from = input<Place | null>(null);
   readonly to = input<Place | null>(null);
   readonly pickMode = input<'from' | 'to' | null>(null);
+  readonly reports = input<PublicReport[]>([]);
   readonly picked = output<LonLat>();
 }
 
@@ -24,12 +27,17 @@ const profiles: PublicProfile[] = [
 const result: RouteResult = {
   status: 'ok', profile: 'carrito', distanceM: 958, durationS: 720, geometry: [[-0.88, 41.65], [-0.88, 41.64]],
   steps: [{ instruction: 'Camina hacia el sur', name: '', distanceM: 958, durationS: 720 }],
-  warnings: [], unknownSurfacePct: 0, dataNotice: 'aviso',
+  warnings: [], unknownSurfacePct: 0, dataNotice: 'aviso', nearbyReports: [],
+};
+const activeReport: PublicReport = {
+  id: 'a1', lon: -0.88, lat: 41.65, description: 'Obras en el Coso', status: 'aceptado', hasPhoto: false, expectedEndDate: null,
+  createdAt: '2026-11-24T10:00:00Z', type: { slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true },
 };
 const espana: Place = { label: 'Plaza de España', lon: -0.8834, lat: 41.6517 };
 const aragon: Place = { label: 'Plaza Aragón', lon: -0.8835, lat: 41.6468 };
 
-function setup(opts: { loggedIn?: boolean; route?: () => Promise<RouteResult>; geolocation?: Partial<Geolocation> | null } = {}) {
+function setup(opts: { loggedIn?: boolean; route?: () => Promise<RouteResult>; geolocation?: Partial<Geolocation> | null; active?: () => Promise<PublicReport[]> } = {}) {
+  const reportsApi = { active: vi.fn(opts.active ?? (async () => [activeReport])) };
   const api = {
     profiles: vi.fn(async () => profiles),
     route: vi.fn(opts.route ?? (async () => result)),
@@ -43,6 +51,7 @@ function setup(opts: { loggedIn?: boolean; route?: () => Promise<RouteResult>; g
     providers: [
       { provide: RoutingApiService, useValue: api },
       { provide: AuthService, useValue: { user, ready: async () => undefined } },
+      { provide: ReportsApiService, useValue: reportsApi },
     ],
   }).overrideComponent(MapPage, { remove: { imports: [MapView] }, add: { imports: [MapViewStub] } });
   if (opts.geolocation !== undefined) {
@@ -211,5 +220,20 @@ describe('MapPage', () => {
     page.to.set({ ...aragon, label: 'Otro sitio', lon: -0.88 });
     f.detectChanges();
     expect(el.querySelector('app-route-result-panel')).toBeNull();
+  });
+
+  it('carga los avisos activos, se los pasa a MapView y los lista', async () => {
+    setup();
+    const { el, f } = await render();
+    const stub = f.debugElement.query((d) => d.name === 'app-map-view').componentInstance as MapViewStub;
+    expect(stub.reports()).toEqual([activeReport]);
+    expect(el.textContent).toContain('Avisos activos en el mapa (1)');
+  });
+
+  it('si active() falla, el mapa sigue usable y avisa "No se han podido cargar los avisos."', async () => {
+    setup({ active: async () => { throw new Error('caído'); } });
+    const { el } = await render();
+    expect(el.textContent).toContain('No se han podido cargar los avisos.');
+    expect(el.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(false);
   });
 });

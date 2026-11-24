@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '../../core/api/api-error';
+import { ReportsApiService } from '../../core/reports/reports-api.service';
+import type { PublicReport } from '../../core/reports/reports.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { RoutingApiService } from '../../core/routing/routing-api.service';
 import {
@@ -20,6 +22,7 @@ import {
   type PublicProfile,
   type RouteResult,
 } from '../../core/routing/routing.models';
+import { ActiveReportsList } from './active-reports/active-reports';
 import { MapView } from './map-view/map-view';
 import { PlaceAutocomplete } from './place-autocomplete/place-autocomplete';
 import { RouteResultPanel } from './route-result/route-result-panel';
@@ -29,12 +32,13 @@ const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe la dirección 
 
 @Component({
   selector: 'app-map-page',
-  imports: [FormsModule, PlaceAutocomplete, MapView, RouteResultPanel],
+  imports: [FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ActiveReportsList],
   templateUrl: './map.page.html',
 })
 export class MapPage implements OnInit {
   private readonly api = inject(RoutingApiService);
   private readonly auth = inject(AuthService);
+  private readonly reportsApi = inject(ReportsApiService);
   private readonly injector = inject(Injector);
   private readonly panel = viewChild(RouteResultPanel);
 
@@ -47,6 +51,8 @@ export class MapPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly geoMessage = signal<string | null>(null);
   protected readonly result = signal<RouteResult | null>(null);
+  protected readonly activeReports = signal<PublicReport[]>([]);
+  protected readonly reportsError = signal(false);
   /** Perfil y ajustes guardados por el usuario (si tiene sesión). */
   private saved: { profile: string | null; overrides: MobilityOverrides } = { profile: null, overrides: {} };
 
@@ -62,6 +68,11 @@ export class MapPage implements OnInit {
   );
 
   async ngOnInit(): Promise<void> {
+    // Los avisos no bloquean el mapa: si fallan, se avisa y se sigue.
+    this.reportsApi
+      .active()
+      .then((r) => this.activeReports.set(r))
+      .catch(() => this.reportsError.set(true));
     try {
       const profiles = await this.api.profiles();
       this.profiles.set(profiles);

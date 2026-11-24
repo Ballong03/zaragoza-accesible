@@ -19,7 +19,16 @@ const pending: AdminReport = {
   author: { id: 'u1', name: 'Ana', email: 'ana@mail.com', rejectedReports: 2 },
   acceptedAt: null,
   resolvedAt: null,
+  ai: {
+    status: 'hecho',
+    analyzedAt: '2026-11-24T10:01:00Z',
+    suggestedType: null,
+    summary: 'Valla que ocupa la acera del Coso',
+    duplicates: [],
+    suspicious: { flag: false, reasons: [] },
+  },
 };
+const withAi = (ai: Partial<AdminReport['ai']>): AdminReport => ({ ...pending, ai: { ...pending.ai, ...ai } });
 
 function setup(over: Partial<Record<keyof ReportsApiService, unknown>> = {}) {
   const api = {
@@ -309,5 +318,93 @@ describe('AdminReportsPage', () => {
     await click('Guardar cambios');
     expect(api.update).not.toHaveBeenCalled();
     expect(desc.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  describe('Sugerencias de la IA', () => {
+    const box = (el: HTMLElement) => el.querySelector<HTMLElement>('section.za-ai')!;
+
+    it('muestra resumen, tipo sugerido y duplicados en «Sugerencias de la IA»', async () => {
+      setup({
+        adminList: vi.fn(async (st: string) =>
+          st === 'pendiente'
+            ? [
+                withAi({
+                  suggestedType: { slug: 'acera-cortada', name: 'Acera cortada', icon: '⛔' },
+                  duplicates: [
+                    { id: 'd1', typeName: 'Obras', typeIcon: '🚧', description: 'Valla ya avisada', status: 'aceptado', distanceM: 30 },
+                  ],
+                }),
+              ]
+            : [],
+        ),
+      });
+      const { el } = await render();
+      const b = box(el);
+      const title = b.querySelector('h3')!;
+      expect(title.textContent).toContain('Sugerencias de la IA');
+      expect(b.getAttribute('aria-labelledby')).toBe(title.id);
+      expect(b.textContent).toContain('Valla que ocupa la acera del Coso');
+      expect(b.textContent).toContain('Tipo sugerido: ⛔ Acera cortada');
+      expect(b.textContent).toContain('Valla ya avisada');
+      expect(b.textContent).toContain('a 30 m');
+      expect(b.textContent).toContain('Aceptado');
+    });
+
+    it('no muestra tipo sugerido si es null', async () => {
+      setup();
+      const { el } = await render();
+      expect(box(el).textContent).not.toContain('Tipo sugerido');
+    });
+
+    it('sospecha: píldora ladrillo con el texto «Revisar con atención» y la lista de motivos', async () => {
+      setup({
+        adminList: vi.fn(async (st: string) =>
+          st === 'pendiente' ? [withAi({ suspicious: { flag: true, reasons: ['Texto sin sentido', 'Esta persona tiene 3 avisos rechazados'] } })] : [],
+        ),
+      });
+      const { el } = await render();
+      const pill = box(el).querySelector('.za-pill--ladrillo')!;
+      expect(pill.textContent!.trim()).toBe('Revisar con atención');
+      const items = [...box(el).querySelectorAll('li')].map((li) => li.textContent!.trim());
+      expect(items).toEqual(['Texto sin sentido', 'Esta persona tiene 3 avisos rechazados']);
+    });
+
+    it('status pendiente → «Analizando…»', async () => {
+      setup({ adminList: vi.fn(async (st: string) => (st === 'pendiente' ? [withAi({ status: 'pendiente', summary: null })] : [])) });
+      const { el } = await render();
+      expect(box(el).textContent).toContain('Analizando…');
+    });
+
+    it('status error o null → «Sin análisis» y botón «Volver a analizar» que llama a analyze(id) y sustituye el aviso', async () => {
+      const api = setup({
+        adminList: vi.fn(async (st: string) => (st === 'pendiente' ? [withAi({ status: 'error', summary: null })] : [])),
+        analyze: vi.fn(async () => withAi({ status: 'hecho', summary: 'Resumen nuevo' })),
+      });
+      const { el, click } = await render();
+      expect(box(el).textContent).toContain('Sin análisis');
+      await click('Volver a analizar');
+      expect(api.analyze).toHaveBeenCalledWith('p1');
+      expect(box(el).textContent).toContain('Resumen nuevo');
+      expect(box(el).textContent).not.toContain('Sin análisis');
+    });
+
+    it('error 503 al reanalizar → mensaje en role=alert dentro de la tarjeta', async () => {
+      setup({
+        adminList: vi.fn(async (st: string) => (st === 'pendiente' ? [withAi({ status: null, summary: null })] : [])),
+        analyze: vi.fn(async () => {
+          throw new HttpErrorResponse({ status: 503, error: { error: 'La IA no está disponible ahora. Inténtalo más tarde.' } });
+        }),
+      });
+      const { el, click } = await render();
+      await click('Volver a analizar');
+      expect(box(el).querySelector('[role="alert"]')?.textContent).toContain('La IA no está disponible ahora. Inténtalo más tarde.');
+    });
+
+    it('un resumen con HTML se muestra como texto', async () => {
+      setup({ adminList: vi.fn(async (st: string) => (st === 'pendiente' ? [withAi({ summary: '<img src=x onerror=alert(1)>' })] : [])) });
+      const { el } = await render();
+      expect(box(el).querySelector('img')).toBeNull();
+      expect(box(el).textContent).toContain('<img src=x onerror=alert(1)>');
+    });
   });
 });

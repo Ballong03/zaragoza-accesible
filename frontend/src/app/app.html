@@ -2,40 +2,44 @@
 
 <app-server-status-banner />
 
-<header class="border-bottom bg-white">
-  <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
-    <a class="navbar-brand fw-bold fs-4 text-decoration-none text-dark" routerLink="/">
+<header class="za-header">
+  <div class="container-fluid za-header__bar">
+    <a class="za-brand" routerLink="/">
+      <app-logo />
       Zaragoza Accesible
     </a>
-    <nav aria-label="Principal">
-      <ul class="nav flex-wrap align-items-center">
-        <li class="nav-item">
+    <button #menuToggle type="button" id="menu-toggle" class="btn za-menu-toggle" aria-controls="nav-principal"
+            [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">Menú</button>
+    <nav id="nav-principal" aria-label="Principal" class="za-nav" [class.za-nav--open]="menuOpen()">
+      <ul class="za-nav__list">
+        <li>
           <a class="nav-link" routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page"
              [routerLinkActiveOptions]="{ exact: true }">Mapa</a>
         </li>
         @if (auth.user()) {
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/avisar" routerLinkActive="active" ariaCurrentWhenActive="page">Avisar de un problema</a>
-          </li>
-          <li class="nav-item">
+          <li>
             <a class="nav-link" routerLink="/cuenta" routerLinkActive="active" ariaCurrentWhenActive="page">Mi cuenta</a>
           </li>
           @if (auth.isAdmin()) {
-            <li class="nav-item">
+            <li>
               <a class="nav-link" routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">Administración</a>
             </li>
           }
-          <li class="nav-item">
+          <li>
             <button type="button" class="btn btn-link nav-link" (click)="logout()">Cerrar sesión</button>
           </li>
         } @else {
-          <li class="nav-item">
+          <li>
             <a class="nav-link" routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Iniciar sesión</a>
           </li>
-          <li class="nav-item">
-            <a class="btn btn-primary ms-md-2" routerLink="/registro">Crear cuenta</a>
+          <li>
+            <a class="nav-link" routerLink="/registro" routerLinkActive="active" ariaCurrentWhenActive="page">Crear cuenta</a>
           </li>
         }
+        <li>
+          <a class="za-btn-avisar" routerLink="/avisar" routerLinkActive="za-btn-avisar--active"
+             ariaCurrentWhenActive="page">Avisar de un problema</a>
+        </li>
       </ul>
     </nav>
   </div>
@@ -45,7 +49,7 @@
   <router-outlet />
 </main>
 
-<footer class="border-top py-3 mt-auto">
+<footer class="za-footer py-3 mt-auto">
   <div class="container small">
     Zaragoza Accesible · Práctica final del Máster Full-Stack JS
   </div>

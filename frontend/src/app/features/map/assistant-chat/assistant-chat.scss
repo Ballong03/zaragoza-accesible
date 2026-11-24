@@ -18,3 +18,14 @@
     border-radius: 12px 12px 4px 12px;
   }
 }
+
+// Problemas de la ruta: calculados sin IA, siempre visibles.
+.za-chat__warn {
+  background: #fbeee8;
+  color: var(--za-ladrillo);
+  border-radius: 9px;
+  padding: 0.5rem 0.75rem;
+  ul {
+    padding-left: 1.1rem;
+  }
+}

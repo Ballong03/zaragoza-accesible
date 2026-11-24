@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, OnDestroy, output, signal } from '@angular/core';
+import { Component, inject, input, OnDestroy, output, signal } from '@angular/core';
 import { AssistantApiService } from '../../../core/assistant/assistant-api.service';
 import type { ChatTurn } from '../../../core/assistant/assistant.models';
 import { apiErrorMessage } from '../../../core/api/api-error';
@@ -16,10 +16,19 @@ interface Message {
   role: 'user' | 'assistant';
   text: string;
   /** Solo en respuestas con ruta. */
-  route?: { title: string; explanation: string | null; steps: string[] };
+  route?: {
+    title: string;
+    explanation: string | null;
+    steps: string[];
+    /** Avisos de la ruta calculados sin IA: se muestran siempre, diga lo que diga la explicación. */
+    fallback: boolean;
+    warnings: string[];
+    nearby: string[];
+  };
 }
 
 const NO_EXPLANATION = 'No he podido redactar la explicación; estos son los pasos';
+const FALLBACK = 'Ruta alternativa: no hay una ruta que cumpla todo tu perfil.';
 const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe desde dónde sales.';
 
 /** Pestaña «Pregúntame» (§7.2): conversación con el asistente de rutas, con dictado y lectura en voz alta. */
@@ -41,10 +50,12 @@ export class AssistantChat implements OnDestroy {
   protected readonly listening = signal(false);
   protected readonly here = signal<LonLat | null>(null);
   protected readonly geoStatus = signal<string | null>(null);
-  protected readonly lastReply = computed(() => {
-    const last = [...this.messages()].reverse().find((m) => m.role === 'assistant');
-    return last ? (last.route?.explanation ?? last.text) : '';
-  });
+  /**
+   * Lo que se anuncia al lector de pantalla. Cada respuesta crea un nodo nuevo (id distinto),
+   * así una respuesta igual a la anterior también se anuncia.
+   */
+  protected readonly announcement = signal<{ id: number; text: string } | null>(null);
+  private announced = 0;
 
   protected readonly canDictate = speechRecognitionCtor() !== null;
   protected readonly canSpeak = canSpeak();
@@ -70,21 +81,28 @@ export class AssistantChat implements OnDestroy {
       const user: Message = { role: 'user', text: message };
       if (reply.kind === 'question') {
         this.messages.update((m) => [...m, user, { role: 'assistant', text: reply.text }]);
+        this.announce(reply.text);
       } else {
         const title = `De ${reply.from.label} a ${reply.to.label}`;
+        const r = reply.route;
+        const info = {
+          title,
+          explanation: reply.explanation,
+          steps: r.steps.map((s) => s.instruction),
+          fallback: r.status === 'fallback',
+          warnings: r.warnings.map((w) => w.message),
+          nearby: r.nearbyReports.map((n) => `${n.type.name}: ${n.description}`),
+        };
         this.messages.update((m) => [
           ...m,
           user,
           {
             role: 'assistant',
             text: reply.explanation ?? title,
-            route: {
-              title,
-              explanation: reply.explanation,
-              steps: reply.route.steps.map((s) => s.instruction),
-            },
+            route: info,
           },
         ]);
+        this.announce(this.spokenText(info));
         this.routeReady.emit({ from: reply.from, to: reply.to, profile: reply.profile, route: reply.route });
       }
       this.draft.set('');
@@ -145,6 +163,21 @@ export class AssistantChat implements OnDestroy {
   }
 
   protected readonly noExplanation = NO_EXPLANATION;
+  protected readonly fallbackText = FALLBACK;
+
+  /** Texto completo de una respuesta con ruta: para el lector de pantalla y para «Escuchar». */
+  protected spokenText(r: NonNullable<Message['route']>): string {
+    const parts = [r.title + '.'];
+    if (r.fallback) parts.push(FALLBACK);
+    parts.push(...r.warnings);
+    if (r.nearby.length) parts.push(`Avisos cerca de tu ruta: ${r.nearby.join('; ')}.`);
+    parts.push(r.explanation ?? `${NO_EXPLANATION}: ${r.steps.join('. ')}.`);
+    return parts.join(' ');
+  }
+
+  private announce(text: string): void {
+    this.announcement.set({ id: ++this.announced, text });
+  }
 
   ngOnDestroy(): void {
     this.recognition?.stop();

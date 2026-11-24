@@ -162,7 +162,10 @@ describe('AssistantChat', () => {
     await send();
     button('Escuchar')!.click();
     await settle(f);
-    expect(spoken).toEqual([expect.objectContaining({ text: 'Sal del Pilar.', lang: 'es-ES' })]);
+    // Lee el título, los avisos (si los hay) y la explicación.
+    expect(spoken).toEqual([
+      expect.objectContaining({ text: 'De Plaza del Pilar a Aljafería. Sal del Pilar.', lang: 'es-ES' }),
+    ]);
     button('Detener')!.click();
     expect(synth.cancel).toHaveBeenCalled();
   });
@@ -217,5 +220,50 @@ describe('AssistantChat', () => {
     type('   ');
     await send();
     expect(api.ask).not.toHaveBeenCalled();
+  });
+
+  it('una ruta alternativa muestra sus avisos sin depender de la IA (y los avisos cercanos)', async () => {
+    const reply = routeReply(null) as Extract<AssistantReply, { kind: 'route' }>;
+    reply.route = {
+      ...route,
+      status: 'fallback',
+      warnings: [{ kind: 'steps', distanceM: 19, message: 'La ruta incluye escaleras (≈ 19 m).' }],
+      nearbyReports: [
+        { id: 'n1', lon: 0, lat: 0, description: 'Valla en el Coso', status: 'aceptado', hasPhoto: false, expectedEndDate: null, createdAt: '2026-11-24T10:00:00Z', type: { slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true } },
+      ],
+    };
+    setup(async () => ({ ...reply, explanation: 'Todo perfecto, ruta sin obstáculos.' }));
+    const { el, type, send } = await render();
+    type('x');
+    await send();
+    const bubble = el.querySelector('ol[role="list"] > li:last-child')!;
+    expect(bubble.textContent).toContain('Ruta alternativa: no hay una ruta que cumpla todo tu perfil.');
+    expect(bubble.textContent).toContain('La ruta incluye escaleras (≈ 19 m).');
+    expect(bubble.textContent).toContain('Obras: Valla en el Coso');
+    expect(el.querySelector('[aria-live="polite"]')?.textContent).toContain('La ruta incluye escaleras');
+  });
+
+  it('dos respuestas iguales seguidas se vuelven a anunciar (nodo nuevo en la región aria-live)', async () => {
+    setup(async () => ({ kind: 'question', text: '¿A dónde quieres ir?' }));
+    const { el, type, send } = await render();
+    type('hola');
+    await send();
+    const first = el.querySelector('[aria-live="polite"] p')!;
+    expect(first.textContent).toContain('¿A dónde quieres ir?');
+    type('hola otra vez');
+    await send();
+    const second = el.querySelector('[aria-live="polite"] p')!;
+    expect(second.textContent).toContain('¿A dónde quieres ir?');
+    expect(second).not.toBe(first);
+  });
+
+  it('sin explicación, se anuncia el aviso y los pasos, no solo el título', async () => {
+    setup(async () => routeReply(null));
+    const { el, type, send } = await render();
+    type('x');
+    await send();
+    const live = el.querySelector('[aria-live="polite"]')!.textContent!;
+    expect(live).toContain('No he podido redactar la explicación; estos son los pasos');
+    expect(live).toContain('Camina hacia el oeste por Plaza del Pilar');
   });
 });

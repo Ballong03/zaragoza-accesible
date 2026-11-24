@@ -23,6 +23,31 @@ Estilo «Mudéjar», inspirado en Zaragoza: el azulejo de las cúpulas del Pilar
 - **Mapa a pantalla completa:** el buscador de rutas flota en un panel (en móvil, bajo el mapa). Perfiles y tipos de aviso se eligen con botones de opción (radios nativos).
 - **Accesibilidad:** foco del teclado muy visible, objetivos táctiles de 44 px o más, sin animaciones si el sistema lo pide. Cada página se comprueba con axe en las pruebas e2e.
 
+## IA (Gemini)
+
+Dos funciones con Gemini detrás de una interfaz intercambiable (`AiProvider`, en `backend/src/modules/ai/`):
+
+- **Asistente de rutas** (pestaña «Pregúntame» del mapa): se escribe o se dicta lo que se necesita, por ejemplo «del Pilar a la Aljafería con el carrito, sin cuestas».
+  1. Gemini interpreta la petición: origen, destino, perfil y preferencias.
+  2. Los lugares los busca el geocodificador y la ruta la calcula OpenRouteService, igual que el buscador.
+  3. Gemini explica la ruta en lenguaje claro, y la explicación se puede escuchar. Si falta algo, el asistente pregunta.
+
+  **Gemini nunca genera la ruta ni inventa lugares.**
+- **Ayuda de moderación**: al crearse un aviso se analiza en segundo plano. En la cola del Back-Office aparecen:
+  - un resumen;
+  - un tipo sugerido;
+  - posibles duplicados a menos de 50 m;
+  - señales de sospecha.
+
+  Dos de esas señales se calculan sin IA: muchos avisos seguidos de la misma persona, o una persona con varios rechazados. **La IA nunca acepta ni rechaza.**
+
+**Si Gemini falla, está saturado o no hay clave**, los avisos se crean igual, la moderación funciona sin sugerencias y el buscador normal sigue disponible. Si un modelo está saturado, se prueba el siguiente de `GEMINI_MODEL`.
+
+**Privacidad:**
+- A Gemini solo se envía texto: la descripción y el tipo de cada aviso, las descripciones de avisos cercanos y las peticiones al asistente.
+- **Nunca** se envían fotos, nombres, emails ni identificadores de usuario.
+- La capa gratuita de Gemini puede usar los datos enviados para mejorar los productos de Google. Para una aplicación real habría que pasar a la capa de pago o cambiar de proveedor implementando otro `AiProvider`.
+
 ## Back-Office (`/admin`)
 
 Solo para cuentas con rol de administrador:

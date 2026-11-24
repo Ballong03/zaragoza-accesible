@@ -127,6 +127,26 @@ test('admin edita la descripción de un aviso pendiente', async ({ page }) => {
   await expect(page.locator('li.card').filter({ hasText: edited })).toHaveCount(1);
 });
 
+test('sin clave de IA, un aviso nuevo muestra «Sin análisis» y «Volver a analizar» da el mensaje de no disponible', async ({ page }) => {
+  const u = await registerViaApi(page, 'Vecina');
+  const description = `Aviso sin IA ${unique()}`;
+  const created = await page.request.post(`${API}/reports`, {
+    headers: { Authorization: `Bearer ${u.token}` },
+    multipart: { type: 'obras', lon: '-0.8781', lat: '41.6566', description },
+  });
+  expect(created.status()).toBe(201);
+  await login(page, E2E_ADMIN.email, E2E_ADMIN.password);
+  await page.goto('/admin/avisos');
+  const card = page.locator('li.card').filter({ hasText: description });
+  const box = card.getByRole('region', { name: 'Sugerencias de la IA' });
+  await expect(box).toContainText('Sin análisis');
+  await box.getByRole('button', { name: 'Volver a analizar' }).click();
+  await expect(box.getByRole('alert')).toHaveText('La IA no está disponible ahora. Inténtalo más tarde.');
+  // La moderación sigue funcionando sin IA.
+  await card.getByRole('button', { name: 'Aceptar' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Aviso aceptado.' })).toBeVisible();
+});
+
 test('un tipo con HTML en el nombre se ve como texto en el mapa y su lista', async ({ page }) => {
   const token = await apiAdminToken(page);
   const auth = { Authorization: `Bearer ${token}` };

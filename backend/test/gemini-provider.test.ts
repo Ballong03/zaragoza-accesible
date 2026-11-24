@@ -59,6 +59,10 @@ describe('GeminiProvider.parseRouteRequest', () => {
     expect(out).toEqual({ kind: 'question', text: '¿A dónde?' });
     const { system, user, schema } = calls[0]!;
     expect(system).toMatch(/no inventes/i);
+    // Los lugares se escriben como nombre de búsqueda claro («el Pilar» → «Plaza del Pilar»): el geocodificador
+    // tomaba «el Pilar» literal y devolvía «Fincas El Pilar».
+    expect(system).toContain('nombre de búsqueda');
+    expect(system).toContain('Plaza del Pilar');
     expect(user).toContain('carrito: Carrito de bebé');
     expect(user).toContain('¿Desde dónde sales?');
     expect(user).toContain('<<<PETICION>>>');

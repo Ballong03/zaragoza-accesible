@@ -170,13 +170,11 @@ describe('POST /api/assistant', () => {
       .select()
       .from(mobilityProfiles)
       .where(eq(mobilityProfiles.slug, 'silla-ruedas'));
-    await db
-      .insert(userMobility)
-      .values({
-        userId: u.id,
-        profileId: silla!.id,
-        overrides: { maxInclinePct: 3, maxKerbM: 0.05 },
-      });
+    await db.insert(userMobility).values({
+      userId: u.id,
+      profileId: silla!.id,
+      overrides: { maxInclinePct: 3, maxKerbM: 0.05 },
+    });
     const res = await ask({ message: 'x' }, u.token);
     // pendiente: min(3, 4) = 3; bordillo: su valor guardado (no pidió evitar bordillos).
     expect(res.body.overrides).toEqual({ maxInclinePct: 3, maxKerbM: 0.05 });

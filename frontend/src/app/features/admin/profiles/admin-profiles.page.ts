@@ -1,0 +1,149 @@
+import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { AdminApiService } from '../../../core/admin/admin-api.service';
+import type { AdminProfile, ProfileInput } from '../../../core/admin/admin.models';
+import { apiErrorMessage } from '../../../core/api/api-error';
+import { closeDialog, openDialog } from '../../../core/dialog';
+import type { ProfileSettings } from '../../../core/routing/routing.models';
+import { AdminNav } from '../admin-nav/admin-nav';
+
+@Component({
+  selector: 'app-admin-profiles-page',
+  imports: [AdminNav],
+  templateUrl: './admin-profiles.page.html',
+})
+export class AdminProfilesPage implements OnInit {
+  private readonly api = inject(AdminApiService);
+  private readonly formDialog = viewChild.required<ElementRef<HTMLDialogElement>>('formDialog');
+  private readonly confirmDialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
+
+  protected readonly profiles = signal<AdminProfile[] | null>(null);
+  protected readonly status = signal('');
+  protected readonly error = signal<string | null>(null);
+  protected readonly toDelete = signal<AdminProfile | null>(null);
+
+  protected readonly editingId = signal<number | null>(null);
+  protected readonly name = signal('');
+  protected readonly icon = signal('');
+  protected readonly description = signal('');
+  protected readonly orsProfile = signal<ProfileSettings['orsProfile']>('wheelchair');
+  protected readonly inclinePct = signal(6);
+  protected readonly kerbCm = signal(3);
+  protected readonly shortest = signal(false);
+  protected readonly active = signal(true);
+  protected readonly submitted = signal(false);
+  protected readonly isWheelchair = computed(() => this.orsProfile() === 'wheelchair');
+  protected readonly nameError = computed(() => {
+    const n = this.name().trim().length;
+    return n < 2 || n > 50 ? 'El nombre debe tener entre 2 y 50 caracteres.' : null;
+  });
+  protected readonly iconError = computed(() => {
+    const i = this.icon().trim();
+    return !i || i.length > 8 || /[<>]/.test(i) ? 'El icono debe ser un emoji, sin < ni >.' : null;
+  });
+  protected readonly inclineError = computed(() => {
+    const v = this.inclinePct();
+    return this.isWheelchair() && (!Number.isInteger(v) || v < 0 || v > 15) ? 'Entre 0 y 15.' : null;
+  });
+  protected readonly kerbError = computed(() => {
+    const v = this.kerbCm();
+    return this.isWheelchair() && (!Number.isInteger(v) || v < 0 || v > 31) ? 'Entre 0 y 31.' : null;
+  });
+
+  ngOnInit(): Promise<void> {
+    return this.load();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      this.profiles.set(await this.api.profiles());
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    }
+  }
+
+  protected kerbCmOf(p: AdminProfile): number | null {
+    return p.settings.maxKerbM === undefined ? null : Math.round(p.settings.maxKerbM * 100);
+  }
+
+  protected value(e: Event): string {
+    return (e.target as HTMLInputElement).value;
+  }
+
+  protected checked(e: Event): boolean {
+    return (e.target as HTMLInputElement).checked;
+  }
+
+  protected openForm(p?: AdminProfile): void {
+    this.editingId.set(p?.id ?? null);
+    this.name.set(p?.name ?? '');
+    this.icon.set(p?.icon ?? '');
+    this.description.set(p?.description ?? '');
+    this.orsProfile.set(p?.settings.orsProfile ?? 'wheelchair');
+    this.inclinePct.set(p?.settings.maxInclinePct ?? 6);
+    this.kerbCm.set(p ? (this.kerbCmOf(p) ?? 3) : 3);
+    this.shortest.set(p?.settings.preference === 'shortest');
+    this.active.set(p?.active ?? true);
+    this.submitted.set(false);
+    openDialog(this.formDialog().nativeElement);
+  }
+
+  protected closeForm(): void {
+    closeDialog(this.formDialog().nativeElement);
+  }
+
+  protected async save(): Promise<void> {
+    this.submitted.set(true);
+    if (this.nameError() || this.iconError() || this.inclineError() || this.kerbError()) return;
+    const settings: ProfileSettings = { orsProfile: this.orsProfile() };
+    if (this.isWheelchair()) {
+      settings.maxInclinePct = this.inclinePct();
+      settings.maxKerbM = this.kerbCm() / 100;
+    }
+    if (this.shortest()) settings.preference = 'shortest';
+    const body: ProfileInput = {
+      name: this.name().trim(),
+      icon: this.icon().trim(),
+      description: this.description().trim(),
+      settings,
+      active: this.active(),
+    };
+    const id = this.editingId();
+    await this.run(() => (id ? this.api.updateProfile(id, body) : this.api.createProfile(body)), 'Perfil guardado.');
+    if (!this.error()) this.closeForm();
+  }
+
+  protected toggleActive(p: AdminProfile): Promise<void> {
+    return this.run(
+      () => this.api.updateProfile(p.id, { active: !p.active }),
+      p.active ? `«${p.name}» desactivado.` : `«${p.name}» activado.`,
+    );
+  }
+
+  protected askDelete(p: AdminProfile): void {
+    this.toDelete.set(p);
+    openDialog(this.confirmDialog().nativeElement);
+  }
+
+  protected cancelDelete(): void {
+    closeDialog(this.confirmDialog().nativeElement);
+    this.toDelete.set(null);
+  }
+
+  protected async confirmDelete(): Promise<void> {
+    const p = this.toDelete();
+    this.cancelDelete();
+    if (p) await this.run(() => this.api.deleteProfile(p.id), `«${p.name}» borrado.`);
+  }
+
+  private async run(action: () => Promise<unknown>, done: string): Promise<void> {
+    this.status.set('');
+    this.error.set(null);
+    try {
+      await action();
+      this.status.set(done);
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    }
+    await this.load();
+  }
+}

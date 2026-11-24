@@ -14,6 +14,15 @@ Práctica final del Máster Full-Stack JS. Diseño completo en [`docs/superpower
 | Pruebas | Vitest, supertest, Playwright, axe |
 | Mapa y rutas | Leaflet + OpenStreetMap, OpenRouteService (perfiles `wheelchair` y `foot-walking`) |
 
+## Diseño
+
+Estilo «Mudéjar», inspirado en Zaragoza: el azulejo de las cúpulas del Pilar y el ladrillo mudéjar.
+
+- **Paleta:** tinta `#1d2433`, Ebro `#0b5f6e` (acción principal y ruta), oro `#f2b632` (solo sobre fondo oscuro), ladrillo `#9a3d1e` (avisos) y cierzo `#f3f5f6` (fondo). Todos los textos superan 4,5:1 de contraste.
+- **Letra:** [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/), del Braille Institute, diseñada para personas con baja visión. Va incluida en la propia web, no se carga de un servicio externo.
+- **Mapa a pantalla completa:** el buscador de rutas flota en un panel (en móvil, bajo el mapa). Perfiles y tipos de aviso se eligen con botones de opción (radios nativos).
+- **Accesibilidad:** foco del teclado muy visible, objetivos táctiles de 44 px o más, sin animaciones si el sistema lo pide. Cada página se comprueba con axe en las pruebas e2e.
+
 ## Back-Office (`/admin`)
 
 Solo para cuentas con rol de administrador:

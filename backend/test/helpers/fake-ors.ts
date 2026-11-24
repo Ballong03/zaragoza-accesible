@@ -11,6 +11,9 @@ export type DirectionsScript = Partial<
 export interface FakeOrs extends OrsClient {
   calls: { orsProfile: string; body: { options?: unknown } }[];
   places: Place[];
+  /** Resultados por texto buscado; si el texto no está, se usa `places`. */
+  placesByText: Record<string, Place[]>;
+  autocompleteCalls: string[];
   reverseLabel: string | null;
 }
 
@@ -22,6 +25,8 @@ export function fakeOrs(
   const fake: FakeOrs = {
     calls: [],
     places: [],
+    placesByText: {},
+    autocompleteCalls: [],
     reverseLabel: null,
     async directions(orsProfile, body) {
       const b = body as { options?: unknown };
@@ -40,8 +45,9 @@ export function fakeOrs(
       if (out instanceof OrsError) throw out;
       return out;
     },
-    async autocomplete() {
-      return fake.places;
+    async autocomplete(text) {
+      fake.autocompleteCalls.push(text);
+      return fake.placesByText[text] ?? fake.places;
     },
     async reverse() {
       return fake.reverseLabel;

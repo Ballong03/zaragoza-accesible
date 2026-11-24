@@ -18,6 +18,7 @@ import { reportsRoutes } from './modules/reports/reports.routes.js';
 import { reportTypesRoutes } from './modules/reports/report-types.routes.js';
 import { profilesRoutes } from './modules/profiles/profiles.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
+import { assistantRoutes } from './modules/assistant/assistant.routes.js';
 import type { AiProvider } from './modules/ai/ai-provider.js';
 import { createAiProvider } from './modules/ai/create-ai-provider.js';
 
@@ -51,6 +52,7 @@ export function createApp({
   photos = createPhotoStorage(config),
   reportRateLimit = 10,
   ai = createAiProvider(config),
+  assistantRateLimit = 10,
 }: AppDeps): express.Express {
   const app = express();
   app.disable('x-powered-by');
@@ -111,6 +113,17 @@ export function createApp({
       message: { error: 'Demasiadas búsquedas seguidas. Espera un momento.' },
     }),
     geocodeRoutes({ ors }),
+  );
+  app.use(
+    '/api/assistant',
+    rateLimit({
+      windowMs: 5 * 60 * 1000,
+      limit: assistantRateLimit,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      message: { error: 'Has hecho muchas preguntas seguidas. Espera unos minutos.' },
+    }),
+    assistantRoutes({ db, ors, ai, jwtSecret: config.jwtSecret }),
   );
   app.use('/api/admin/profiles', adminProfilesRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use('/api/admin/report-types', adminReportTypesRoutes({ db, jwtSecret: config.jwtSecret }));

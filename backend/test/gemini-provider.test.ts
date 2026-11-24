@@ -48,6 +48,73 @@ describe('GeminiProvider.analyzeReport', () => {
   });
 });
 
+describe('GeminiProvider.parseRouteRequest', () => {
+  it('envía perfiles, historial y mensaje delimitado, y pide un schema con kind', async () => {
+    const { client, calls } = recordingClient({ kind: 'question', text: '¿A dónde?' });
+    const out = await createGeminiProvider(client).parseRouteRequest({
+      message: 'Del Pilar a la Aljafería con el carrito',
+      history: [{ role: 'assistant', text: '¿Desde dónde sales?' }],
+      profiles: [{ slug: 'carrito', name: 'Carrito de bebé' }],
+    });
+    expect(out).toEqual({ kind: 'question', text: '¿A dónde?' });
+    const { system, user, schema } = calls[0]!;
+    expect(system).toMatch(/no inventes/i);
+    expect(user).toContain('carrito: Carrito de bebé');
+    expect(user).toContain('¿Desde dónde sales?');
+    expect(user).toContain('<<<PETICION>>>');
+    expect(JSON.stringify(schema)).toContain('evitar_pendientes');
+  });
+
+  it('una respuesta de ruta sin campos obligatorios se normaliza (nulos y lista vacía)', async () => {
+    const { client } = recordingClient({ kind: 'route', destination: 'la Aljafería' });
+    expect(
+      await createGeminiProvider(client).parseRouteRequest({
+        message: 'x',
+        history: [],
+        profiles: [],
+      }),
+    ).toEqual({
+      kind: 'route',
+      origin: null,
+      destination: 'la Aljafería',
+      profile: null,
+      preferences: [],
+    });
+  });
+
+  it('una pregunta sin texto se convierte en «¿A dónde quieres ir?»', async () => {
+    const { client } = recordingClient({ kind: 'question' });
+    expect(
+      await createGeminiProvider(client).parseRouteRequest({
+        message: 'x',
+        history: [],
+        profiles: [],
+      }),
+    ).toEqual({ kind: 'question', text: '¿A dónde quieres ir?' });
+  });
+});
+
+describe('GeminiProvider.explainRoute', () => {
+  it('pide texto con los pasos reales, los avisos y los problemas de la alternativa', async () => {
+    const { client, calls } = recordingClient('Explicación');
+    const out = await createGeminiProvider(client).explainRoute({
+      profileName: 'Silla de ruedas',
+      distanceM: 1200,
+      durationS: 900,
+      steps: [{ instruction: 'Gira a la izquierda en Calle Alfonso I', distanceM: 300 }],
+      nearbyReports: [{ typeName: 'Obras', description: 'Valla en el Coso' }],
+      fallbackWarnings: ['La ruta incluye escaleras (≈ 19 m).'],
+    });
+    expect(out).toBe('Explicación');
+    const { system, user, schema } = calls[0]!;
+    expect(schema).toBeUndefined();
+    expect(system).toMatch(/solo .*datos/i);
+    expect(user).toContain('Gira a la izquierda en Calle Alfonso I');
+    expect(user).toContain('Valla en el Coso');
+    expect(user).toContain('La ruta incluye escaleras');
+  });
+});
+
 describe('createAiProvider', () => {
   it('sin GEMINI_API_KEY la IA está desactivada: todas las operaciones lanzan AiUnavailableError', async () => {
     const ai = createAiProvider(

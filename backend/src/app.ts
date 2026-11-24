@@ -9,6 +9,7 @@ import { authRoutes } from './modules/auth/auth.routes.js';
 import { createOrsClient, type OrsClient } from './modules/routing/ors-client.js';
 import { geocodeRoutes, routingRoutes } from './modules/routing/routing.routes.js';
 import { mobilityRoutes } from './modules/me/mobility.routes.js';
+import { reportTypesRoutes } from './modules/reports/report-types.routes.js';
 import { profilesRoutes } from './modules/profiles/profiles.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 
@@ -52,6 +53,7 @@ export function createApp({
   app.use(['/api/auth/login', '/api/auth/register'], authLimiter);
   app.use('/api/auth', authRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use('/api/profiles', profilesRoutes(db));
+  app.use('/api/report-types', reportTypesRoutes(db));
   app.use('/api/me/mobility', mobilityRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use(
     '/api/routes',

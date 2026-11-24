@@ -1,0 +1,45 @@
+// Tarjeta con borde, sin sombra: el contenido normal de las páginas.
+.za-card {
+  background: #fff;
+  border: 1px solid var(--za-linea);
+  border-radius: 18px;
+}
+
+// Lo único que lleva sombra: lo que flota sobre el mapa.
+.za-float {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(29, 36, 51, 0.22);
+}
+
+// Etiquetas píldora. Fondo suave y texto oscuro: contraste ≥ 4,5:1 en todas.
+.za-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+  &--ebro {
+    background: var(--za-ebro-claro);
+    color: var(--za-ebro);
+  }
+  &--ladrillo {
+    background: #fbeee8;
+    color: var(--za-ladrillo);
+  }
+  &--oro {
+    background: var(--za-oro);
+    color: var(--za-tinta);
+  }
+  &--neutro {
+    background: #e6eaed;
+    color: var(--za-tinta);
+  }
+  &--verde {
+    background: #e3f1e7;
+    color: var(--za-verde);
+  }
+}

@@ -1,7 +1,10 @@
 import { and, asc, desc, eq, inArray, lt, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { reports, reportTypes, users } from '../../db/schema.js';
+import { geog, pointGeog } from '../../db/geo.js';
 import { HttpError } from '../../middleware/error-handler.js';
+import type { AiProvider } from '../ai/ai-provider.js';
+import { analyzeReport, type StoredAnalysis } from './report-analysis.js';
 import type { PhotoStorage } from './photo-storage.js';
 import {
   reportColumns,
@@ -13,10 +16,27 @@ import {
 
 export type AdminStatusFilter = 'pendiente' | 'aceptado' | 'resuelto' | 'revisar';
 
+export interface AdminReportAi {
+  status: 'pendiente' | 'hecho' | 'error' | null;
+  analyzedAt: string | null;
+  suggestedType: { slug: string; name: string; icon: string } | null;
+  summary: string | null;
+  duplicates: {
+    id: string;
+    typeName: string;
+    typeIcon: string;
+    description: string;
+    status: 'pendiente' | 'aceptado';
+    distanceM: number;
+  }[];
+  suspicious: { flag: boolean; reasons: string[] };
+}
+
 export interface AdminReport extends PublicReport {
   author: { id: string; name: string; email: string; rejectedReports: number } | null;
   acceptedAt: string | null;
   resolvedAt: string | null;
+  ai: AdminReportAi;
 }
 
 const NOT_FOUND = 'Aviso no encontrado.';
@@ -31,6 +51,9 @@ function selectAdmin(db: Db) {
   return db
     .select({
       ...reportColumns,
+      aiStatus: reports.aiStatus,
+      aiAnalysis: reports.aiAnalysis,
+      aiAnalyzedAt: reports.aiAnalyzedAt,
       author: {
         id: users.id,
         name: users.name,
@@ -43,13 +66,67 @@ function selectAdmin(db: Db) {
     .leftJoin(users, eq(users.id, reports.userId));
 }
 
-type AdminRow = ReportRow & { author: AdminReport['author'] };
-const toAdminReport = (r: AdminRow): AdminReport => ({
-  ...toPublicReport(r),
-  author: r.author?.id ? r.author : null,
-  acceptedAt: r.acceptedAt?.toISOString() ?? null,
-  resolvedAt: r.resolvedAt?.toISOString() ?? null,
-});
+type AdminRow = ReportRow & {
+  author: AdminReport['author'];
+  aiStatus: AdminReportAi['status'];
+  aiAnalysis: unknown;
+  aiAnalyzedAt: Date | null;
+};
+
+/**
+ * Convierte filas en AdminReport resolviendo las sugerencias guardadas: el tipo sugerido (si sigue activo)
+ * y los duplicados que aún existen en pendiente o aceptado, con la distancia calculada ahora.
+ */
+async function toAdminReports(db: Db, rows: AdminRow[]): Promise<AdminReport[]> {
+  const analyses = rows.map((r) => (r.aiAnalysis ?? null) as StoredAnalysis | null);
+  const typeSlugs = [
+    ...new Set(analyses.flatMap((a) => (a?.suggestedType ? [a.suggestedType] : []))),
+  ];
+  const types = typeSlugs.length
+    ? await db
+        .select({ slug: reportTypes.slug, name: reportTypes.name, icon: reportTypes.icon })
+        .from(reportTypes)
+        .where(and(inArray(reportTypes.slug, typeSlugs), eq(reportTypes.active, true)))
+    : [];
+  const typeBySlug = new Map(types.map((t) => [t.slug, t]));
+
+  return Promise.all(
+    rows.map(async (r, i) => {
+      const a = analyses[i];
+      const ids = (a?.duplicates ?? []).filter((id) => UUID_RE.test(id));
+      const duplicates = ids.length
+        ? await db
+            .select({
+              id: reports.id,
+              typeName: reportTypes.name,
+              typeIcon: reportTypes.icon,
+              description: reports.description,
+              status: reports.status,
+              distanceM: sql<number>`round(ST_Distance(${geog(reports.location)}, ${pointGeog(r.lon, r.lat)}))::int`,
+            })
+            .from(reports)
+            .innerJoin(reportTypes, eq(reportTypes.id, reports.typeId))
+            .where(
+              and(inArray(reports.id, ids), inArray(reports.status, ['pendiente', 'aceptado'])),
+            )
+        : [];
+      return {
+        ...toPublicReport(r),
+        author: r.author?.id ? r.author : null,
+        acceptedAt: r.acceptedAt?.toISOString() ?? null,
+        resolvedAt: r.resolvedAt?.toISOString() ?? null,
+        ai: {
+          status: r.aiStatus ?? null,
+          analyzedAt: r.aiAnalyzedAt?.toISOString() ?? null,
+          suggestedType: (a?.suggestedType && typeBySlug.get(a.suggestedType)) || null,
+          summary: a?.summary ?? null,
+          duplicates: duplicates as AdminReportAi['duplicates'],
+          suspicious: a?.suspicious ?? { flag: false, reasons: [] },
+        },
+      };
+    }),
+  );
+}
 
 export async function listForAdmin(
   db: Db,
@@ -72,12 +149,12 @@ export async function listForAdmin(
             )
             .orderBy(asc(reports.expectedEndDate))
         : await q.where(and(eq(reports.status, status), byType)).orderBy(desc(reports.createdAt));
-  return (rows as AdminRow[]).map(toAdminReport);
+  return toAdminReports(db, rows as AdminRow[]);
 }
 
 async function getAdmin(db: Db, id: string): Promise<AdminReport> {
   const [row] = await selectAdmin(db).where(eq(reports.id, id));
-  return toAdminReport(row as AdminRow);
+  return (await toAdminReports(db, [row as AdminRow]))[0]!;
 }
 
 /** Distingue "no existe" (404) de "no está en el estado esperado" (409). */
@@ -202,4 +279,18 @@ export async function updateReport(
   if (!updated.length)
     await notFoundOrConflict(db, id, 'Los avisos resueltos no se pueden editar.');
   return getAdmin(db, id);
+}
+
+const AI_UNAVAILABLE = 'La IA no está disponible ahora. Inténtalo más tarde.';
+
+/** Reanaliza un aviso a petición del administrador. */
+export async function reanalyzeReport(
+  deps: { db: Db; ai: AiProvider },
+  id: string,
+): Promise<AdminReport> {
+  if (!UUID_RE.test(id)) throw new HttpError(404, NOT_FOUND);
+  const result = await analyzeReport(deps, id);
+  if (!result) throw new HttpError(404, NOT_FOUND);
+  if (result === 'error') throw new HttpError(503, AI_UNAVAILABLE);
+  return getAdmin(deps.db, id);
 }

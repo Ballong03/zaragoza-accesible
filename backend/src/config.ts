@@ -12,7 +12,13 @@ export interface Config {
   photosDir: string;
   supabaseUrl?: string;
   supabaseServiceRoleKey?: string;
+  /** Sin clave la IA queda desactivada y la app funciona entera sin ella. */
+  geminiApiKey?: string;
+  /** Modelos de Gemini en orden de preferencia: si uno está saturado se prueba el siguiente. */
+  geminiModels: string[];
 }
+
+const DEFAULT_GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
 
 const MIN_SECRET_LENGTH = 32;
 
@@ -44,6 +50,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   }
   const photosDir = env.PHOTOS_DIR?.trim() || './uploads';
 
+  const geminiApiKey = env.GEMINI_API_KEY?.trim() || undefined;
+  const geminiModelList = (env.GEMINI_MODEL ?? '')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
+  const geminiModels = geminiModelList.length ? geminiModelList : DEFAULT_GEMINI_MODELS;
+
   const port = Number(env.PORT ?? 3000);
   if (!Number.isInteger(port) || port <= 0) throw new Error('PORT debe ser un número de puerto');
 
@@ -69,5 +82,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     photosDir,
     supabaseUrl,
     supabaseServiceRoleKey,
+    geminiApiKey,
+    geminiModels,
   };
 }

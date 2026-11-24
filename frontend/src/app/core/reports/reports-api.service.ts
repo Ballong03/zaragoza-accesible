@@ -59,6 +59,11 @@ export class ReportsApiService {
     await firstValueFrom(this.http.post(`${this.api}/admin/reports/${id}/reject`, {}));
   }
 
+  /** Pide a la IA que vuelva a analizar el aviso (solo sugerencias). */
+  analyze(id: string): Promise<AdminReport> {
+    return firstValueFrom(this.http.post<AdminReport>(`${this.api}/admin/reports/${id}/analyze`, {}));
+  }
+
   resolve(id: string): Promise<AdminReport> {
     return firstValueFrom(this.http.post<AdminReport>(`${this.api}/admin/reports/${id}/resolve`, {}));
   }

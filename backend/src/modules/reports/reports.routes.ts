@@ -6,6 +6,10 @@ import { optionalAuth, requireAuth } from '../../middleware/require-auth.js';
 import { parseBody } from '../../middleware/validate.js';
 import type { PhotoStorage } from './photo-storage.js';
 import { MAX_PHOTO_BYTES, PHOTO_ERROR } from './photo.js';
+import { eq } from 'drizzle-orm';
+import { reports } from '../../db/schema.js';
+import type { AiProvider } from '../ai/ai-provider.js';
+import { analyzeReportInBackground } from './report-analysis.js';
 import { createReportSchema } from './reports.schemas.js';
 import { createReport, getPhoto, listActive, listMine } from './reports.service.js';
 
@@ -27,12 +31,17 @@ export function reportsRoutes(deps: {
   jwtSecret: string;
   photos: PhotoStorage;
   createLimiter: RequestHandler;
+  ai: AiProvider;
 }): Router {
   const router = Router();
 
   router.post('/', deps.createLimiter, requireAuth(deps), singlePhoto, async (req, res) => {
     const input = parseBody(createReportSchema, req.body);
-    res.status(201).json(await createReport(deps, req.user!.id, input, req.file?.buffer));
+    const created = await createReport(deps, req.user!.id, input, req.file?.buffer);
+    await deps.db.update(reports).set({ aiStatus: 'pendiente' }).where(eq(reports.id, created.id));
+    res.status(201).json(created);
+    // La ayuda de moderación no hace esperar al usuario (§7.7).
+    analyzeReportInBackground(deps, created.id);
   });
 
   router.get('/mine', requireAuth(deps), async (req, res) => {

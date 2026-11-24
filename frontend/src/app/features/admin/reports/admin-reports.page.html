@@ -61,6 +61,51 @@
             </p>
 
             @if (r.status === 'pendiente') {
+              <section class="za-ai mb-3" [attr.aria-labelledby]="'ia-' + r.id">
+                <h3 class="h6 mb-2" [id]="'ia-' + r.id">Sugerencias de la IA</h3>
+                @switch (r.ai.status) {
+                  @case ('pendiente') {
+                    <p class="mb-0 text-body-secondary">Analizando…</p>
+                  }
+                  @case ('hecho') {
+                    @if (r.ai.summary) {
+                      <p class="mb-1">{{ r.ai.summary }}</p>
+                    }
+                    @if (r.ai.suggestedType; as t) {
+                      <p class="mb-1">Tipo sugerido: <span aria-hidden="true">{{ t.icon }}</span> {{ t.name }}</p>
+                    }
+                  }
+                  @default {
+                    <p class="mb-2 text-body-secondary">Sin análisis</p>
+                    <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="busy() === r.id"
+                            (click)="reanalyze(r)">Volver a analizar</button>
+                  }
+                }
+                @if (r.ai.duplicates.length) {
+                  <p class="mb-1 mt-2 fw-semibold">Puede ser el mismo problema que:</p>
+                  <ul class="za-ai__list mb-1">
+                    @for (d of r.ai.duplicates; track d.id) {
+                      <li>
+                        <span aria-hidden="true">{{ d.typeIcon }}</span> {{ d.typeName }}: {{ d.description }}
+                        <span class="text-body-secondary">({{ d.status === 'aceptado' ? 'Aceptado' : 'Pendiente' }}, a {{ d.distanceM }} m)</span>
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (r.ai.suspicious.flag) {
+                  <p class="mb-1 mt-2"><span class="za-pill za-pill--ladrillo">Revisar con atención</span></p>
+                  @if (r.ai.suspicious.reasons.length) {
+                    <ul class="za-ai__list mb-0">
+                      @for (reason of r.ai.suspicious.reasons; track $index) {
+                        <li>{{ reason }}</li>
+                      }
+                    </ul>
+                  }
+                }
+                @if (aiErrors()[r.id]; as msg) {
+                  <div class="alert alert-danger mt-2 mb-0" role="alert">{{ msg }}</div>
+                }
+              </section>
               <div class="d-flex flex-wrap align-items-end gap-2">
                 <div>
                   <label class="form-label small mb-0" [for]="'fin-' + r.id">Fecha prevista de fin (opcional)</label>

@@ -51,6 +51,8 @@ export class AdminReportsPage implements OnInit, OnDestroy {
   protected readonly endDates = signal<Record<string, string>>({});
   protected readonly photos = signal<Record<string, string>>({});
   protected readonly busy = signal<string | null>(null);
+  /** Error al reanalizar, por aviso: se muestra dentro de su tarjeta. */
+  protected readonly aiErrors = signal<Record<string, string>>({});
   protected readonly status = signal('');
   protected readonly error = signal<string | null>(null);
   protected readonly confirm = signal<Confirm | null>(null);
@@ -113,6 +115,19 @@ export class AdminReportsPage implements OnInit, OnDestroy {
 
   protected editValue(e: Event): string {
     return (e.target as HTMLInputElement).value;
+  }
+
+  protected async reanalyze(r: AdminReport): Promise<void> {
+    this.busy.set(r.id);
+    this.aiErrors.update((e) => Object.fromEntries(Object.entries(e).filter(([id]) => id !== r.id)));
+    try {
+      const updated = await this.api.analyze(r.id);
+      this.reports.update((list) => (list ?? []).map((x) => (x.id === r.id ? updated : x)));
+    } catch (err) {
+      this.aiErrors.update((e) => ({ ...e, [r.id]: apiErrorMessage(err) }));
+    } finally {
+      this.busy.set(null);
+    }
   }
 
   protected async saveEdit(): Promise<void> {

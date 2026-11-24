@@ -18,6 +18,9 @@ import { reportsRoutes } from './modules/reports/reports.routes.js';
 import { reportTypesRoutes } from './modules/reports/report-types.routes.js';
 import { profilesRoutes } from './modules/profiles/profiles.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
+import { assistantRoutes } from './modules/assistant/assistant.routes.js';
+import type { AiProvider } from './modules/ai/ai-provider.js';
+import { createAiProvider } from './modules/ai/create-ai-provider.js';
 
 export interface AppDeps {
   config: Config;
@@ -32,6 +35,10 @@ export interface AppDeps {
   photos?: PhotoStorage;
   /** Avisos nuevos por IP cada 15 minutos (por defecto 10). */
   reportRateLimit?: number;
+  /** Proveedor de IA; si no se pasa, se crea desde la configuración (desactivado sin clave). */
+  ai?: AiProvider;
+  /** Preguntas al asistente por IP cada 5 minutos (por defecto 10). */
+  assistantRateLimit?: number;
 }
 
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
@@ -44,6 +51,8 @@ export function createApp({
   routeRateLimit = 30,
   photos = createPhotoStorage(config),
   reportRateLimit = 10,
+  ai = createAiProvider(config),
+  assistantRateLimit = 10,
 }: AppDeps): express.Express {
   const app = express();
   app.disable('x-powered-by');
@@ -72,6 +81,7 @@ export function createApp({
       db,
       jwtSecret: config.jwtSecret,
       photos,
+      ai,
       createLimiter: rateLimit({
         windowMs: 15 * 60 * 1000,
         limit: reportRateLimit,
@@ -104,10 +114,24 @@ export function createApp({
     }),
     geocodeRoutes({ ors }),
   );
+  app.use(
+    '/api/assistant',
+    rateLimit({
+      windowMs: 5 * 60 * 1000,
+      limit: assistantRateLimit,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      message: { error: 'Has hecho muchas preguntas seguidas. Espera unos minutos.' },
+    }),
+    assistantRoutes({ db, ors, ai, jwtSecret: config.jwtSecret }),
+  );
   app.use('/api/admin/profiles', adminProfilesRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use('/api/admin/report-types', adminReportTypesRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use('/api/admin/users', adminUsersRoutes({ db, jwtSecret: config.jwtSecret }));
-  app.use('/api/admin/reports', adminReportsRoutes({ db, jwtSecret: config.jwtSecret, photos }));
+  app.use(
+    '/api/admin/reports',
+    adminReportsRoutes({ db, jwtSecret: config.jwtSecret, photos, ai }),
+  );
   app.use('/api/admin', adminRoutes({ db, jwtSecret: config.jwtSecret }));
 
   app.use(notFound);

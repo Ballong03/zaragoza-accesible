@@ -4,8 +4,10 @@ import type { Db } from '../../db/client.js';
 import { requireAuth } from '../../middleware/require-auth.js';
 import { requireRole } from '../../middleware/require-role.js';
 import { parseBody } from '../../middleware/validate.js';
+import type { AiProvider } from '../ai/ai-provider.js';
 import {
   acceptReport,
+  reanalyzeReport,
   updateReport,
   deleteReport,
   listForAdmin,
@@ -51,6 +53,7 @@ export function adminReportsRoutes(deps: {
   db: Db;
   jwtSecret: string;
   photos: PhotoStorage;
+  ai: AiProvider;
 }): Router {
   const router = Router();
   router.use(requireAuth(deps), requireRole('admin'));
@@ -75,6 +78,10 @@ export function adminReportsRoutes(deps: {
   router.post('/:id/reject', async (req, res) => {
     await rejectReport(deps.db, deps.photos, String(req.params.id));
     res.status(204).end();
+  });
+
+  router.post('/:id/analyze', async (req, res) => {
+    res.json(await reanalyzeReport(deps, String(req.params.id)));
   });
 
   router.post('/:id/resolve', async (req, res) => {

@@ -27,6 +27,8 @@ export interface RouteWarning {
   distanceM: number;
 }
 
+import type { PublicReport } from '../reports/reports.service.js';
+
 export interface RouteResult {
   status: 'ok' | 'fallback';
   profile: string;
@@ -37,6 +39,8 @@ export interface RouteResult {
   warnings: RouteWarning[];
   unknownSurfacePct: number;
   dataNotice: string;
+  /** Avisos aceptados a menos de 30 m del trazado (se rellenan en routing.service). */
+  nearbyReports: PublicReport[];
 }
 
 const WAYTYPE_STEPS = 8;
@@ -99,5 +103,6 @@ export function toRouteResult(
     warnings,
     unknownSurfacePct: distanceM > 0 ? Math.round((unknown / distanceM) * 100) : 0,
     dataNotice: DATA_NOTICE,
+    nearbyReports: [],
   };
 }

@@ -1,4 +1,5 @@
 import type { MobilityOverrides, ProfileSettings } from '../../db/schema.js';
+import type { MultiPolygon } from './avoid.js';
 import type { LonLat } from './zaragoza.js';
 
 export type OrsProfile = 'wheelchair' | 'foot-walking';
@@ -14,11 +15,25 @@ export interface DirectionsBody {
   radiuses: [number, number];
   preference?: 'recommended' | 'shortest';
   options?: {
-    profile_params: { restrictions: { maximum_incline?: number; maximum_sloped_kerb?: number } };
+    profile_params?: { restrictions: { maximum_incline?: number; maximum_sloped_kerb?: number } };
+    avoid_polygons?: MultiPolygon;
   };
 }
 
 export function buildDirectionsBody(
+  settings: ProfileSettings,
+  overrides: MobilityOverrides,
+  from: LonLat,
+  to: LonLat,
+  level: RouteLevel,
+  avoid: MultiPolygon | null = null,
+): { orsProfile: OrsProfile; body: DirectionsBody } {
+  const result = buildBase(settings, overrides, from, to, level);
+  if (avoid) result.body.options = { ...result.body.options, avoid_polygons: avoid };
+  return result;
+}
+
+function buildBase(
   settings: ProfileSettings,
   overrides: MobilityOverrides,
   from: LonLat,

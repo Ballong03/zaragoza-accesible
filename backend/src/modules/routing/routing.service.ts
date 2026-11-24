@@ -1,4 +1,9 @@
+import { and, eq, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
+import { geog } from '../../db/geo.js';
+import { reports } from '../../db/schema.js';
+import { selectReports, toPublicReport, type PublicReport } from '../reports/reports.service.js';
+import { findReportsToAvoid, toMultiPolygon } from './avoid.js';
 import type { MobilityOverrides } from '../../db/schema.js';
 import { HttpError } from '../../middleware/error-handler.js';
 import { findActiveProfile } from '../profiles/profiles.routes.js';
@@ -38,6 +43,8 @@ export async function computeRoute(
       ? ['profile', 'wheelchair-basic', 'walking']
       : ['walking'];
   const maxInclinePct = req.overrides?.maxInclinePct ?? profile.settings.maxInclinePct;
+  const avoided = await findReportsToAvoid(deps.db, req.from, req.to);
+  const avoid = toMultiPolygon(avoided);
 
   for (const [i, level] of levels.entries()) {
     const { orsProfile, body } = buildDirectionsBody(
@@ -46,6 +53,7 @@ export async function computeRoute(
       req.from,
       req.to,
       level,
+      avoid,
     );
     try {
       const geojson = await deps.ors.directions(orsProfile, body);
@@ -65,6 +73,11 @@ export async function computeRoute(
             : 'Es una ruta a pie normal: puede tener escalones, bordillos altos o cuestas.';
         result.warnings.unshift({ kind: 'limits', distanceM: 0, message });
       }
+      result.nearbyReports = await reportsNearRoute(
+        deps.db,
+        result.geometry,
+        avoided.map((a) => a.id),
+      );
       return result;
     } catch (err) {
       if (err instanceof OrsError && err.kind === 'no-route') continue;
@@ -72,4 +85,25 @@ export async function computeRoute(
     }
   }
   throw new HttpError(404, NO_ROUTE);
+}
+
+const NEAR_ROUTE_M = 30;
+
+/** Avisos aceptados a menos de 30 m del trazado, salvo los que ya se han esquivado. */
+async function reportsNearRoute(
+  db: Db,
+  line: [number, number][],
+  avoidedIds: string[],
+): Promise<PublicReport[]> {
+  if (line.length < 2) return [];
+  const geojson = JSON.stringify({ type: 'LineString', coordinates: line });
+  const rows = await selectReports(
+    db,
+    and(
+      eq(reports.status, 'aceptado'),
+      avoidedIds.length ? notInArray(reports.id, avoidedIds) : undefined,
+      sql`ST_DWithin(${geog(reports.location)}, ST_SetSRID(ST_GeomFromGeoJSON(${geojson}), 4326)::geography, ${NEAR_ROUTE_M})`,
+    ),
+  );
+  return rows.map(toPublicReport);
 }

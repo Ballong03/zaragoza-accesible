@@ -17,7 +17,7 @@ describe('buildDirectionsBody', () => {
 
   it('los overrides del usuario sustituyen solo los valores que indican', () => {
     const { body } = buildDirectionsBody(silla, { maxKerbM: 0.06 }, from, to, 'profile');
-    expect(body.options?.profile_params.restrictions).toEqual({
+    expect(body.options?.profile_params?.restrictions).toEqual({
       maximum_incline: 6,
       maximum_sloped_kerb: 0.06,
     });

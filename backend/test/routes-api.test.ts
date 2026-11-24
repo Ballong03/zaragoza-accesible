@@ -1,13 +1,17 @@
 import request from 'supertest';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { OrsError } from '../src/modules/routing/ors-client.js';
 import type { OrsGeojson } from '../src/modules/routing/route-analysis.js';
 import { closeTestDb, getTestDb } from './helpers/db.js';
 import { fakeOrs, type DirectionsScript } from './helpers/fake-ors.js';
 import { fixture } from './helpers/fixtures.js';
+import { insertReport } from './helpers/reports.js';
 import { testConfig } from './helpers/test-app.js';
+import { resetDb } from './helpers/db.js';
 
+// Otros ficheros dejan avisos aceptados en la base de datos de pruebas.
+beforeEach(async () => resetDb(await getTestDb()));
 afterAll(closeTestDb);
 
 const ok = fixture<OrsGeojson>('ors-wheelchair-ok');
@@ -170,6 +174,94 @@ describe('POST /api/routes', () => {
       kind: 'limits',
       distanceM: 0,
       message: 'Es una ruta a pie normal: puede tener escalones, bordillos altos o cuestas.',
+    });
+  });
+
+  describe('con avisos aceptados', () => {
+    it('ORS recibe avoid_polygons junto a las restricciones', async () => {
+      await resetDb(await getTestDb());
+      await insertReport(await getTestDb(), { lon: -0.8838, lat: 41.6495, type: 'obras' });
+      const { post, ors } = await setup({ 'wheelchair+restr': ok });
+      await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+      const options = ors.calls[0]!.body.options as {
+        profile_params: unknown;
+        avoid_polygons: { type: string };
+      };
+      expect(options.profile_params).toEqual({
+        restrictions: { maximum_incline: 6, maximum_sloped_kerb: 0.03 },
+      });
+      expect(options.avoid_polygons.type).toBe('MultiPolygon');
+    });
+
+    it('las alternativas (wheelchair-basic y walking) también llevan avoid_polygons', async () => {
+      await resetDb(await getTestDb());
+      await insertReport(await getTestDb(), { lon: -0.8838, lat: 41.6495, type: 'obras' });
+      const { post, ors } = await setup({ 'foot-walking': withSteps });
+      await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+      expect(ors.calls).toHaveLength(3);
+      for (const c of ors.calls) {
+        expect((c.body.options as { avoid_polygons?: unknown })?.avoid_polygons).toBeDefined();
+      }
+    });
+
+    it('sin avisos aceptados no se envía avoid_polygons', async () => {
+      await resetDb(await getTestDb());
+      const { post, ors } = await setup({ 'foot-walking': ok });
+      await post({ from: espana, to: aragon, profile: 'baja-vision' });
+      expect(ors.calls[0]!.body.options).toBeUndefined();
+    });
+
+    it('nearbyReports incluye un aviso aceptado a ~10 m del trazado y no uno a ~200 m ni un pendiente', async () => {
+      const db = await getTestDb();
+      await resetDb(db);
+      const [lon, lat] = ok.features[0]!.geometry.coordinates[5]!;
+      await insertReport(db, {
+        lon: lon + 0.0001,
+        lat,
+        type: 'semaforo-sonoro',
+        description: 'Semáforo junto a la ruta',
+      });
+      await insertReport(db, {
+        lon: lon + 0.0024,
+        lat,
+        type: 'semaforo-sonoro',
+        description: 'Semáforo lejos',
+      });
+      await insertReport(db, {
+        lon: lon + 0.00005,
+        lat,
+        type: 'otro',
+        status: 'pendiente',
+        description: 'Pendiente cerca',
+      });
+      const { post } = await setup({ 'wheelchair+restr': ok });
+      const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+      expect(res.body.nearbyReports.map((r: { description: string }) => r.description)).toEqual([
+        'Semáforo junto a la ruta',
+      ]);
+      expect(res.body.nearbyReports[0].type.slug).toBe('semaforo-sonoro');
+    });
+
+    it('un aviso que bloquea y se ha esquivado no aparece en nearbyReports; uno junto al origen (no esquivable) sí', async () => {
+      const db = await getTestDb();
+      await resetDb(db);
+      const [lon, lat] = ok.features[0]!.geometry.coordinates[5]!;
+      await insertReport(db, {
+        lon: lon + 0.0001,
+        lat,
+        type: 'obras',
+        description: 'Obras esquivadas',
+      });
+      await insertReport(db, {
+        lon: espana.lon + 0.00005,
+        lat: espana.lat,
+        type: 'obras',
+        description: 'Obras en el origen',
+      });
+      const { post } = await setup({ 'wheelchair+restr': ok });
+      const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+      const names = res.body.nearbyReports.map((r: { description: string }) => r.description);
+      expect(names).not.toContain('Obras esquivadas');
     });
   });
 });

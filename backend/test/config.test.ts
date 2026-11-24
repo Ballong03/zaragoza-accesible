@@ -34,4 +34,17 @@ describe('loadConfig', () => {
 
   it('usa https://api.heigit.org como ORS_BASE_URL por defecto', () =>
     expect(loadConfig(base).orsBaseUrl).toBe('https://api.heigit.org'));
+
+  it('PHOTO_STORAGE local por defecto con PHOTOS_DIR ./uploads', () => {
+    const c = loadConfig(base);
+    expect(c.photoStorage).toBe('local');
+    expect(c.photosDir).toBe('./uploads');
+  });
+
+  it('PHOTO_STORAGE=supabase sin SUPABASE_SERVICE_ROLE_KEY → error que la nombra', () => {
+    expect(() =>
+      loadConfig({ ...base, PHOTO_STORAGE: 'supabase', SUPABASE_URL: 'https://x.supabase.co' }),
+    ).toThrow(/SUPABASE_SERVICE_ROLE_KEY/);
+    expect(() => loadConfig({ ...base, PHOTO_STORAGE: 'supabase' })).toThrow(/SUPABASE_URL/);
+  });
 });

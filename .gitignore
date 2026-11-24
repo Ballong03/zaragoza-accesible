@@ -8,3 +8,5 @@ coverage/
 .angular/
 test-results/
 playwright-report/
+backend/uploads/
+uploads/

@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import type { Db } from '../src/db/client.js';
 import { reports, reportTypes, users } from '../src/db/schema.js';
 import type { ReportAnalysisInput } from '../src/modules/ai/ai-provider.js';
@@ -73,6 +73,8 @@ describe('analyzeReport', () => {
 
   it('descarta un tipo sugerido inexistente, inactivo o igual al actual', async () => {
     await db.update(reportTypes).set({ active: false }).where(eq(reportTypes.slug, 'otro'));
+    // El catálogo de tipos no se reinicia entre pruebas: se deja como estaba.
+    onTestFinished(() => db.update(reportTypes).set({ active: true }).where(eq(reportTypes.slug, 'otro')));
     for (const suggestedType of ['inventado', 'otro', 'obras']) {
       const r = await newReport();
       await analyzeReport(

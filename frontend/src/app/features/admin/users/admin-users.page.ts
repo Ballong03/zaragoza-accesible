@@ -1,4 +1,13 @@
-import { Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, Subject } from 'rxjs';
 import { AdminApiService, type UserQuery } from '../../../core/admin/admin-api.service';
@@ -18,6 +27,7 @@ export class AdminUsersPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
   private readonly searches = new Subject<string>();
+  private readonly roleDialog = viewChild.required<ElementRef<HTMLDialogElement>>('roleDialog');
 
   protected readonly q = signal('');
   protected readonly role = signal<UserQuery['role']>('');
@@ -32,6 +42,11 @@ export class AdminUsersPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly toBlock = signal<AdminUser | null>(null);
   protected readonly busy = signal<string | null>(null);
+  /** Rol elegido en el desplegable y aún no aplicado (WCAG 3.2.2: elegir no cambia nada por sí solo). */
+  protected readonly pendingRole = signal<Record<string, 'user' | 'admin'>>({});
+  protected readonly roleChange = signal<{ user: AdminUser; role: 'user' | 'admin' } | null>(null);
+  protected readonly roleLabel = (r: 'user' | 'admin') =>
+    r === 'admin' ? 'Administrador' : 'Usuario';
   protected readonly formatDate = formatDate;
 
   constructor() {
@@ -63,7 +78,9 @@ export class AdminUsersPage implements OnInit {
   protected async load(page: number): Promise<void> {
     this.page.set(page);
     try {
-      this.data.set(await this.api.users({ q: this.q(), role: this.role(), blocked: this.blocked(), page }));
+      this.data.set(
+        await this.api.users({ q: this.q(), role: this.role(), blocked: this.blocked(), page }),
+      );
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     }
@@ -93,19 +110,56 @@ export class AdminUsersPage implements OnInit {
     return this.update(u, { blocked: false }, `${u.name} ha sido desbloqueado.`);
   }
 
-  protected changeRole(u: AdminUser, e: Event): Promise<void> {
+  protected pickRole(u: AdminUser, e: Event): void {
     const role = (e.target as HTMLSelectElement).value as 'user' | 'admin';
-    const label = role === 'admin' ? 'Administrador' : 'Usuario';
-    return this.update(u, { role }, `Rol de ${u.name} cambiado a ${label}.`);
+    this.pendingRole.update((p) => ({ ...p, [u.id]: role }));
   }
 
-  private async update(u: AdminUser, patch: { blocked?: boolean; role?: 'user' | 'admin' }, done: string): Promise<void> {
+  protected selectedRole(u: AdminUser): 'user' | 'admin' {
+    return this.pendingRole()[u.id] ?? u.role;
+  }
+
+  protected askRole(u: AdminUser): void {
+    this.roleChange.set({ user: u, role: this.selectedRole(u) });
+    const d = this.roleDialog().nativeElement;
+    if (typeof d.showModal === 'function') d.showModal();
+    else d.setAttribute('open', '');
+  }
+
+  protected closeRoleDialog(): void {
+    const d = this.roleDialog().nativeElement;
+    if (typeof d.close === 'function' && d.open) d.close();
+    else d.removeAttribute('open');
+    this.roleChange.set(null);
+  }
+
+  protected async confirmRole(): Promise<void> {
+    const c = this.roleChange();
+    this.closeRoleDialog();
+    if (!c) return;
+    await this.update(
+      c.user,
+      { role: c.role },
+      `Rol de ${c.user.name} cambiado a ${this.roleLabel(c.role)}.`,
+    );
+    this.pendingRole.update((p) =>
+      Object.fromEntries(Object.entries(p).filter(([id]) => id !== c.user.id)),
+    );
+  }
+
+  private async update(
+    u: AdminUser,
+    patch: { blocked?: boolean; role?: 'user' | 'admin' },
+    done: string,
+  ): Promise<void> {
     this.busy.set(u.id);
     this.status.set('');
     this.error.set(null);
     try {
       const updated = await this.api.updateUser(u.id, patch);
-      this.data.update((d) => (d ? { ...d, items: d.items.map((x) => (x.id === u.id ? updated : x)) } : d));
+      this.data.update((d) =>
+        d ? { ...d, items: d.items.map((x) => (x.id === u.id ? updated : x)) } : d,
+      );
       this.status.set(done);
     } catch (err) {
       this.error.set(apiErrorMessage(err));

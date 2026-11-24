@@ -1,4 +1,15 @@
-import { afterNextRender, Component, ElementRef, inject, Injector, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  OnDestroy,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AdminNav } from '../admin-nav/admin-nav';
 import { AdminApiService } from '../../../core/admin/admin-api.service';
@@ -51,6 +62,13 @@ export class AdminReportsPage implements OnInit, OnDestroy {
   protected readonly editType = signal('');
   protected readonly editDescription = signal('');
   protected readonly editEndDate = signal('');
+  protected readonly editSubmitted = signal(false);
+  protected readonly editError = signal<string | null>(null);
+  protected readonly editSaving = signal(false);
+  protected readonly editDescriptionError = computed(() => {
+    const n = this.editDescription().trim().length;
+    return n < 10 || n > 500 ? 'La descripción debe tener entre 10 y 500 caracteres.' : null;
+  });
   protected readonly formatDate = formatDate;
   protected readonly today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 
@@ -67,8 +85,16 @@ export class AdminReportsPage implements OnInit, OnDestroy {
     await this.load();
   }
 
-  protected activeTypes(): AdminReportType[] {
-    return this.types().filter((t) => t.active);
+  /** Tipos que se pueden elegir al editar: los activos y, si está inactivo, el que ya tiene el aviso. */
+  protected editTypeOptions(): { slug: string; label: string }[] {
+    const current = this.editing()?.type;
+    const opts = this.types()
+      .filter((t) => t.active)
+      .map((t) => ({ slug: t.slug, label: `${t.icon} ${t.name}` }));
+    if (current && !opts.some((o) => o.slug === current.slug)) {
+      opts.unshift({ slug: current.slug, label: `${current.icon} ${current.name} (inactivo)` });
+    }
+    return opts;
   }
 
   protected startEdit(r: AdminReport): void {
@@ -76,6 +102,8 @@ export class AdminReportsPage implements OnInit, OnDestroy {
     this.editType.set(r.type.slug);
     this.editDescription.set(r.description);
     this.editEndDate.set(r.expectedEndDate ?? '');
+    this.editSubmitted.set(false);
+    this.editError.set(null);
     openDialog(this.editDialog().nativeElement);
   }
 
@@ -90,25 +118,34 @@ export class AdminReportsPage implements OnInit, OnDestroy {
 
   protected async saveEdit(): Promise<void> {
     const r = this.editing();
-    if (!r) return;
-    const patch = {
-      type: this.editType(),
-      description: this.editDescription().trim(),
-      expectedEndDate: this.editEndDate() || null,
-    };
-    this.cancelEdit();
-    this.status.set('');
-    this.error.set(null);
+    if (!r || this.editSaving()) return;
+    this.editSubmitted.set(true);
+    this.editError.set(null);
+    if (this.editDescriptionError()) return;
+    // Solo lo que ha cambiado: así un aviso de un tipo desactivado o con la fecha ya vencida se puede corregir.
+    const patch: { type?: string; description?: string; expectedEndDate?: string | null } = {};
+    if (this.editType() !== r.type.slug) patch.type = this.editType();
+    if (this.editDescription().trim() !== r.description)
+      patch.description = this.editDescription().trim();
+    const end = this.editEndDate() || null;
+    if (end !== r.expectedEndDate) patch.expectedEndDate = end;
+    if (Object.keys(patch).length === 0) {
+      this.cancelEdit();
+      return;
+    }
+    this.editSaving.set(true);
     try {
       const updated = await this.api.update(r.id, patch);
       this.reports.update((list) => (list ?? []).map((x) => (x.id === r.id ? updated : x)));
+      this.cancelEdit();
       this.status.set('Aviso actualizado.');
     } catch (err) {
-      this.error.set(apiErrorMessage(err));
-      await this.load();
+      this.editError.set(apiErrorMessage(err));
+      void this.load();
+    } finally {
+      this.editSaving.set(false);
     }
   }
-
 
   protected async selectTab(id: AdminStatusFilter): Promise<void> {
     this.tab.set(id);
@@ -141,7 +178,11 @@ export class AdminReportsPage implements OnInit, OnDestroy {
   }
 
   protected accept(r: AdminReport): Promise<void> {
-    return this.run(r, () => this.api.accept(r.id, this.endDates()[r.id] || null), 'Aviso aceptado.');
+    return this.run(
+      r,
+      () => this.api.accept(r.id, this.endDates()[r.id] || null),
+      'Aviso aceptado.',
+    );
   }
 
   protected resolve(r: AdminReport): Promise<void> {
@@ -166,7 +207,8 @@ export class AdminReportsPage implements OnInit, OnDestroy {
     const c = this.confirm();
     this.closeConfirm();
     if (!c) return;
-    if (c.kind === 'reject') await this.run(c.report, () => this.api.reject(c.report.id), 'Aviso rechazado y borrado.');
+    if (c.kind === 'reject')
+      await this.run(c.report, () => this.api.reject(c.report.id), 'Aviso rechazado y borrado.');
     else await this.run(c.report, () => this.api.remove(c.report.id), 'Aviso eliminado.');
   }
 
@@ -195,7 +237,9 @@ export class AdminReportsPage implements OnInit, OnDestroy {
     afterNextRender(
       () => {
         const headings = this.host.nativeElement.querySelectorAll<HTMLElement>('li.card h2');
-        const target = headings[Math.min(index, headings.length - 1)] ?? this.host.nativeElement.querySelector('h1');
+        const target =
+          headings[Math.min(index, headings.length - 1)] ??
+          this.host.nativeElement.querySelector('h1');
         target?.focus();
       },
       { injector: this.injector },

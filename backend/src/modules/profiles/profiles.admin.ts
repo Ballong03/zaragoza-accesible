@@ -39,6 +39,8 @@ const patchSchema = z.object(fields).partial();
 const idSchema = z.coerce.number().int().positive();
 
 const NOT_FOUND = 'Perfil no encontrado.';
+/** Serializa desactivar/borrar perfiles para que nunca se queden todos inactivos. */
+const PROFILES_LOCK = 42_002;
 const LAST_ACTIVE = 'Debe quedar al menos un perfil activo.';
 
 /** Para un perfil a pie no tienen sentido los límites de pendiente y bordillo. */
@@ -107,34 +109,42 @@ export function adminProfilesRoutes(deps: { db: Db; jwtSecret: string }): Router
   router.patch('/:id', async (req, res) => {
     const id = parseId(String(req.params.id));
     const patch = parseBody(patchSchema, req.body);
-    const current = await db.query.mobilityProfiles.findFirst({
-      where: eq(mobilityProfiles.id, id),
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(${PROFILES_LOCK})`);
+      const t = tx as unknown as Db;
+      const current = await t.query.mobilityProfiles.findFirst({
+        where: eq(mobilityProfiles.id, id),
+      });
+      if (!current) throw new HttpError(404, NOT_FOUND);
+      if (patch.active === false && current.active && (await otherActive(t, id)) === 0) {
+        throw new HttpError(409, LAST_ACTIVE);
+      }
+      await t
+        .update(mobilityProfiles)
+        .set({ ...patch, ...(patch.settings ? { settings: clean(patch.settings) } : {}) })
+        .where(eq(mobilityProfiles.id, id));
     });
-    if (!current) throw new HttpError(404, NOT_FOUND);
-    if (patch.active === false && current.active && (await otherActive(db, id)) === 0) {
-      throw new HttpError(409, LAST_ACTIVE);
-    }
-    await db
-      .update(mobilityProfiles)
-      .set({ ...patch, ...(patch.settings ? { settings: clean(patch.settings) } : {}) })
-      .where(eq(mobilityProfiles.id, id));
     res.json((await withCounts(db, id))[0]);
   });
 
   router.delete('/:id', async (req, res) => {
     const id = parseId(String(req.params.id));
-    const current = await db.query.mobilityProfiles.findFirst({
-      where: eq(mobilityProfiles.id, id),
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(${PROFILES_LOCK})`);
+      const t = tx as unknown as Db;
+      const current = await t.query.mobilityProfiles.findFirst({
+        where: eq(mobilityProfiles.id, id),
+      });
+      if (!current) throw new HttpError(404, NOT_FOUND);
+      const [{ used } = { used: 0 }] = await t
+        .select({ used: count() })
+        .from(userMobility)
+        .where(eq(userMobility.profileId, id));
+      if (used > 0)
+        throw new HttpError(409, 'Hay usuarios con este perfil: desactívalo en lugar de borrarlo.');
+      if (current.active && (await otherActive(t, id)) === 0) throw new HttpError(409, LAST_ACTIVE);
+      await t.delete(mobilityProfiles).where(eq(mobilityProfiles.id, id));
     });
-    if (!current) throw new HttpError(404, NOT_FOUND);
-    const [{ used } = { used: 0 }] = await db
-      .select({ used: count() })
-      .from(userMobility)
-      .where(eq(userMobility.profileId, id));
-    if (used > 0)
-      throw new HttpError(409, 'Hay usuarios con este perfil: desactívalo en lugar de borrarlo.');
-    if (current.active && (await otherActive(db, id)) === 0) throw new HttpError(409, LAST_ACTIVE);
-    await db.delete(mobilityProfiles).where(eq(mobilityProfiles.id, id));
     res.status(204).end();
   });
 

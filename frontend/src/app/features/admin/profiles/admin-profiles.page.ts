@@ -14,7 +14,8 @@ import { AdminNav } from '../admin-nav/admin-nav';
 export class AdminProfilesPage implements OnInit {
   private readonly api = inject(AdminApiService);
   private readonly formDialog = viewChild.required<ElementRef<HTMLDialogElement>>('formDialog');
-  private readonly confirmDialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
+  private readonly confirmDialog =
+    viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
 
   protected readonly profiles = signal<AdminProfile[] | null>(null);
   protected readonly status = signal('');
@@ -31,6 +32,8 @@ export class AdminProfilesPage implements OnInit {
   protected readonly shortest = signal(false);
   protected readonly active = signal(true);
   protected readonly submitted = signal(false);
+  protected readonly formError = signal<string | null>(null);
+  protected readonly saving = signal(false);
   protected readonly isWheelchair = computed(() => this.orsProfile() === 'wheelchair');
   protected readonly nameError = computed(() => {
     const n = this.name().trim().length;
@@ -42,11 +45,15 @@ export class AdminProfilesPage implements OnInit {
   });
   protected readonly inclineError = computed(() => {
     const v = this.inclinePct();
-    return this.isWheelchair() && (!Number.isInteger(v) || v < 0 || v > 15) ? 'Entre 0 y 15.' : null;
+    return this.isWheelchair() && (!Number.isInteger(v) || v < 0 || v > 15)
+      ? 'Entre 0 y 15.'
+      : null;
   });
   protected readonly kerbError = computed(() => {
     const v = this.kerbCm();
-    return this.isWheelchair() && (!Number.isInteger(v) || v < 0 || v > 31) ? 'Entre 0 y 31.' : null;
+    return this.isWheelchair() && (!Number.isInteger(v) || v < 0 || v > 31)
+      ? 'Entre 0 y 31.'
+      : null;
   });
 
   ngOnInit(): Promise<void> {
@@ -84,6 +91,7 @@ export class AdminProfilesPage implements OnInit {
     this.shortest.set(p?.settings.preference === 'shortest');
     this.active.set(p?.active ?? true);
     this.submitted.set(false);
+    this.formError.set(null);
     openDialog(this.formDialog().nativeElement);
   }
 
@@ -108,8 +116,19 @@ export class AdminProfilesPage implements OnInit {
       active: this.active(),
     };
     const id = this.editingId();
-    await this.run(() => (id ? this.api.updateProfile(id, body) : this.api.createProfile(body)), 'Perfil guardado.');
-    if (!this.error()) this.closeForm();
+    this.saving.set(true);
+    this.formError.set(null);
+    try {
+      await (id ? this.api.updateProfile(id, body) : this.api.createProfile(body));
+      this.closeForm();
+      this.status.set('Perfil guardado.');
+      await this.load();
+    } catch (err) {
+      // El diálogo es modal: el error se muestra dentro, no en la página de detrás.
+      this.formError.set(apiErrorMessage(err));
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   protected toggleActive(p: AdminProfile): Promise<void> {

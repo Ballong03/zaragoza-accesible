@@ -38,6 +38,7 @@ const patchSchema = z.object(fields).partial();
 const idSchema = z.coerce.number().int().positive();
 
 const NOT_FOUND = 'Tipo de aviso no encontrado.';
+const RADIUS_REQUIRED = 'Un tipo que desvía rutas necesita un radio de 1 a 100 m.';
 
 async function withCounts(db: Db, where?: ReturnType<typeof eq>): Promise<AdminReportType[]> {
   const rows = await db
@@ -67,6 +68,7 @@ export function adminReportTypesRoutes(deps: { db: Db; jwtSecret: string }): Rou
 
   router.post('/', async (req, res) => {
     const input = parseBody(createSchema, req.body);
+    if (input.blocksPath && input.radiusM < 1) throw new HttpError(400, RADIUS_REQUIRED);
     const taken = new Set(
       (await db.select({ slug: reportTypes.slug }).from(reportTypes)).map((r) => r.slug),
     );
@@ -92,6 +94,7 @@ export function adminReportTypesRoutes(deps: { db: Db; jwtSecret: string }): Rou
     const current = await db.query.reportTypes.findFirst({ where: eq(reportTypes.id, id) });
     if (!current) throw new HttpError(404, NOT_FOUND);
     const blocks = patch.blocksPath ?? current.blocksPath;
+    if (blocks && (patch.radiusM ?? current.radiusM) < 1) throw new HttpError(400, RADIUS_REQUIRED);
     await db
       .update(reportTypes)
       .set({ ...patch, radiusM: blocks ? (patch.radiusM ?? current.radiusM) : 0 })

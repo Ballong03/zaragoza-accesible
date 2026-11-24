@@ -107,16 +107,21 @@
     <div class="mb-3">
       <label for="editar-tipo" class="form-label">Tipo</label>
       <select id="editar-tipo" class="form-select" [value]="editType()" (change)="editType.set(editValue($event))">
-        @for (t of activeTypes(); track t.id) {
-          <option [value]="t.slug" [selected]="t.slug === editType()">{{ t.icon }} {{ t.name }}</option>
+        @for (o of editTypeOptions(); track o.slug) {
+          <option [value]="o.slug" [selected]="o.slug === editType()">{{ o.label }}</option>
         }
       </select>
     </div>
     <div class="mb-3">
       <label for="editar-descripcion" class="form-label">Descripción</label>
       <textarea id="editar-descripcion" class="form-control" rows="3" maxlength="500" [value]="editDescription()"
-                (input)="editDescription.set(editValue($event))" aria-describedby="editar-contador"></textarea>
+                (input)="editDescription.set(editValue($event))"
+                [attr.aria-invalid]="!!(editSubmitted() && editDescriptionError())"
+                [attr.aria-describedby]="editSubmitted() && editDescriptionError() ? 'editar-contador editar-desc-error' : 'editar-contador'"></textarea>
       <div id="editar-contador" class="form-text">{{ editDescription().trim().length }}/500 (mínimo 10)</div>
+      @if (editSubmitted() && editDescriptionError(); as msg) {
+        <div id="editar-desc-error" class="invalid-feedback d-block">{{ msg }}</div>
+      }
     </div>
     <div class="mb-3">
       <label for="editar-fecha" class="form-label">Fecha prevista de fin</label>
@@ -126,9 +131,12 @@
         <button type="button" class="btn btn-outline-secondary" (click)="editEndDate.set('')">Quitar fecha</button>
       </div>
     </div>
+    @if (editError(); as msg) {
+      <div class="alert alert-danger" role="alert">{{ msg }}</div>
+    }
     <div class="d-flex gap-2 justify-content-end">
       <button type="button" class="btn btn-outline-secondary" (click)="cancelEdit()">Cancelar</button>
-      <button type="submit" class="btn btn-primary">Guardar cambios</button>
+      <button type="submit" class="btn btn-primary" [disabled]="editSaving()">Guardar cambios</button>
     </div>
   </form>
 </dialog>

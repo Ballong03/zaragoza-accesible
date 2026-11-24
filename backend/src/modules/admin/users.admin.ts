@@ -34,6 +34,7 @@ const patchSchema = z
   });
 
 const NOT_FOUND = 'Usuario no encontrado.';
+const ADMIN_LOCK = 42_001;
 
 const selectAdminUsers = (db: Db) =>
   db
@@ -86,6 +87,9 @@ export async function updateUserAsAdmin(
   if (actorId === targetId) throw new HttpError(409, 'No puedes cambiar tu propia cuenta.');
 
   return db.transaction(async (tx) => {
+    // Serializa los cambios de rol/bloqueo: sin esto, dos admins degradándose a la vez
+    // contarían cada uno "queda otro admin" y la app se quedaría sin ninguno.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(${ADMIN_LOCK})`);
     const target = await tx.query.users.findFirst({ where: eq(users.id, targetId) });
     if (!target) throw new HttpError(404, NOT_FOUND);
     const losesAdmin =

@@ -155,4 +155,17 @@ describe('/api/admin/users', () => {
     expect(missing.body.error).toBe('Usuario no encontrado.');
     expect((await as(admin.token).patch(`/api/admin/users/${u.id}`, {})).status).toBe(400);
   });
+
+  it('dos admins degradándose a la vez no dejan la app sin administradores', async () => {
+    const other = await newUser(app, db, 'admin');
+    const [a, b] = await Promise.all([
+      as(admin.token).patch(`/api/admin/users/${other.id}`, { role: 'user' }),
+      as(other.token).patch(`/api/admin/users/${admin.id}`, { blocked: true }),
+    ]);
+    // Una gana (200); la otra recibe 409 (último admin) o 403 (ya no es admin): nunca las dos 200.
+    expect([a.status, b.status].filter((st) => st === 200)).toHaveLength(1);
+    expect([a.status, b.status].filter((st) => st !== 200)[0]).toBeOneOf([403, 409]);
+    const active = await db.select().from(users).where(eq(users.role, 'admin'));
+    expect(active.filter((u) => !u.blocked).length).toBe(1);
+  });
 });

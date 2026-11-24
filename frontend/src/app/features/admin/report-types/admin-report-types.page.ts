@@ -13,7 +13,8 @@ import { AdminNav } from '../admin-nav/admin-nav';
 export class AdminReportTypesPage implements OnInit {
   private readonly api = inject(AdminApiService);
   private readonly formDialog = viewChild.required<ElementRef<HTMLDialogElement>>('formDialog');
-  private readonly confirmDialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
+  private readonly confirmDialog =
+    viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
 
   protected readonly types = signal<AdminReportType[] | null>(null);
   protected readonly status = signal('');
@@ -28,6 +29,8 @@ export class AdminReportTypesPage implements OnInit {
   protected readonly radiusM = signal(0);
   protected readonly active = signal(true);
   protected readonly submitted = signal(false);
+  protected readonly formError = signal<string | null>(null);
+  protected readonly saving = signal(false);
   protected readonly nameError = computed(() => {
     const n = this.name().trim().length;
     return n < 2 || n > 50 ? 'El nombre debe tener entre 2 y 50 caracteres.' : null;
@@ -39,7 +42,9 @@ export class AdminReportTypesPage implements OnInit {
   });
   protected readonly radiusError = computed(() => {
     const r = this.radiusM();
-    return this.blocksPath() && (!Number.isInteger(r) || r < 0 || r > 100) ? 'El radio va de 0 a 100 m.' : null;
+    return this.blocksPath() && (!Number.isInteger(r) || r < 1 || r > 100)
+      ? 'Si desvía rutas, el radio va de 1 a 100 m.'
+      : null;
   });
 
   ngOnInit(): Promise<void> {
@@ -62,6 +67,7 @@ export class AdminReportTypesPage implements OnInit {
     this.radiusM.set(t?.radiusM ?? 0);
     this.active.set(t?.active ?? true);
     this.submitted.set(false);
+    this.formError.set(null);
     openDialog(this.formDialog().nativeElement);
   }
 
@@ -88,8 +94,19 @@ export class AdminReportTypesPage implements OnInit {
       active: this.active(),
     };
     const id = this.editingId();
-    await this.run(() => (id ? this.api.updateType(id, body) : this.api.createType(body)), 'Tipo guardado.');
-    if (!this.error()) this.closeForm();
+    this.saving.set(true);
+    this.formError.set(null);
+    try {
+      await (id ? this.api.updateType(id, body) : this.api.createType(body));
+      this.closeForm();
+      this.status.set('Tipo guardado.');
+      await this.load();
+    } catch (err) {
+      // El diálogo es modal: el error se muestra dentro, no en la página de detrás.
+      this.formError.set(apiErrorMessage(err));
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   protected toggleActive(t: AdminReportType): Promise<void> {

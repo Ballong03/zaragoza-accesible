@@ -24,6 +24,8 @@ export class MapView implements OnDestroy {
   readonly to = input<Place | null>(null);
   readonly pickMode = input<'from' | 'to' | null>(null);
   readonly reports = input<PublicReport[]>([]);
+  /** Si se indica, el mapa se centra ahí con zoom de calle y lo resalta. */
+  readonly focus = input<LonLat | null>(null);
   readonly picked = output<LonLat>();
 
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('map');
@@ -45,6 +47,11 @@ export class MapView implements OnDestroy {
       });
       this.redraw();
       this.drawReports();
+      const f = this.focus();
+      if (f) {
+        this.map.setView([f.lat, f.lon], 18);
+        L.circle([f.lat, f.lon], { radius: 20, color: '#b02a37', weight: 3, fillOpacity: 0.1 }).addTo(this.reportLayer);
+      }
     });
     effect(() => {
       this.reports();

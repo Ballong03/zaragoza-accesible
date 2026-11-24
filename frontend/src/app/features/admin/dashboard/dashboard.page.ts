@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { apiErrorMessage } from '../../../core/api/api-error';
@@ -10,8 +11,13 @@ interface AdminStats {
 
 @Component({
   selector: 'app-admin-dashboard-page',
+  imports: [RouterLink],
   template: `
+    <nav aria-label="Administración" class="mb-3">
+      <strong aria-current="page">Panel</strong> · <a routerLink="/admin/avisos">Avisos</a>
+    </nav>
     <h1 class="mb-4">Panel de administración</h1>
+    <p><a routerLink="/admin/avisos" class="btn btn-primary">Moderar avisos</a></p>
     @if (error(); as msg) {
       <div class="alert alert-danger" role="alert">{{ msg }}</div>
     }

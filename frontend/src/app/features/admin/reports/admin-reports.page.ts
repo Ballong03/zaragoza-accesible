@@ -11,7 +11,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AdminNav } from '../admin-nav/admin-nav';
 import { AdminApiService } from '../../../core/admin/admin-api.service';
 import type { AdminReportType } from '../../../core/admin/admin.models';
 import { apiErrorMessage } from '../../../core/api/api-error';
@@ -34,7 +33,7 @@ const TABS: { id: AdminStatusFilter; label: string }[] = [
 
 @Component({
   selector: 'app-admin-reports-page',
-  imports: [RouterLink, AdminNav],
+  imports: [RouterLink],
   templateUrl: './admin-reports.page.html',
 })
 export class AdminReportsPage implements OnInit, OnDestroy {

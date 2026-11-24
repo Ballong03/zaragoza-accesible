@@ -106,6 +106,8 @@ describe('AdminReportsPage', () => {
   it('muestra la cola pendiente con autor y avisos rechazados antes', async () => {
     setup();
     const { el } = await render();
+    // La navegación la pinta AdminShell, no cada página.
+    expect(el.querySelector('nav[aria-label="Administración"]')).toBeNull();
     expect(el.querySelector('h1')?.textContent).toContain('Avisos');
     expect(el.textContent).toContain('Pendientes (1)');
     expect(el.textContent).toContain('Valla de obras en el Coso');

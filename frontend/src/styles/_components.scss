@@ -1,0 +1,123 @@
+// Tarjeta con borde, sin sombra: el contenido normal de las páginas.
+.za-card {
+  background: #fff;
+  border: 1px solid var(--za-linea);
+  border-radius: 18px;
+}
+
+// Lo único que lleva sombra: lo que flota sobre el mapa.
+.za-float {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(29, 36, 51, 0.22);
+}
+
+// Etiquetas píldora. Fondo suave y texto oscuro: contraste ≥ 4,5:1 en todas.
+.za-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+  &--ebro {
+    background: var(--za-ebro-claro);
+    color: var(--za-ebro);
+  }
+  &--ladrillo {
+    background: #fbeee8;
+    color: var(--za-ladrillo);
+  }
+  &--oro {
+    background: var(--za-oro);
+    color: var(--za-tinta);
+  }
+  &--neutro {
+    background: #e6eaed;
+    color: var(--za-tinta);
+  }
+  &--verde {
+    background: #e3f1e7;
+    color: var(--za-verde);
+  }
+}
+
+// Mapa para marcar el lugar de un aviso.
+.za-report-map {
+  height: min(70vh, 640px);
+  min-height: 320px;
+}
+
+// Páginas de formulario: ancho cómodo de lectura.
+.za-page-narrow {
+  max-width: 720px;
+  margin-inline: auto;
+}
+.za-report-item:last-child {
+  border-bottom: 0 !important;
+}
+
+// Login y registro: tarjeta centrada con el logotipo encima.
+.za-auth {
+  display: flex;
+  justify-content: center;
+  padding-block: 1rem;
+}
+.za-auth__card {
+  width: 100%;
+  max-width: 440px;
+  padding: 2rem 1.5rem;
+  @media (min-width: 576px) {
+    padding: 2.25rem 2.5rem;
+  }
+}
+.za-auth__logo {
+  margin-bottom: 1rem;
+}
+
+// Back-Office
+.za-stat {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+// La caja de la tabla lleva el borde y se desplaza en horizontal si la tabla no cabe.
+.za-table-wrap {
+  background: #fff;
+  border: 1px solid var(--za-linea);
+  border-radius: 18px;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.za-table {
+  margin-bottom: 0;
+  > thead > tr > th {
+    background: var(--za-cierzo);
+    border-bottom: 1px solid var(--za-linea);
+  }
+  > :not(caption) > * > * {
+    padding: 0.85rem 0.9rem;
+  }
+  > tbody > tr {
+    height: 52px;
+  }
+  > tbody > tr:last-child > * {
+    border-bottom: 0;
+  }
+}
+
+.za-dialog {
+  border: 0;
+  border-radius: 18px;
+  padding: 1.5rem;
+  max-width: min(560px, calc(100vw - 2rem));
+  box-shadow: 0 12px 32px rgba(29, 36, 51, 0.3);
+  &::backdrop {
+    background: rgba(29, 36, 51, 0.5);
+  }
+}

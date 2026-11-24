@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { apiErrorMessage } from '../../../core/api/api-error';
+import { ChoiceGroup, type ChoiceOption } from '../../../shared/choice-group/choice-group';
 import { RoutingApiService } from '../../../core/routing/routing-api.service';
 import type { MobilityOverrides, PublicProfile } from '../../../core/routing/routing.models';
 
@@ -10,7 +11,7 @@ const range = (min: number, max: number) => [Validators.required, Validators.min
 /** "Mi perfil de movilidad": perfil por defecto del mapa y ajustes finos (en cm y %). */
 @Component({
   selector: 'app-mobility-settings',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ChoiceGroup],
   templateUrl: './mobility-settings.html',
 })
 export class MobilitySettingsForm implements OnInit {
@@ -22,8 +23,11 @@ export class MobilitySettingsForm implements OnInit {
     inclinePct: [6, range(0, 15)],
     kerbCm: [3, range(0, 31)],
   });
-  private readonly selectedSlug = toSignal(this.form.controls.profile.valueChanges, { initialValue: '' });
+  protected readonly selectedSlug = toSignal(this.form.controls.profile.valueChanges, { initialValue: '' });
   protected readonly selected = computed(() => this.profiles().find((p) => p.slug === this.selectedSlug()));
+  protected readonly profileOptions = computed<ChoiceOption[]>(() =>
+    this.profiles().map((p) => ({ value: p.slug, label: p.name, icon: p.icon })),
+  );
   protected readonly isWheelchair = computed(() => this.selected()?.settings.orsProfile === 'wheelchair');
   protected readonly submitted = signal(false);
   protected readonly saving = signal(false);
@@ -45,6 +49,11 @@ export class MobilitySettingsForm implements OnInit {
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     }
+  }
+
+  protected pickProfile(slug: string): void {
+    this.form.controls.profile.setValue(slug);
+    this.onProfileChange();
   }
 
   /** Al cambiar de perfil se proponen sus valores por defecto. */

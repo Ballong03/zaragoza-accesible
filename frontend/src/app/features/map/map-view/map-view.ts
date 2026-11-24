@@ -11,12 +11,21 @@ const CENTER: L.LatLngExpression = [41.6561, -0.8773];
   selector: 'app-map-view',
   template: `<div #map class="map" role="region" aria-label="Mapa de la ruta" [class.picking]="pickMode()"></div>`,
   styles: `
-    .map { height: 70vh; min-height: 320px; border-radius: 0.5rem; }
+    :host { display: block; height: 100%; }
+    .map { height: 100%; min-height: 280px; }
     .picking { cursor: crosshair; }
-    :host ::ng-deep .report-marker {
-      display: flex; align-items: center; justify-content: center; font-size: 18px;
-      background: #fff; border: 2px solid #212529; border-radius: 50%;
+    /*
+     * Chincheta en forma de gota, color ladrillo, con el emoticono del tipo dentro.
+     * Leaflet mueve el contenedor (.report-marker) con su propio transform, así que el giro va en .za-pin.
+     * Una gota de 34 px girada 45° mide ≈ 48 px de alto: el contenedor es de 48×48 y la punta queda abajo en el centro.
+     */
+    :host ::ng-deep .report-marker .za-pin {
+      box-sizing: border-box; width: 34px; height: 34px; margin: 7px 0 0 7px;
+      display: flex; align-items: center; justify-content: center;
+      background: #9a3d1e; border: 3px solid #fff; border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
+    :host ::ng-deep .report-marker .za-pin > span { transform: rotate(45deg); font-size: 16px; line-height: 1; }
   `,
 })
 export class MapView implements OnDestroy {
@@ -38,7 +47,8 @@ export class MapView implements OnDestroy {
 
   constructor() {
     afterNextRender(() => {
-      this.map = L.map(this.container().nativeElement, { center: CENTER, zoom: 14 });
+      this.map = L.map(this.container().nativeElement, { center: CENTER, zoom: 14, zoomControl: false });
+      L.control.zoom({ position: 'bottomright' }).addTo(this.map);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -54,7 +64,7 @@ export class MapView implements OnDestroy {
       const f = this.focus();
       if (f) {
         this.map.setView([f.lat, f.lon], 18, { animate: false });
-        L.circle([f.lat, f.lon], { radius: 20, color: '#b02a37', weight: 3, fillOpacity: 0.1 }).addTo(this.focusLayer);
+        L.circle([f.lat, f.lon], { radius: 20, color: '#9a3d1e', weight: 3, fillOpacity: 0.1 }).addTo(this.focusLayer);
       }
     });
     effect(() => {
@@ -76,12 +86,14 @@ export class MapView implements OnDestroy {
     const bounds: L.LatLngExpression[] = [];
     if (route?.geometry.length) {
       const line = route.geometry.map(([lon, lat]) => [lat, lon] as L.LatLngTuple);
-      L.polyline(line, { color: '#0a58ca', weight: 6, opacity: 0.85 }).addTo(this.layers);
+      // Borde blanco debajo para que la ruta destaque sobre cualquier fondo del mapa.
+      L.polyline(line, { color: '#fff', weight: 11, opacity: 1 }).addTo(this.layers);
+      L.polyline(line, { color: '#0b5f6e', weight: 6, opacity: 1 }).addTo(this.layers);
       bounds.push(...line);
     }
     for (const [place, color, name] of [
-      [this.from(), '#146c43', 'Origen'],
-      [this.to(), '#b02a37', 'Destino'],
+      [this.from(), '#0b5f6e', 'Origen'],
+      [this.to(), '#9a3d1e', 'Destino'],
     ] as const) {
       if (!place) continue;
       L.circleMarker([place.lat, place.lon], { radius: 9, color: '#fff', weight: 3, fillColor: color, fillOpacity: 1 })
@@ -90,7 +102,15 @@ export class MapView implements OnDestroy {
       bounds.push([place.lat, place.lon]);
     }
     // Sin animación: si el componente se destruye a mitad de un zoom animado, Leaflet falla (_leaflet_pos).
-    if (bounds.length > 1) this.map.fitBounds(L.latLngBounds(bounds), { padding: [40, 40], animate: false });
+    if (bounds.length > 1) {
+      // En escritorio el panel flotante tapa la izquierda del mapa: la ruta se encuadra a su derecha.
+      const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 992px)').matches;
+      this.map.fitBounds(L.latLngBounds(bounds), {
+        paddingTopLeft: wide ? [420, 40] : [40, 40],
+        paddingBottomRight: [40, 40],
+        animate: false,
+      });
+    }
     else if (bounds.length === 1) this.map.setView(bounds[0]!, 16, { animate: false });
   }
 
@@ -100,9 +120,9 @@ export class MapView implements OnDestroy {
     for (const r of this.reports()) {
       const icon = L.divIcon({
         className: 'report-marker',
-        html: `<span aria-hidden="true">${escapeHtml(r.type.icon)}</span>`,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16],
+        html: `<div class="za-pin"><span aria-hidden="true">${escapeHtml(r.type.icon)}</span></div>`,
+        iconSize: [48, 48],
+        iconAnchor: [24, 48],
       });
       L.marker([r.lat, r.lon], { icon, keyboard: false })
         .bindTooltip(`${escapeHtml(r.type.name)}: ${escapeHtml(r.description)}`)

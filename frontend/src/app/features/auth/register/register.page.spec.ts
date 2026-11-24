@@ -61,4 +61,12 @@ describe('RegisterPage', () => {
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('Ya existe una cuenta');
     expect(el.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(false);
   });
+
+  it('el formulario va en una .za-card con el logotipo decorativo encima', () => {
+    const el = render().el;
+    const card = el.querySelector('.za-card')!;
+    expect(card).not.toBeNull();
+    expect(card.querySelector('form')).not.toBeNull();
+    expect(card.querySelector('app-logo svg')?.getAttribute('aria-hidden')).toBe('true');
+  });
 });

@@ -1,4 +1,3 @@
-<app-admin-nav />
 <h1 class="h2 mb-3">Usuarios</h1>
 
 <div class="row g-2 align-items-end mb-3">
@@ -35,7 +34,8 @@
 
 @if (data(); as d) {
   <div class="table-responsive">
-    <table class="table align-middle">
+    <div class="za-table-wrap">
+    <table class="table align-middle za-table">
       <caption>{{ d.total }} usuarios. Avisos: enviados / aceptados / rechazados.</caption>
       <thead>
         <tr>
@@ -65,7 +65,7 @@
               </div>
             </td>
             <td>
-              <span class="badge" [class.text-bg-danger]="u.blocked" [class.text-bg-success]="!u.blocked">
+              <span class="za-pill" [class.za-pill--ladrillo]="u.blocked" [class.za-pill--verde]="!u.blocked">
                 {{ u.blocked ? 'Bloqueado' : 'Activo' }}
               </span>
             </td>
@@ -85,6 +85,7 @@
         }
       </tbody>
     </table>
+    </div>
   </div>
   <nav aria-label="Páginas de usuarios" class="d-flex align-items-center gap-3">
     <button type="button" class="btn btn-outline-secondary" [disabled]="page() <= 1" (click)="load(page() - 1)">Anterior</button>
@@ -95,7 +96,7 @@
   <p class="text-body-secondary">Cargando…</p>
 }
 
-<dialog #confirmDialog class="border rounded p-4" aria-labelledby="bloquear-titulo" (cancel)="toBlock.set(null)">
+<dialog #confirmDialog class="za-dialog" aria-labelledby="bloquear-titulo" (cancel)="toBlock.set(null)">
   <h2 id="bloquear-titulo" class="h5">¿Bloquear a {{ toBlock()?.name }}? No podrá iniciar sesión ni enviar avisos.</h2>
   <div class="d-flex gap-2 justify-content-end mt-3">
     <button type="button" class="btn btn-outline-secondary" (click)="closeDialog()">Cancelar</button>
@@ -103,7 +104,7 @@
   </div>
 </dialog>
 
-<dialog #roleDialog class="border rounded p-4" aria-labelledby="rol-titulo" (cancel)="roleChange.set(null)">
+<dialog #roleDialog class="za-dialog" aria-labelledby="rol-titulo" (cancel)="roleChange.set(null)">
   @if (roleChange(); as c) {
     <h2 id="rol-titulo" class="h5">¿Cambiar el rol de {{ c.user.name }} a {{ roleLabel(c.role) }}?</h2>
   }

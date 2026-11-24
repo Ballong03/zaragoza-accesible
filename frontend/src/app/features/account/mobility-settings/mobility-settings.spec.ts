@@ -40,7 +40,11 @@ async function render() {
     await new Promise((r) => setTimeout(r));
     f.detectChanges();
   };
-  return { f, el, set, submit };
+  const pick = (slug: string) => {
+    el.querySelector<HTMLInputElement>(`#perfil-guardado-${slug}`)!.click();
+    f.detectChanges();
+  };
+  return { f, el, set, pick, submit };
 }
 
 describe('MobilitySettingsForm', () => {
@@ -48,7 +52,7 @@ describe('MobilitySettingsForm', () => {
     setup();
     const { el } = await render();
     expect(el.querySelector('h2')?.textContent).toContain('Mi perfil de movilidad');
-    expect(el.querySelector<HTMLSelectElement>('#perfil-guardado')!.value).toBe('silla-ruedas');
+    expect(el.querySelector<HTMLInputElement>('input[name="perfil-guardado"]:checked')!.value).toBe('silla-ruedas');
     expect(el.querySelector<HTMLInputElement>('#bordillo')!.value).toBe('6');
     expect(el.querySelector<HTMLInputElement>('#pendiente')!.value).toBe('6');
     expect(el.querySelector('label[for="bordillo"]')?.textContent).toContain('Bordillo máximo que puedes superar (cm)');
@@ -57,8 +61,8 @@ describe('MobilitySettingsForm', () => {
 
   it('solo muestra los ajustes para perfiles de silla de ruedas', async () => {
     setup();
-    const { el, set } = await render();
-    set('#perfil-guardado', 'baja-vision');
+    const { el, pick } = await render();
+    pick('baja-vision');
     expect(el.querySelector('#bordillo')).toBeNull();
   });
 
@@ -74,8 +78,8 @@ describe('MobilitySettingsForm', () => {
 
   it('un perfil sin ajustes se guarda con overrides vacíos', async () => {
     const api = setup();
-    const { set, submit } = await render();
-    set('#perfil-guardado', 'baja-vision');
+    const { pick, submit } = await render();
+    pick('baja-vision');
     await submit();
     expect(api.saveMobility).toHaveBeenCalledWith({ profile: 'baja-vision', overrides: {} });
   });
@@ -93,7 +97,7 @@ describe('MobilitySettingsForm', () => {
   it('sin perfil guardado parte del primero de la lista y con sus valores', async () => {
     setup({ profile: null, overrides: {} });
     const { el } = await render();
-    expect(el.querySelector<HTMLSelectElement>('#perfil-guardado')!.value).toBe('silla-ruedas');
+    expect(el.querySelector<HTMLInputElement>('input[name="perfil-guardado"]:checked')!.value).toBe('silla-ruedas');
     expect(el.querySelector<HTMLInputElement>('#bordillo')!.value).toBe('3');
   });
 

@@ -1,27 +1,39 @@
-import { Component, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter, skip } from 'rxjs';
+import { filter, skip, tap } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
+import { Logo } from './shared/logo/logo';
 import { ServerStatusBanner } from './shared/server-status-banner/server-status-banner';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ServerStatusBanner],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ServerStatusBanner, Logo],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
-  host: { class: 'd-flex flex-column min-vh-100' },
+  host: { class: 'd-flex flex-column min-vh-100', '(document:keydown.escape)': 'closeMenu(true)' },
 })
 export class App {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+  /** Menú plegable en pantallas estrechas. */
+  protected readonly menuOpen = signal(false);
+  /** Páginas a ancho y alto completos (el mapa): sin contenedor ni pie en escritorio. */
+  protected readonly fullLayout = signal(false);
+  private readonly menuToggle = viewChild.required<ElementRef<HTMLButtonElement>>('menuToggle');
 
   constructor() {
     // Al cambiar de página (no en la carga inicial) se mueve el foco a <main>
     // para que el lector de pantalla anuncie el nuevo contenido.
     this.router.events.pipe(
         filter((e) => e instanceof NavigationEnd),
+        tap(() => {
+          this.menuOpen.set(false);
+          let r = this.router.routerState.snapshot.root;
+          while (r.firstChild) r = r.firstChild;
+          this.fullLayout.set(r.data['layout'] === 'full');
+        }),
         skip(1),
         takeUntilDestroyed(inject(DestroyRef)),
       )
@@ -33,6 +45,12 @@ export class App {
   protected skipToContent(event: Event): void {
     event.preventDefault();
     this.main().nativeElement.focus();
+  }
+
+  protected closeMenu(returnFocus: boolean): void {
+    if (!this.menuOpen()) return;
+    this.menuOpen.set(false);
+    if (returnFocus) this.menuToggle().nativeElement.focus();
   }
 
   protected logout(): void {

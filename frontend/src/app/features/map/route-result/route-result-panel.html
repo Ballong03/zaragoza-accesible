@@ -1,8 +1,9 @@
 @let r = result();
-<section class="mt-4" aria-labelledby="tu-ruta">
-  <h2 id="tu-ruta" #heading tabindex="-1" class="h4">Tu ruta</h2>
-  <p class="fs-5 mb-3">
-    <strong>{{ formatDistance(r.distanceM) }}</strong> · unos {{ formatDuration(r.durationS) }} a pie
+<section class="za-route" aria-labelledby="tu-ruta">
+  <h2 id="tu-ruta" #heading tabindex="-1" class="h5 mb-1">Tu ruta</h2>
+  <p class="za-route-summary">
+    <span class="visually-hidden">Unos </span><strong class="za-route-duration">{{ formatDuration(r.durationS) }}</strong>
+    <span class="za-route-distance">a pie · {{ formatDistance(r.distanceM) }}</span>
   </p>
 
   @if (r.status === 'fallback') {
@@ -21,13 +22,13 @@
   }
 
   @if (r.nearbyReports.length) {
-    <p class="fw-semibold">
+    <p><span class="za-pill za-pill--ladrillo">
       Hay {{ r.nearbyReports.length }} {{ r.nearbyReports.length === 1 ? 'aviso' : 'avisos' }} cerca de tu ruta.
-    </p>
+    </span></p>
     <h3 id="avisos-en-ruta" class="h6">Avisos en tu ruta</h3>
-    <ul class="list-group mb-3" aria-labelledby="avisos-en-ruta">
+    <ul class="za-route-list mb-3" role="list" aria-labelledby="avisos-en-ruta">
       @for (a of r.nearbyReports; track a.id) {
-        <li class="list-group-item list-group-item-warning">
+        <li>
           <span aria-hidden="true">{{ a.type.icon }}</span> <strong>{{ a.type.name }}</strong>: {{ a.description }}
         </li>
       }
@@ -35,9 +36,9 @@
   }
 
   <h3 class="h6">Indicaciones paso a paso</h3>
-  <ol class="list-group list-group-numbered mb-3">
+  <ol class="za-route-list za-route-list--steps mb-3" role="list">
     @for (step of r.steps; track $index) {
-      <li class="list-group-item">
+      <li>
         {{ step.instruction }} <span class="text-body-secondary">({{ formatDistance(step.distanceM) }})</span>
       </li>
     }
@@ -45,6 +46,6 @@
 
   <p class="small text-body-secondary mb-1">{{ r.dataNotice }}</p>
   @if (r.unknownSurfacePct > 0) {
-    <p class="small text-body-secondary">Un {{ r.unknownSurfacePct }} % del recorrido no tiene datos de superficie.</p>
+    <p><span class="za-pill za-pill--neutro">Un {{ r.unknownSurfacePct }} % del recorrido no tiene datos de superficie.</span></p>
   }
 </section>

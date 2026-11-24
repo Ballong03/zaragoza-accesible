@@ -1,0 +1,35 @@
+// Paleta «Mudéjar»: azulejo del Pilar y ladrillo mudéjar. Contrastes medidos sobre blanco.
+$za-tinta: #1d2433; // 15,5:1
+$za-ebro: #0b5f6e; // 7,3:1
+$za-ebro-claro: #e3f0f2;
+$za-oro: #f2b632; // solo sobre tinta (8,5:1), nunca como texto sobre claro
+$za-ladrillo: #9a3d1e; // 6,9:1
+$za-cierzo: #f3f5f6;
+$za-borde: #7b8794; // bordes de campos: 3,7:1
+$za-linea: #c9d1d6; // solo separadores decorativos
+$za-texto-suave: #46505f; // 8,2:1
+$za-verde: #1f6b3a; // 6,5:1
+
+// Bootstrap
+$primary: $za-ebro;
+$secondary: $za-texto-suave;
+$success: $za-verde;
+$danger: $za-ladrillo;
+$warning: $za-oro;
+$body-color: $za-tinta;
+$body-bg: $za-cierzo;
+$headings-color: $za-tinta;
+$link-decoration: underline;
+$enable-smooth-scroll: false;
+$font-family-sans-serif: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+$font-size-base: 1.0625rem;
+$line-height-base: 1.5;
+$headings-font-weight: 700;
+$border-radius: 12px;
+$border-radius-sm: 8px;
+$border-radius-lg: 18px;
+$input-border-color: $za-borde;
+$form-select-border-color: $za-borde;
+$form-check-input-border: 1px solid $za-borde;
+$secondary-color: $za-texto-suave;
+$table-th-font-weight: 700;

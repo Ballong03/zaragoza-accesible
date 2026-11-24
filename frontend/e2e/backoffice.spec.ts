@@ -70,13 +70,13 @@ test('admin crea un tipo que desvía 15 m → aparece en /avisar; al desactivarl
   await expect(row).toContainText('15 m');
 
   await page.goto('/avisar');
-  await expect(page.getByLabel('Tipo de problema').locator('option', { hasText: typeName })).toHaveCount(1);
+  await expect(page.getByRole('radio', { name: new RegExp(typeName) })).toHaveCount(1);
 
   await page.goto('/admin/tipos');
   await page.locator('tbody tr').filter({ hasText: typeName }).getByRole('button', { name: 'Desactivar' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'desactivado' })).toBeVisible();
   await page.goto('/avisar');
-  await expect(page.getByLabel('Tipo de problema').locator('option', { hasText: typeName })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: new RegExp(typeName) })).toHaveCount(0);
 
   await page.goto('/admin/tipos');
   await page.locator('tbody tr').filter({ hasText: typeName }).getByRole('button', { name: 'Borrar' }).click();
@@ -99,7 +99,7 @@ test('admin crea un perfil con pendiente máxima 4 % y aparece en el mapa', asyn
 
   await page.unroute('**/api/profiles'); // aquí queremos los perfiles reales, no los simulados
   await page.goto('/');
-  await expect(page.getByLabel('Perfil de movilidad').locator('option', { hasText: profileName })).toHaveCount(1);
+  await expect(page.getByRole('radio', { name: new RegExp(profileName) })).toHaveCount(1);
 
   await page.goto('/admin/perfiles');
   await page.locator('tbody tr').filter({ hasText: profileName }).getByRole('button', { name: 'Borrar' }).click();
@@ -144,7 +144,7 @@ test('un tipo con HTML en el nombre se ve como texto en el mapa y su lista', asy
   await page.request.post(`${API}/admin/reports/${rep.id}/accept`, { headers: auth, data: {} });
 
   await page.goto('/');
-  await page.getByText(/Avisos activos en el mapa/).click();
+  // La lista de avisos activos está abierta por defecto.
   await expect(page.getByRole('listitem').filter({ hasText: name })).toBeVisible();
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();

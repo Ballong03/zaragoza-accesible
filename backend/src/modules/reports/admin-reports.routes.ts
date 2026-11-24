@@ -18,12 +18,20 @@ const listSchema = z.object({
     .enum(['pendiente', 'aceptado', 'resuelto', 'revisar'], { error: 'Estado no válido' })
     .default('pendiente'),
 });
-const acceptSchema = z.object({
-  expectedEndDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'La fecha debe tener el formato AAAA-MM-DD' })
-    .nullish(),
-});
+/** 'AAAA-MM-DD' que además existe en el calendario (rechaza 2026-02-30). */
+export const realDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'La fecha debe tener el formato AAAA-MM-DD' })
+  .refine(
+    (s) => {
+      const [y, m, d] = s.split('-').map(Number) as [number, number, number];
+      const date = new Date(Date.UTC(y, m - 1, d));
+      return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+    },
+    { error: 'La fecha no existe.' },
+  );
+
+const acceptSchema = z.object({ expectedEndDate: realDateSchema.nullish() });
 
 export function adminReportsRoutes(deps: {
   db: Db;

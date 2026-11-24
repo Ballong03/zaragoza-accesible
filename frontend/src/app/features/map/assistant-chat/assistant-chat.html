@@ -1,0 +1,56 @@
+@if (messages().length) {
+  <ol class="za-chat" role="list" aria-label="Conversación con el asistente">
+    @for (m of messages(); track $index) {
+      <li class="za-chat__msg" [class.za-chat__msg--user]="m.role === 'user'">
+        <span class="visually-hidden">{{ m.role === 'user' ? 'Tú:' : 'Asistente:' }}</span>
+        @if (m.route; as r) {
+          <p class="fw-bold mb-1">{{ r.title }}</p>
+          @if (r.explanation) {
+            <p class="mb-2">{{ r.explanation }}</p>
+          } @else {
+            <p class="mb-1">{{ noExplanation }}</p>
+            <ol class="mb-2">
+              @for (s of r.steps; track $index) {
+                <li>{{ s }}</li>
+              }
+            </ol>
+          }
+          @if (canSpeak) {
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-sm btn-outline-primary"
+                      (click)="listen(r.explanation ?? r.steps.join('. '))">Escuchar</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="stop()">Detener</button>
+            </div>
+          }
+        } @else {
+          <p class="mb-0">{{ m.text }}</p>
+        }
+      </li>
+    }
+  </ol>
+}
+
+<div class="visually-hidden" aria-live="polite">{{ lastReply() }}</div>
+
+<form (submit)="$event.preventDefault(); send()" novalidate>
+  <label for="pregunta" class="form-label fw-bold">Escribe lo que necesitas</label>
+  <textarea id="pregunta" class="form-control" rows="3" maxlength="500" [value]="draft()" (input)="onInput($event)"
+            aria-describedby="pregunta-ejemplo"></textarea>
+  <div id="pregunta-ejemplo" class="form-text">Por ejemplo: «Del Pilar a la Aljafería con el carrito, sin cuestas».</div>
+
+  @if (error(); as msg) {
+    <div class="alert alert-danger mt-2 mb-0" role="alert">{{ msg }}</div>
+  }
+  @if (geoStatus(); as msg) {
+    <p class="small mt-2 mb-0" role="status">{{ msg }}</p>
+  }
+
+  <div class="d-flex flex-wrap gap-2 mt-2">
+    <button type="submit" class="btn btn-primary" [disabled]="sending()">{{ sending() ? 'Pensando…' : 'Enviar' }}</button>
+    @if (canDictate) {
+      <button type="button" class="btn btn-outline-secondary" [attr.aria-pressed]="listening()"
+              (click)="toggleDictation()">Dictar</button>
+    }
+    <button type="button" class="btn btn-outline-secondary" (click)="useMyLocation()">Usar mi ubicación</button>
+  </div>
+</form>

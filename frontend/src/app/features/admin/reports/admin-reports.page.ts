@@ -1,5 +1,6 @@
 import { afterNextRender, Component, ElementRef, inject, Injector, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AdminNav } from '../admin-nav/admin-nav';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { formatDate } from '../../../core/reports/report-format';
 import { ReportsApiService } from '../../../core/reports/reports-api.service';
@@ -19,7 +20,7 @@ const TABS: { id: AdminStatusFilter; label: string }[] = [
 
 @Component({
   selector: 'app-admin-reports-page',
-  imports: [RouterLink],
+  imports: [RouterLink, AdminNav],
   templateUrl: './admin-reports.page.html',
 })
 export class AdminReportsPage implements OnInit, OnDestroy {

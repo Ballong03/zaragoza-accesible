@@ -1,0 +1,72 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import type {
+  AdminProfile,
+  AdminReportType,
+  AdminStats,
+  AdminUser,
+  Paged,
+  ProfileInput,
+  ReportTypeInput,
+} from './admin.models';
+
+export interface UserQuery {
+  q?: string;
+  role?: '' | 'user' | 'admin';
+  blocked?: '' | 'true' | 'false';
+  page?: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AdminApiService {
+  private readonly http = inject(HttpClient);
+  private readonly api = `${environment.apiUrl}/admin`;
+
+  stats(): Promise<AdminStats> {
+    return firstValueFrom(this.http.get<AdminStats>(`${this.api}/stats`));
+  }
+
+  users(query: UserQuery): Promise<Paged<AdminUser>> {
+    const params: Record<string, string> = {};
+    for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== '') params[k] = String(v);
+    return firstValueFrom(this.http.get<Paged<AdminUser>>(`${this.api}/users`, { params }));
+  }
+
+  updateUser(id: string, patch: { blocked?: boolean; role?: 'user' | 'admin' }): Promise<AdminUser> {
+    return firstValueFrom(this.http.patch<AdminUser>(`${this.api}/users/${id}`, patch));
+  }
+
+  async reportTypes(): Promise<AdminReportType[]> {
+    return (await firstValueFrom(this.http.get<{ types: AdminReportType[] }>(`${this.api}/report-types`))).types;
+  }
+
+  createType(body: ReportTypeInput): Promise<AdminReportType> {
+    return firstValueFrom(this.http.post<AdminReportType>(`${this.api}/report-types`, body));
+  }
+
+  updateType(id: number, patch: Partial<ReportTypeInput>): Promise<AdminReportType> {
+    return firstValueFrom(this.http.patch<AdminReportType>(`${this.api}/report-types/${id}`, patch));
+  }
+
+  async deleteType(id: number): Promise<void> {
+    await firstValueFrom(this.http.delete(`${this.api}/report-types/${id}`));
+  }
+
+  async profiles(): Promise<AdminProfile[]> {
+    return (await firstValueFrom(this.http.get<{ profiles: AdminProfile[] }>(`${this.api}/profiles`))).profiles;
+  }
+
+  createProfile(body: ProfileInput): Promise<AdminProfile> {
+    return firstValueFrom(this.http.post<AdminProfile>(`${this.api}/profiles`, body));
+  }
+
+  updateProfile(id: number, patch: Partial<ProfileInput>): Promise<AdminProfile> {
+    return firstValueFrom(this.http.patch<AdminProfile>(`${this.api}/profiles/${id}`, patch));
+  }
+
+  async deleteProfile(id: number): Promise<void> {
+    await firstValueFrom(this.http.delete(`${this.api}/profiles/${id}`));
+  }
+}

@@ -6,6 +6,7 @@ import { requireRole } from '../../middleware/require-role.js';
 import { parseBody } from '../../middleware/validate.js';
 import {
   acceptReport,
+  updateReport,
   deleteReport,
   listForAdmin,
   rejectReport,
@@ -17,13 +18,34 @@ const listSchema = z.object({
   status: z
     .enum(['pendiente', 'aceptado', 'resuelto', 'revisar'], { error: 'Estado no válido' })
     .default('pendiente'),
+  type: z.string().trim().min(1).max(60).optional(),
 });
-const acceptSchema = z.object({
-  expectedEndDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'La fecha debe tener el formato AAAA-MM-DD' })
-    .nullish(),
-});
+/** 'AAAA-MM-DD' que además existe en el calendario (rechaza 2026-02-30). */
+export const realDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'La fecha debe tener el formato AAAA-MM-DD' })
+  .refine(
+    (s) => {
+      const [y, m, d] = s.split('-').map(Number) as [number, number, number];
+      const date = new Date(Date.UTC(y, m - 1, d));
+      return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+    },
+    { error: 'La fecha no existe.' },
+  );
+
+const acceptSchema = z.object({ expectedEndDate: realDateSchema.nullish() });
+const editSchema = z
+  .object({
+    type: z.string().trim().min(1).optional(),
+    description: z
+      .string()
+      .trim()
+      .min(10, { error: 'Describe el problema con al menos 10 caracteres' })
+      .max(500, { error: 'La descripción no puede superar 500 caracteres' })
+      .optional(),
+    expectedEndDate: realDateSchema.nullable().optional(),
+  })
+  .refine((b) => Object.keys(b).length > 0, { error: 'No hay nada que cambiar' });
 
 export function adminReportsRoutes(deps: {
   db: Db;
@@ -34,8 +56,13 @@ export function adminReportsRoutes(deps: {
   router.use(requireAuth(deps), requireRole('admin'));
 
   router.get('/', async (req, res) => {
-    const { status } = parseBody(listSchema, req.query);
-    res.json({ reports: await listForAdmin(deps.db, status) });
+    const { status, type } = parseBody(listSchema, req.query);
+    res.json({ reports: await listForAdmin(deps.db, status, type) });
+  });
+
+  router.patch('/:id', async (req, res) => {
+    const patch = parseBody(editSchema, req.body);
+    res.json(await updateReport(deps.db, String(req.params.id), patch));
   });
 
   router.post('/:id/accept', async (req, res) => {

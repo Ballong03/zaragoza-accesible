@@ -30,4 +30,15 @@ describe('processPhoto', () => {
   it('rechaza un GIF (formato no permitido)', async () => {
     expect((await processPhoto(await gif()).catch((e) => e)).status).toBe(400);
   });
+
+  it('rechaza HEIC (fotos de iPhone) con 400', async () => {
+    const heic = Buffer.concat([
+      Buffer.from([0, 0, 0, 0x18]),
+      Buffer.from('ftypheic'),
+      Buffer.from([0, 0, 0, 0]),
+      Buffer.from('mif1heic'),
+      Buffer.alloc(64),
+    ]);
+    expect((await processPhoto(heic).catch((e) => e)).status).toBe(400);
+  });
 });

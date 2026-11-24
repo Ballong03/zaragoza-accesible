@@ -1,0 +1,136 @@
+<app-admin-nav />
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h2 mb-0">Perfiles de movilidad</h1>
+  <button type="button" class="btn btn-primary" (click)="openForm()">Nuevo perfil</button>
+</div>
+
+<div role="status" class="mb-2">
+  @if (status()) {
+    <span class="text-success fw-semibold">{{ status() }}</span>
+  }
+</div>
+@if (error(); as msg) {
+  <div class="alert alert-danger" role="alert">{{ msg }}</div>
+}
+
+@if (profiles(); as list) {
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <caption>Los perfiles que usa algún usuario no se pueden borrar: desactívalos para ocultarlos.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Icono</th>
+          <th scope="col">Nombre</th>
+          <th scope="col">Tipo de ruta</th>
+          <th scope="col">Pendiente máx.</th>
+          <th scope="col">Bordillo máx.</th>
+          <th scope="col">Usuarios</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of list; track p.id) {
+          <tr>
+            <td><span aria-hidden="true">{{ p.icon }}</span></td>
+            <td>{{ p.name }}</td>
+            <td>{{ p.settings.orsProfile === 'wheelchair' ? 'Silla de ruedas' : 'A pie' }}</td>
+            <td>{{ p.settings.maxInclinePct !== undefined ? p.settings.maxInclinePct + ' %' : '—' }}</td>
+            <td>{{ kerbCmOf(p) !== null ? kerbCmOf(p) + ' cm' : '—' }}</td>
+            <td>{{ p.usersCount }}</td>
+            <td>{{ p.active ? 'Activo' : 'Inactivo' }}</td>
+            <td class="d-flex flex-wrap gap-1">
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="openForm(p)"
+                      [attr.aria-label]="'Editar ' + p.name">Editar</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="toggleActive(p)">
+                {{ p.active ? 'Desactivar' : 'Activar' }}
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="p.usersCount > 0"
+                      (click)="askDelete(p)">Borrar</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <p class="text-body-secondary">Cargando…</p>
+}
+
+<dialog #formDialog class="border rounded p-4" aria-labelledby="perfil-form-titulo">
+  <h2 id="perfil-form-titulo" class="h5">{{ editingId() ? 'Editar perfil' : 'Nuevo perfil' }}</h2>
+  <form (submit)="$event.preventDefault(); save()" novalidate>
+    <div class="mb-3">
+      <label for="perfil-nombre" class="form-label">Nombre</label>
+      <input id="perfil-nombre" class="form-control" [value]="name()" (input)="name.set(value($event))"
+             [attr.aria-invalid]="!!(submitted() && nameError())"
+             [attr.aria-describedby]="submitted() && nameError() ? 'perfil-nombre-error' : null" />
+      @if (submitted() && nameError(); as msg) {
+        <div id="perfil-nombre-error" class="invalid-feedback d-block">{{ msg }}</div>
+      }
+    </div>
+    <div class="mb-3">
+      <label for="perfil-icono" class="form-label">Icono (emoji)</label>
+      <input id="perfil-icono" class="form-control" [value]="icon()" (input)="icon.set(value($event))"
+             [attr.aria-invalid]="!!(submitted() && iconError())"
+             [attr.aria-describedby]="submitted() && iconError() ? 'perfil-icono-error' : null" />
+      @if (submitted() && iconError(); as msg) {
+        <div id="perfil-icono-error" class="invalid-feedback d-block">{{ msg }}</div>
+      }
+    </div>
+    <div class="mb-3">
+      <label for="perfil-descripcion" class="form-label">Descripción</label>
+      <input id="perfil-descripcion" class="form-control" maxlength="200" [value]="description()"
+             (input)="description.set(value($event))" />
+    </div>
+    <div class="mb-3">
+      <label for="perfil-tipo" class="form-label">Tipo de ruta</label>
+      <select id="perfil-tipo" class="form-select" [value]="orsProfile()" (change)="orsProfile.set($any(value($event)))">
+        <option value="wheelchair">Silla de ruedas (sin escalones, con límites)</option>
+        <option value="foot-walking">A pie</option>
+      </select>
+    </div>
+    @if (isWheelchair()) {
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label for="perfil-pendiente" class="form-label">Pendiente máxima (%)</label>
+          <input id="perfil-pendiente" type="number" min="0" max="15" step="1" class="form-control"
+                 [value]="inclinePct()" (input)="inclinePct.set(+value($event))"
+                 [attr.aria-invalid]="!!(submitted() && inclineError())" />
+        </div>
+        <div class="col-6">
+          <label for="perfil-bordillo" class="form-label">Bordillo máximo (cm)</label>
+          <input id="perfil-bordillo" type="number" min="0" max="31" step="1" class="form-control"
+                 [value]="kerbCm()" (input)="kerbCm.set(+value($event))"
+                 [attr.aria-invalid]="!!(submitted() && kerbError())" />
+        </div>
+        @if (submitted() && (inclineError() || kerbError())) {
+          <div class="invalid-feedback d-block">Pendiente entre 0 y 15 %; bordillo entre 0 y 31 cm.</div>
+        }
+      </div>
+    }
+    <div class="form-check mb-2">
+      <input id="perfil-cortas" type="checkbox" class="form-check-input" [checked]="shortest()" (change)="shortest.set(checked($event))" />
+      <label for="perfil-cortas" class="form-check-label">Preferir rutas cortas</label>
+    </div>
+    <div class="form-check mb-3">
+      <input id="perfil-activo" type="checkbox" class="form-check-input" [checked]="active()" (change)="active.set(checked($event))" />
+      <label for="perfil-activo" class="form-check-label">Activo (aparece en el mapa)</label>
+    </div>
+    @if (formError(); as msg) {
+      <div class="alert alert-danger" role="alert">{{ msg }}</div>
+    }
+    <div class="d-flex gap-2 justify-content-end">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeForm()">Cancelar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #confirmDialog class="border rounded p-4" aria-labelledby="perfil-borrar-titulo" (cancel)="toDelete.set(null)">
+  <h2 id="perfil-borrar-titulo" class="h5">¿Borrar el perfil «{{ toDelete()?.name }}»? Esta acción no se puede deshacer.</h2>
+  <div class="d-flex gap-2 justify-content-end mt-3">
+    <button type="button" class="btn btn-outline-secondary" (click)="cancelDelete()">Cancelar</button>
+    <button type="button" class="btn btn-danger" (click)="confirmDelete()">Sí, borrar</button>
+  </div>
+</dialog>

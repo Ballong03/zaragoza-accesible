@@ -1,0 +1,118 @@
+<app-admin-nav />
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h2 mb-0">Tipos de aviso</h1>
+  <button type="button" class="btn btn-primary" (click)="openForm()">Nuevo tipo</button>
+</div>
+
+<div role="status" class="mb-2">
+  @if (status()) {
+    <span class="text-success fw-semibold">{{ status() }}</span>
+  }
+</div>
+@if (error(); as msg) {
+  <div class="alert alert-danger" role="alert">{{ msg }}</div>
+}
+
+@if (types(); as list) {
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <caption>Los tipos con avisos no se pueden borrar: desactívalos para ocultarlos del formulario.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Icono</th>
+          <th scope="col">Nombre</th>
+          <th scope="col">¿Desvía rutas?</th>
+          <th scope="col">Radio</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Avisos</th>
+          <th scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (t of list; track t.id) {
+          <tr>
+            <td><span aria-hidden="true">{{ t.icon }}</span></td>
+            <td>{{ t.name }}</td>
+            <td>{{ t.blocksPath ? 'Sí' : 'No' }}</td>
+            <td>{{ t.blocksPath ? t.radiusM + ' m' : '—' }}</td>
+            <td>{{ t.active ? 'Activo' : 'Inactivo' }}</td>
+            <td>{{ t.reportsCount }}</td>
+            <td class="d-flex flex-wrap gap-1">
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="openForm(t)"
+                      [attr.aria-label]="'Editar ' + t.name">Editar</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="toggleActive(t)">
+                {{ t.active ? 'Desactivar' : 'Activar' }}
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="t.reportsCount > 0"
+                      [attr.aria-describedby]="t.reportsCount > 0 ? 'ayuda-borrar-' + t.id : null"
+                      (click)="askDelete(t)">Borrar</button>
+              @if (t.reportsCount > 0) {
+                <span [id]="'ayuda-borrar-' + t.id" class="small text-body-secondary align-self-center">Tiene avisos</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <p class="text-body-secondary">Cargando…</p>
+}
+
+<dialog #formDialog class="border rounded p-4" aria-labelledby="tipo-form-titulo">
+  <h2 id="tipo-form-titulo" class="h5">{{ editingId() ? 'Editar tipo de aviso' : 'Nuevo tipo de aviso' }}</h2>
+  <form (submit)="$event.preventDefault(); save()" novalidate>
+    <div class="mb-3">
+      <label for="tipo-nombre" class="form-label">Nombre</label>
+      <input id="tipo-nombre" class="form-control" [value]="name()" (input)="name.set(value($event))"
+             [attr.aria-invalid]="!!(submitted() && nameError())"
+             [attr.aria-describedby]="submitted() && nameError() ? 'tipo-nombre-error' : null" />
+      @if (submitted() && nameError(); as msg) {
+        <div id="tipo-nombre-error" class="invalid-feedback d-block">{{ msg }}</div>
+      }
+    </div>
+    <div class="mb-3">
+      <label for="tipo-icono" class="form-label">Icono (emoji)</label>
+      <input id="tipo-icono" class="form-control" [value]="icon()" (input)="icon.set(value($event))"
+             [attr.aria-invalid]="!!(submitted() && iconError())"
+             [attr.aria-describedby]="submitted() && iconError() ? 'tipo-icono-error' : null" />
+      @if (submitted() && iconError(); as msg) {
+        <div id="tipo-icono-error" class="invalid-feedback d-block">{{ msg }}</div>
+      }
+    </div>
+    <div class="form-check mb-2">
+      <input id="tipo-desvia" type="checkbox" class="form-check-input" [checked]="blocksPath()"
+             (change)="blocksPath.set(checked($event))" />
+      <label for="tipo-desvia" class="form-check-label">¿Desvía las rutas?</label>
+    </div>
+    <div class="mb-3">
+      <label for="tipo-radio" class="form-label">Radio a esquivar (metros)</label>
+      <input id="tipo-radio" type="number" min="1" max="100" step="1" class="form-control" [value]="radiusM()"
+             [disabled]="!blocksPath()" (input)="radiusM.set(+value($event))"
+             [attr.aria-invalid]="!!(submitted() && radiusError())"
+             [attr.aria-describedby]="submitted() && radiusError() ? 'tipo-radio-error' : null" />
+      @if (submitted() && radiusError(); as msg) {
+        <div id="tipo-radio-error" class="invalid-feedback d-block">{{ msg }}</div>
+      }
+    </div>
+    <div class="form-check mb-3">
+      <input id="tipo-activo" type="checkbox" class="form-check-input" [checked]="active()" (change)="active.set(checked($event))" />
+      <label for="tipo-activo" class="form-check-label">Activo (aparece al avisar de un problema)</label>
+    </div>
+    @if (formError(); as msg) {
+      <div class="alert alert-danger" role="alert">{{ msg }}</div>
+    }
+    <div class="d-flex gap-2 justify-content-end">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeForm()">Cancelar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #confirmDialog class="border rounded p-4" aria-labelledby="tipo-borrar-titulo" (cancel)="toDelete.set(null)">
+  <h2 id="tipo-borrar-titulo" class="h5">¿Borrar el tipo «{{ toDelete()?.name }}»? Esta acción no se puede deshacer.</h2>
+  <div class="d-flex gap-2 justify-content-end mt-3">
+    <button type="button" class="btn btn-outline-secondary" (click)="cancelDelete()">Cancelar</button>
+    <button type="button" class="btn btn-danger" (click)="confirmDelete()">Sí, borrar</button>
+  </div>
+</dialog>

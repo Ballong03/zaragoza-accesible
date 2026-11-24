@@ -107,6 +107,17 @@ describe('POST /api/reports', () => {
     expect((await post(token, valid)).status).toBe(403);
   });
 
+  it('un multipart cortado ("Unexpected end of form") → 400, no 500', async () => {
+    const { token } = await newUser(app, db);
+    const res = await request(app)
+      .post('/api/reports')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Content-Type', 'multipart/form-data; boundary=x')
+      .send('--x\r\nContent-Disposition: form-data; name="type"\r\n\r\nobras');
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('La foto debe ser JPG, PNG o WEBP de hasta 5 MB.');
+  });
+
   it('supera el límite de avisos → 429', async () => {
     const limited = createApp({
       config: testConfig(),

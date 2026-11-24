@@ -1,6 +1,4 @@
-<nav aria-label="Administración" class="mb-3">
-  <a routerLink="/admin">Panel</a> · <strong aria-current="page">Avisos</strong>
-</nav>
+<app-admin-nav />
 <h1 class="h2 mb-3" tabindex="-1">Avisos</h1>
 
 <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filtrar avisos por estado">
@@ -10,6 +8,16 @@
       {{ t.label }}@if (t.id === 'pendiente' && pendingCount() !== null) { ({{ pendingCount() }}) }
     </button>
   }
+</div>
+
+<div class="mb-3 col-md-4">
+  <label for="filtro-tipo" class="form-label">Tipo</label>
+  <select id="filtro-tipo" class="form-select" (change)="setTypeFilter($event)">
+    <option value="">Todos</option>
+    @for (t of types(); track t.id) {
+      <option [value]="t.slug">{{ t.icon }} {{ t.name }}</option>
+    }
+  </select>
 </div>
 
 <div role="status" class="mb-2">
@@ -61,12 +69,14 @@
                          [value]="endDates()[r.id] ?? ''" (input)="setEndDate(r.id, $event)" />
                 </div>
                 <button type="button" class="btn btn-success" [disabled]="busy() === r.id" (click)="accept(r)">Aceptar</button>
+                <button type="button" class="btn btn-outline-primary" [disabled]="busy() === r.id" (click)="startEdit(r)">Editar</button>
                 <button type="button" class="btn btn-outline-danger" [disabled]="busy() === r.id"
                         (click)="askConfirm('reject', r)">Rechazar</button>
               </div>
             } @else if (r.status === 'aceptado') {
               <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-primary" [disabled]="busy() === r.id" (click)="resolve(r)">Marcar como resuelto</button>
+                <button type="button" class="btn btn-outline-primary" [disabled]="busy() === r.id" (click)="startEdit(r)">Editar</button>
                 <button type="button" class="btn btn-outline-danger" [disabled]="busy() === r.id"
                         (click)="askConfirm('remove', r)">Eliminar</button>
               </div>
@@ -89,4 +99,44 @@
       {{ confirm()?.kind === 'remove' ? 'Sí, eliminar' : 'Sí, rechazar y borrar' }}
     </button>
   </div>
+</dialog>
+
+<dialog #editDialog id="editar-aviso" class="border rounded p-4" aria-labelledby="editar-titulo" (cancel)="editing.set(null)">
+  <h2 id="editar-titulo" class="h5">Editar aviso</h2>
+  <form (submit)="$event.preventDefault(); saveEdit()" novalidate>
+    <div class="mb-3">
+      <label for="editar-tipo" class="form-label">Tipo</label>
+      <select id="editar-tipo" class="form-select" [value]="editType()" (change)="editType.set(editValue($event))">
+        @for (o of editTypeOptions(); track o.slug) {
+          <option [value]="o.slug" [selected]="o.slug === editType()">{{ o.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="mb-3">
+      <label for="editar-descripcion" class="form-label">Descripción</label>
+      <textarea id="editar-descripcion" class="form-control" rows="3" maxlength="500" [value]="editDescription()"
+                (input)="editDescription.set(editValue($event))"
+                [attr.aria-invalid]="!!(editSubmitted() && editDescriptionError())"
+                [attr.aria-describedby]="editSubmitted() && editDescriptionError() ? 'editar-contador editar-desc-error' : 'editar-contador'"></textarea>
+      <div id="editar-contador" class="form-text">{{ editDescription().trim().length }}/500 (mínimo 10)</div>
+      @if (editSubmitted() && editDescriptionError(); as msg) {
+        <div id="editar-desc-error" class="invalid-feedback d-block">{{ msg }}</div>
+      }
+    </div>
+    <div class="mb-3">
+      <label for="editar-fecha" class="form-label">Fecha prevista de fin</label>
+      <div class="d-flex gap-2">
+        <input id="editar-fecha" type="date" class="form-control" [min]="today" [value]="editEndDate()"
+               (input)="editEndDate.set(editValue($event))" />
+        <button type="button" class="btn btn-outline-secondary" (click)="editEndDate.set('')">Quitar fecha</button>
+      </div>
+    </div>
+    @if (editError(); as msg) {
+      <div class="alert alert-danger" role="alert">{{ msg }}</div>
+    }
+    <div class="d-flex gap-2 justify-content-end">
+      <button type="button" class="btn btn-outline-secondary" (click)="cancelEdit()">Cancelar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="editSaving()">Guardar cambios</button>
+    </div>
+  </form>
 </dialog>

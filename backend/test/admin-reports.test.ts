@@ -4,7 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import type { Db } from '../src/db/client.js';
-import { reports, users } from '../src/db/schema.js';
+import { reports, reportTypes, users } from '../src/db/schema.js';
 import type { PhotoStorage } from '../src/modules/reports/photo-storage.js';
 import { closeTestDb, getTestDb, resetDb } from './helpers/db.js';
 import { jpegWithExif } from './helpers/images.js';
@@ -91,6 +91,15 @@ describe('/api/admin/reports', () => {
       expectedEndDate: addDays(today(), -1),
     });
     expect(res.status).toBe(400);
+  });
+
+  it('aceptar con fecha inexistente 2026-02-30 → 400 "La fecha no existe."', async () => {
+    const id = await createReport();
+    const res = await as(admin.token).post(`/api/admin/reports/${id}/accept`, {
+      expectedEndDate: '2030-02-30',
+    });
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body)).toContain('La fecha no existe.');
   });
 
   it('aceptar dos veces → la segunda 409', async () => {
@@ -202,5 +211,136 @@ describe('/api/admin/reports', () => {
     expect(missing.status).toBe(404);
     expect(missing.body.error).toBe('Aviso no encontrado.');
     expect((await as(admin.token).get('/api/admin/reports?status=raro')).status).toBe(400);
+  });
+});
+
+describe('stats y edición', () => {
+  it('stats cuenta usuarios, bloqueados y avisos por estado incluido revisar', async () => {
+    const a = await createReport('Aviso que se acepta');
+    const b = await createReport('Aviso que vence ya');
+    await createReport('Aviso que queda pendiente');
+    await as(admin.token).post(`/api/admin/reports/${a}/accept`);
+    await as(admin.token).post(`/api/admin/reports/${b}/accept`);
+    await db
+      .update(reports)
+      .set({ expectedEndDate: sql`CURRENT_DATE - 1` })
+      .where(eq(reports.id, b));
+    await db.update(users).set({ blocked: true }).where(eq(users.id, author.id));
+    const res = await as(admin.token).get('/api/admin/stats');
+    expect(res.body).toEqual({
+      users: 2,
+      blockedUsers: 1,
+      reports: { pendiente: 1, aceptado: 2, resuelto: 0, revisar: 1 },
+    });
+  });
+
+  it('filtro ?type=obras devuelve solo avisos de obras', async () => {
+    await createReport('Obras en la acera de enfrente');
+    const otro = await request(app)
+      .post('/api/reports')
+      .set('Authorization', `Bearer ${author.token}`)
+      .field('type', 'otro')
+      .field('lon', '-0.8781')
+      .field('lat', '41.6566')
+      .field('description', 'Otro problema distinto');
+    expect(otro.status).toBe(201);
+    const res = await as(admin.token).get('/api/admin/reports?status=pendiente&type=obras');
+    expect(res.body.reports.map((r: { type: { slug: string } }) => r.type.slug)).toEqual(['obras']);
+  });
+
+  it('editar descripción, tipo y fecha de un aviso aceptado', async () => {
+    const id = await createReport();
+    await as(admin.token).post(`/api/admin/reports/${id}/accept`);
+    const end = addDays(today(), 10);
+    const res = await request(app)
+      .patch(`/api/admin/reports/${id}`)
+      .set('Authorization', `Bearer ${admin.token}`)
+      .send({
+        type: 'acera-cortada',
+        description: 'Acera cortada por una zanja',
+        expectedEndDate: end,
+      });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      status: 'aceptado',
+      description: 'Acera cortada por una zanja',
+      expectedEndDate: end,
+      type: { slug: 'acera-cortada' },
+    });
+    expect(res.body.author.id).toBe(author.id);
+    const cleared = await request(app)
+      .patch(`/api/admin/reports/${id}`)
+      .set('Authorization', `Bearer ${admin.token}`)
+      .send({ expectedEndDate: null });
+    expect(cleared.body.expectedEndDate).toBeNull();
+  });
+
+  it('editar un resuelto → 409; tipo inexistente → 400; fecha inexistente → 400; descripción corta → 400', async () => {
+    const id = await createReport();
+    const patch = (b: object) =>
+      request(app)
+        .patch(`/api/admin/reports/${id}`)
+        .set('Authorization', `Bearer ${admin.token}`)
+        .send(b);
+    expect((await patch({ type: 'ovni' })).status).toBe(400);
+    expect((await patch({ expectedEndDate: '2030-02-30' })).status).toBe(400);
+    expect((await patch({ description: 'corta' })).status).toBe(400);
+    await as(admin.token).post(`/api/admin/reports/${id}/accept`);
+    await as(admin.token).post(`/api/admin/reports/${id}/resolve`);
+    const res = await patch({ description: 'Ya está arreglado del todo' });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe('Los avisos resueltos no se pueden editar.');
+  });
+
+  it('se puede editar un aviso cuyo tipo está desactivado si no se cambia el tipo', async () => {
+    const id = await createReport();
+    await as(admin.token).post(`/api/admin/reports/${id}/accept`);
+    await db.update(reportTypes).set({ active: false }).where(eq(reportTypes.slug, 'obras'));
+    try {
+      const patch = (b: object) =>
+        request(app)
+          .patch(`/api/admin/reports/${id}`)
+          .set('Authorization', `Bearer ${admin.token}`)
+          .send(b);
+      expect(
+        (await patch({ type: 'obras', description: 'Obras ampliadas a toda la calle' })).status,
+      ).toBe(200);
+      expect((await patch({ type: 'otro' })).status).toBe(200);
+      expect((await patch({ type: 'obras' })).status).toBe(400);
+    } finally {
+      await db.update(reportTypes).set({ active: true }).where(eq(reportTypes.slug, 'obras'));
+    }
+  });
+
+  it('un aviso con fecha ya vencida se puede editar si se reenvía la misma fecha', async () => {
+    const id = await createReport();
+    await as(admin.token).post(`/api/admin/reports/${id}/accept`);
+    await db
+      .update(reports)
+      .set({ expectedEndDate: sql`CURRENT_DATE - 2` })
+      .where(eq(reports.id, id));
+    const rows = (await db.execute(sql`SELECT to_char(CURRENT_DATE - 2, 'YYYY-MM-DD') AS d`))
+      .rows as { d: string }[];
+    const d = rows[0]!.d;
+    const res = await request(app)
+      .patch(`/api/admin/reports/${id}`)
+      .set('Authorization', `Bearer ${admin.token}`)
+      .send({ description: 'Descripción corregida del aviso', expectedEndDate: d });
+    expect(res.status).toBe(200);
+  });
+
+  it('el filtro por tipo también se aplica en la pestaña revisar', async () => {
+    const id = await createReport();
+    await as(admin.token).post(`/api/admin/reports/${id}/accept`);
+    await db
+      .update(reports)
+      .set({ expectedEndDate: sql`CURRENT_DATE - 1` })
+      .where(eq(reports.id, id));
+    expect(
+      (await as(admin.token).get('/api/admin/reports?status=revisar&type=obras')).body.reports,
+    ).toHaveLength(1);
+    expect(
+      (await as(admin.token).get('/api/admin/reports?status=revisar&type=otro')).body.reports,
+    ).toHaveLength(0);
   });
 });

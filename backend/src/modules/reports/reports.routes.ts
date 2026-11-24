@@ -18,8 +18,8 @@ const upload = multer({
 const singlePhoto: RequestHandler = (req, res, next) =>
   upload.single('photo')(req, res, (err: unknown) => {
     if (!err) return next();
-    if (err instanceof multer.MulterError) return next(new HttpError(400, PHOTO_ERROR));
-    next(err);
+    // Errores de multer (tamaño) y de busboy (formulario cortado o mal formado): siempre 400.
+    next(new HttpError(400, PHOTO_ERROR));
   });
 
 export function reportsRoutes(deps: {

@@ -47,4 +47,16 @@ describe('loadConfig', () => {
     ).toThrow(/SUPABASE_SERVICE_ROLE_KEY/);
     expect(() => loadConfig({ ...base, PHOTO_STORAGE: 'supabase' })).toThrow(/SUPABASE_URL/);
   });
+
+  it('sin GEMINI_API_KEY la IA queda desactivada (geminiApiKey undefined)', () =>
+    expect(loadConfig(base).geminiApiKey).toBeUndefined());
+
+  it('GEMINI_MODEL por defecto es gemini-3.5-flash-lite con gemini-3.5-flash de respaldo', () =>
+    expect(loadConfig(base).geminiModels).toEqual(['gemini-3.5-flash-lite', 'gemini-3.5-flash']));
+
+  it('GEMINI_MODEL admite una lista separada por comas', () => {
+    const c = loadConfig({ ...base, GEMINI_API_KEY: 'g', GEMINI_MODEL: 'a, b' });
+    expect(c.geminiApiKey).toBe('g');
+    expect(c.geminiModels).toEqual(['a', 'b']);
+  });
 });

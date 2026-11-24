@@ -87,6 +87,8 @@ GitHub Actions ejecuta todo esto en cada push (`.github/workflows/ci.yml`).
 | `JWT_SECRET` | Firma de las sesiones (mínimo 32 caracteres). El back no arranca sin ella |
 | `CORS_ORIGINS` | URLs del front permitidas, separadas por comas |
 | `ORS_API_KEY` | Clave gratuita de OpenRouteService (HeiGIT), para calcular rutas y buscar direcciones. El back no arranca sin ella |
+| `GEMINI_API_KEY` | Clave gratuita de Gemini (Google AI Studio) para el asistente y la ayuda de moderación. Opcional: sin ella la IA queda desactivada y el resto funciona |
+| `GEMINI_MODEL` | Modelos de Gemini en orden de preferencia, separados por comas. Por defecto `gemini-3.5-flash-lite,gemini-3.5-flash` |
 | `ORS_BASE_URL` | Opcional. Por defecto `https://api.heigit.org` |
 | `PHOTO_STORAGE` | Dónde se guardan las fotos de los avisos: `local` (disco, por defecto) o `supabase` (producción) |
 | `PHOTOS_DIR` | Carpeta de fotos con `PHOTO_STORAGE=local` (por defecto `./uploads`) |

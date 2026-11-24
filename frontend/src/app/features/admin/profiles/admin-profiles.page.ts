@@ -4,11 +4,10 @@ import type { AdminProfile, ProfileInput } from '../../../core/admin/admin.model
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { closeDialog, openDialog } from '../../../core/dialog';
 import type { ProfileSettings } from '../../../core/routing/routing.models';
-import { AdminNav } from '../admin-nav/admin-nav';
 
 @Component({
   selector: 'app-admin-profiles-page',
-  imports: [AdminNav],
+  imports: [],
   templateUrl: './admin-profiles.page.html',
 })
 export class AdminProfilesPage implements OnInit {

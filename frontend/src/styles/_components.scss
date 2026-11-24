@@ -76,3 +76,44 @@
 .za-auth__logo {
   margin-bottom: 1rem;
 }
+
+// Back-Office
+.za-stat {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.za-table {
+  background: #fff;
+  border: 1px solid var(--za-linea);
+  border-radius: 18px;
+  overflow: hidden;
+  border-collapse: separate;
+  border-spacing: 0;
+  > thead > tr > th {
+    background: var(--za-cierzo);
+    border-bottom: 1px solid var(--za-linea);
+  }
+  > :not(caption) > * > * {
+    padding: 0.85rem 0.9rem;
+  }
+  > tbody > tr {
+    height: 52px;
+  }
+  > tbody > tr:last-child > * {
+    border-bottom: 0;
+  }
+}
+
+.za-dialog {
+  border: 0;
+  border-radius: 18px;
+  padding: 1.5rem;
+  max-width: min(560px, calc(100vw - 2rem));
+  box-shadow: 0 12px 32px rgba(29, 36, 51, 0.3);
+  &::backdrop {
+    background: rgba(29, 36, 51, 0.5);
+  }
+}

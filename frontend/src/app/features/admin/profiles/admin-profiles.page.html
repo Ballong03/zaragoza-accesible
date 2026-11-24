@@ -1,4 +1,3 @@
-<app-admin-nav />
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h2 mb-0">Perfiles de movilidad</h1>
   <button type="button" class="btn btn-primary" (click)="openForm()">Nuevo perfil</button>
@@ -15,7 +14,7 @@
 
 @if (profiles(); as list) {
   <div class="table-responsive">
-    <table class="table align-middle">
+    <table class="table align-middle za-table">
       <caption>Los perfiles que usa algún usuario no se pueden borrar: desactívalos para ocultarlos.</caption>
       <thead>
         <tr>
@@ -38,7 +37,7 @@
             <td>{{ p.settings.maxInclinePct !== undefined ? p.settings.maxInclinePct + ' %' : '—' }}</td>
             <td>{{ kerbCmOf(p) !== null ? kerbCmOf(p) + ' cm' : '—' }}</td>
             <td>{{ p.usersCount }}</td>
-            <td>{{ p.active ? 'Activo' : 'Inactivo' }}</td>
+            <td><span class="za-pill" [class.za-pill--verde]="p.active" [class.za-pill--neutro]="!p.active">{{ p.active ? 'Activo' : 'Inactivo' }}</span></td>
             <td class="d-flex flex-wrap gap-1">
               <button type="button" class="btn btn-sm btn-outline-primary" (click)="openForm(p)"
                       [attr.aria-label]="'Editar ' + p.name">Editar</button>
@@ -57,7 +56,7 @@
   <p class="text-body-secondary">Cargando…</p>
 }
 
-<dialog #formDialog class="border rounded p-4" aria-labelledby="perfil-form-titulo">
+<dialog #formDialog class="za-dialog" aria-labelledby="perfil-form-titulo">
   <h2 id="perfil-form-titulo" class="h5">{{ editingId() ? 'Editar perfil' : 'Nuevo perfil' }}</h2>
   <form (submit)="$event.preventDefault(); save()" novalidate>
     <div class="mb-3">
@@ -127,7 +126,7 @@
   </form>
 </dialog>
 
-<dialog #confirmDialog class="border rounded p-4" aria-labelledby="perfil-borrar-titulo" (cancel)="toDelete.set(null)">
+<dialog #confirmDialog class="za-dialog" aria-labelledby="perfil-borrar-titulo" (cancel)="toDelete.set(null)">
   <h2 id="perfil-borrar-titulo" class="h5">¿Borrar el perfil «{{ toDelete()?.name }}»? Esta acción no se puede deshacer.</h2>
   <div class="d-flex gap-2 justify-content-end mt-3">
     <button type="button" class="btn btn-outline-secondary" (click)="cancelDelete()">Cancelar</button>

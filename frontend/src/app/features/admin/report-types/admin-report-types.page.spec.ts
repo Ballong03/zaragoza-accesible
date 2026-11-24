@@ -77,6 +77,8 @@ describe('AdminReportTypesPage', () => {
   it('lista los tipos con estado y número de avisos; Borrar deshabilitado si tiene avisos', async () => {
     setup();
     const { el, row, btnIn } = await render();
+    // La navegación la pinta AdminShell, no cada página.
+    expect(el.querySelector('nav[aria-label="Administración"]')).toBeNull();
     expect(el.querySelector('h1')?.textContent).toContain('Tipos de aviso');
     expect(row('Obras').textContent).toContain('Sí');
     expect(row('Obras').textContent).toContain('25 m');
@@ -185,5 +187,13 @@ describe('AdminReportTypesPage', () => {
     await settle();
     expect(api.createType).not.toHaveBeenCalled();
     expect(el.querySelector('#tipo-radio')?.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('el estado del tipo es una píldora: Activo en verde e Inactivo en neutro', async () => {
+    setup();
+    const { el } = await render();
+    const pills = [...el.querySelectorAll('tbody .za-pill')].map((p) => [p.textContent!.trim(), p.className]);
+    expect(pills.some(([t, c]) => t === 'Activo' && c!.includes('za-pill--verde'))).toBe(true);
+    expect(pills.some(([t, c]) => t === 'Inactivo' && c!.includes('za-pill--neutro'))).toBe(true);
   });
 });

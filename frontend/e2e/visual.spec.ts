@@ -108,3 +108,45 @@ test.describe('tablas del Back-Office', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 });
+
+test.describe('mapa: foco y marcadores', () => {
+  const report = {
+    id: 'r1', lon: -0.8834, lat: 41.6517, description: 'Zanja', status: 'aceptado', hasPhoto: false, expectedEndDate: null,
+    createdAt: '2026-11-24T10:00:00Z', type: { slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true },
+  };
+
+  test('el foco del teclado en el mapa se dibuja hacia dentro (visible aunque el mapa ocupe toda la pantalla)', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await mockMapApi(page);
+    await page.goto('/');
+    const map = page.locator('.leaflet-container');
+    await map.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(map).toBeFocused();
+    expect(await map.evaluate((el) => getComputedStyle(el).outlineOffset)).toBe('-3px');
+    expect(await map.evaluate((el) => getComputedStyle(el).boxShadow)).toContain('inset');
+  });
+
+  test('la chincheta del aviso apunta al lugar y el emoticono va derecho', async ({ page }) => {
+    await mockMapApi(page);
+    await page.route('**/api/reports/active', (r) => r.fulfill({ json: { reports: [report] } }));
+    await page.goto('/');
+    const pin = page.locator('.report-marker .za-pin');
+    await expect(pin).toBeVisible();
+    // La gota está girada -45°: matrix(cos, sin, ...) con sin negativo.
+    const t = await pin.evaluate((el) => getComputedStyle(el).transform);
+    const [a, b] = t.replace(/matrix\(|\)/g, '').split(',').map(Number) as [number, number];
+    expect(a).toBeCloseTo(Math.SQRT1_2, 2);
+    expect(b).toBeCloseTo(-Math.SQRT1_2, 2);
+    // El emoticono no queda inclinado: su rectángulo es casi cuadrado y su centro está sobre la gota.
+    const emoji = page.locator('.report-marker .za-pin > span');
+    const pb = (await pin.boundingBox())!;
+    const eb = (await emoji.boundingBox())!;
+    expect(Math.abs(eb.x + eb.width / 2 - (pb.x + pb.width / 2))).toBeLessThan(2);
+    // La punta (abajo en el centro) coincide con el punto del aviso.
+    const marker = (await page.locator('.report-marker').boundingBox())!;
+    const tipY = pb.y + pb.height;
+    expect(Math.abs(tipY - (marker.y + marker.height))).toBeLessThan(3);
+  });
+});

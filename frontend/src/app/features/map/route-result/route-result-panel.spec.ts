@@ -122,4 +122,15 @@ describe('RouteResultPanel', () => {
   it('el % sin datos de superficie va en una .za-pill--neutro', () => {
     expect(render(base).querySelector('.za-pill--neutro')?.textContent).toContain('Un 20 % del recorrido no tiene datos de superficie.');
   });
+
+  it('las listas sin viñetas conservan su semántica (role=list) para VoiceOver', () => {
+    const el = render({
+      ...base,
+      nearbyReports: [
+        { id: '1', lon: 0, lat: 0, description: 'Zanja', status: 'aceptado', hasPhoto: false, expectedEndDate: null, createdAt: '2026-11-24T10:00:00Z', type: { slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true } },
+      ],
+    });
+    expect(el.querySelector('ol')?.getAttribute('role')).toBe('list');
+    expect(el.querySelector('ul[aria-labelledby="avisos-en-ruta"]')?.getAttribute('role')).toBe('list');
+  });
 });

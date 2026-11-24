@@ -109,4 +109,16 @@ describe('AdminReportsPage', () => {
     expect(tab.getAttribute('aria-pressed')).toBe('true');
     expect(el.textContent).toContain('No hay avisos en esta lista.');
   });
+
+  it('tras moderar, el foco pasa al siguiente aviso; si no quedan, al título', async () => {
+    const second = { ...pending, id: 'p2', description: 'Ascensor parado en Delicias' };
+    let calls = 0;
+    setup({ adminList: vi.fn(async () => (calls++ === 0 ? [pending, second] : [])) });
+    const { el, click } = await render();
+    await click('Aceptar');
+    expect(document.activeElement?.tagName).toBe('H2');
+    expect(document.activeElement?.closest('li')?.textContent).toContain('Ascensor parado en Delicias');
+    await click('Aceptar');
+    expect(document.activeElement).toBe(el.querySelector('h1'));
+  });
 });

@@ -41,6 +41,7 @@ function setup(create: (fd: FormData) => Promise<unknown> = async () => ({ id: '
 
 async function render() {
   const f = TestBed.createComponent(NewReportPage);
+  document.body.appendChild(f.nativeElement);
   for (let i = 0; i < 3; i++) {
     f.detectChanges();
     await f.whenStable();
@@ -152,5 +153,20 @@ describe('NewReportPage', () => {
     const btn = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     expect(btn.disabled).toBe(false);
     expect(btn.textContent).toContain('Enviar aviso');
+  });
+
+  it('al enviar con errores, el foco va al primer campo con error y el lugar queda marcado como no válido', async () => {
+    setup();
+    const { el, page, set, submit } = await render();
+    set('#descripcion', 'Valla de obras en la acera');
+    await submit();
+    const lugar = el.querySelector('#lugar')!;
+    expect(document.activeElement).toBe(lugar);
+    expect(lugar.getAttribute('aria-invalid')).toBe('true');
+    expect(lugar.getAttribute('aria-describedby')).toContain('lugar-error');
+    page.place.set(coso);
+    set('#descripcion', 'corta');
+    await submit();
+    expect(document.activeElement?.id).toBe('descripcion');
   });
 });

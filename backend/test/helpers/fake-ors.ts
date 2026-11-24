@@ -14,7 +14,11 @@ export interface FakeOrs extends OrsClient {
   reverseLabel: string | null;
 }
 
-export function fakeOrs(script: DirectionsScript = {}): FakeOrs {
+/** failWhenAvoid: cualquier petición con avoid_polygons responde «sin ruta» (aviso imposible de esquivar). */
+export function fakeOrs(
+  script: DirectionsScript = {},
+  opts: { failWhenAvoid?: boolean } = {},
+): FakeOrs {
   const fake: FakeOrs = {
     calls: [],
     places: [],
@@ -22,6 +26,12 @@ export function fakeOrs(script: DirectionsScript = {}): FakeOrs {
     async directions(orsProfile, body) {
       const b = body as { options?: unknown };
       fake.calls.push({ orsProfile, body: b });
+      if (
+        opts.failWhenAvoid &&
+        (b.options as { avoid_polygons?: unknown } | undefined)?.avoid_polygons
+      ) {
+        throw new OrsError('no-route', 'Sin ruta');
+      }
       const key = (
         orsProfile === 'wheelchair' && b.options ? 'wheelchair+restr' : orsProfile
       ) as keyof DirectionsScript;

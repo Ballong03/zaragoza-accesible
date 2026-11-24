@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { ReportsApiService } from '../../../core/reports/reports-api.service';
@@ -20,6 +20,8 @@ const MAX_PHOTO = 5 * 1024 * 1024;
 export class NewReportPage implements OnInit {
   private readonly api = inject(ReportsApiService);
   private readonly routing = inject(RoutingApiService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly types = signal<PublicReportType[]>([]);
   protected readonly typeSlug = signal('');
@@ -96,7 +98,15 @@ export class NewReportPage implements OnInit {
     this.submitted.set(true);
     this.error.set(null);
     this.sent.set(false);
-    if (this.placeError() || this.descriptionError() || this.photoError() || this.saving()) return;
+    if (this.placeError() || this.descriptionError() || this.photoError()) {
+      // Lleva al primer campo con error para que el lector de pantalla lo lea (con su mensaje).
+      const id = this.placeError() ? 'lugar' : this.descriptionError() ? 'descripcion' : 'foto';
+      afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`#${id}`)?.focus(), {
+        injector: this.injector,
+      });
+      return;
+    }
+    if (this.saving()) return;
     const place = this.place()!;
     const fd = new FormData();
     fd.set('type', this.typeSlug());

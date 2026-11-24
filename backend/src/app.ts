@@ -10,6 +10,7 @@ import { createOrsClient, type OrsClient } from './modules/routing/ors-client.js
 import { geocodeRoutes, routingRoutes } from './modules/routing/routing.routes.js';
 import { mobilityRoutes } from './modules/me/mobility.routes.js';
 import { createPhotoStorage, type PhotoStorage } from './modules/reports/photo-storage.js';
+import { adminReportsRoutes } from './modules/reports/admin-reports.routes.js';
 import { reportsRoutes } from './modules/reports/reports.routes.js';
 import { reportTypesRoutes } from './modules/reports/report-types.routes.js';
 import { profilesRoutes } from './modules/profiles/profiles.routes.js';
@@ -100,6 +101,7 @@ export function createApp({
     }),
     geocodeRoutes({ ors }),
   );
+  app.use('/api/admin/reports', adminReportsRoutes({ db, jwtSecret: config.jwtSecret, photos }));
   app.use('/api/admin', adminRoutes({ db, jwtSecret: config.jwtSecret }));
 
   app.use(notFound);

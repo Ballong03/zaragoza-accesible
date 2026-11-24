@@ -1,7 +1,10 @@
 import { afterNextRender, Component, ElementRef, inject, Injector, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AdminNav } from '../admin-nav/admin-nav';
+import { AdminApiService } from '../../../core/admin/admin-api.service';
+import type { AdminReportType } from '../../../core/admin/admin.models';
 import { apiErrorMessage } from '../../../core/api/api-error';
+import { closeDialog, openDialog } from '../../../core/dialog';
 import { formatDate } from '../../../core/reports/report-format';
 import { ReportsApiService } from '../../../core/reports/reports-api.service';
 import type { AdminReport, AdminStatusFilter } from '../../../core/reports/reports.models';
@@ -26,6 +29,8 @@ const TABS: { id: AdminStatusFilter; label: string }[] = [
 export class AdminReportsPage implements OnInit, OnDestroy {
   private readonly api = inject(ReportsApiService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
+  private readonly editDialog = viewChild.required<ElementRef<HTMLDialogElement>>('editDialog');
+  private readonly adminApi = inject(AdminApiService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
@@ -39,12 +44,71 @@ export class AdminReportsPage implements OnInit, OnDestroy {
   protected readonly status = signal('');
   protected readonly error = signal<string | null>(null);
   protected readonly confirm = signal<Confirm | null>(null);
+  protected readonly types = signal<AdminReportType[]>([]);
+  protected readonly typeFilter = signal('');
+  // Edición
+  protected readonly editing = signal<AdminReport | null>(null);
+  protected readonly editType = signal('');
+  protected readonly editDescription = signal('');
+  protected readonly editEndDate = signal('');
   protected readonly formatDate = formatDate;
   protected readonly today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 
-  ngOnInit(): Promise<void> {
-    return this.load();
+  async ngOnInit(): Promise<void> {
+    this.adminApi
+      .reportTypes()
+      .then((t) => this.types.set(t))
+      .catch(() => undefined);
+    await this.load();
   }
+
+  protected async setTypeFilter(e: Event): Promise<void> {
+    this.typeFilter.set((e.target as HTMLSelectElement).value);
+    await this.load();
+  }
+
+  protected activeTypes(): AdminReportType[] {
+    return this.types().filter((t) => t.active);
+  }
+
+  protected startEdit(r: AdminReport): void {
+    this.editing.set(r);
+    this.editType.set(r.type.slug);
+    this.editDescription.set(r.description);
+    this.editEndDate.set(r.expectedEndDate ?? '');
+    openDialog(this.editDialog().nativeElement);
+  }
+
+  protected cancelEdit(): void {
+    closeDialog(this.editDialog().nativeElement);
+    this.editing.set(null);
+  }
+
+  protected editValue(e: Event): string {
+    return (e.target as HTMLInputElement).value;
+  }
+
+  protected async saveEdit(): Promise<void> {
+    const r = this.editing();
+    if (!r) return;
+    const patch = {
+      type: this.editType(),
+      description: this.editDescription().trim(),
+      expectedEndDate: this.editEndDate() || null,
+    };
+    this.cancelEdit();
+    this.status.set('');
+    this.error.set(null);
+    try {
+      const updated = await this.api.update(r.id, patch);
+      this.reports.update((list) => (list ?? []).map((x) => (x.id === r.id ? updated : x)));
+      this.status.set('Aviso actualizado.');
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+      await this.load();
+    }
+  }
+
 
   protected async selectTab(id: AdminStatusFilter): Promise<void> {
     this.tab.set(id);
@@ -56,7 +120,7 @@ export class AdminReportsPage implements OnInit, OnDestroy {
   private async load(): Promise<void> {
     this.reports.set(null);
     try {
-      const list = await this.api.adminList(this.tab());
+      const list = await this.api.adminList(this.tab(), this.typeFilter() || undefined);
       this.reports.set(list);
       if (this.tab() === 'pendiente') this.pendingCount.set(list.length);
       for (const r of list.filter((x) => x.hasPhoto && !this.photos()[x.id])) {

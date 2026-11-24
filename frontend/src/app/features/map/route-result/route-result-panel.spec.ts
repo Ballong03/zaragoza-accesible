@@ -98,4 +98,28 @@ describe('RouteResultPanel', () => {
     expect(el.textContent).toContain('Semáforo sonoro sin sonido');
     expect(render(base).textContent).not.toContain('Avisos en tu ruta');
   });
+
+  it('muestra la duración destacada en .za-route-duration y la distancia al lado', () => {
+    const el = render(base);
+    expect(el.querySelector('.za-route-duration')?.textContent?.trim()).toBe('12 min');
+    expect(el.querySelector('.za-route-distance')?.textContent).toContain('958 m');
+  });
+
+  it('el número de avisos cerca va en una .za-pill--ladrillo sin emoticonos', () => {
+    const el = render({
+      ...base,
+      nearbyReports: [
+        { id: '1', lon: 0, lat: 0, description: 'Zanja', status: 'aceptado', hasPhoto: false, expectedEndDate: null, createdAt: '2026-11-24T10:00:00Z', type: { slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true } },
+      ],
+    });
+    const pill = el.querySelector('.za-pill--ladrillo')!;
+    expect(pill.textContent).toContain('Hay 1 aviso cerca de tu ruta.');
+    expect(pill.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+    // La lista de avisos sí conserva el emoticono del tipo.
+    expect(el.querySelector('ul[aria-labelledby="avisos-en-ruta"]')?.textContent).toContain('🚧');
+  });
+
+  it('el % sin datos de superficie va en una .za-pill--neutro', () => {
+    expect(render(base).querySelector('.za-pill--neutro')?.textContent).toContain('Un 20 % del recorrido no tiene datos de superficie.');
+  });
 });

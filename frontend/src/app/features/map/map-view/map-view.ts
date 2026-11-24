@@ -32,6 +32,8 @@ export class MapView implements OnDestroy {
   private map?: L.Map;
   private readonly layers = L.layerGroup();
   private readonly reportLayer = L.layerGroup();
+  /** Capa propia para el punto de "Ver en el mapa": drawReports() no la borra. */
+  private readonly focusLayer = L.layerGroup();
 
   constructor() {
     afterNextRender(() => {
@@ -41,6 +43,7 @@ export class MapView implements OnDestroy {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(this.map);
       this.reportLayer.addTo(this.map);
+      this.focusLayer.addTo(this.map);
       this.layers.addTo(this.map);
       this.map.on('click', (e: L.LeafletMouseEvent) => {
         if (this.pickMode()) this.picked.emit({ lon: e.latlng.lng, lat: e.latlng.lat });
@@ -50,7 +53,7 @@ export class MapView implements OnDestroy {
       const f = this.focus();
       if (f) {
         this.map.setView([f.lat, f.lon], 18, { animate: false });
-        L.circle([f.lat, f.lon], { radius: 20, color: '#b02a37', weight: 3, fillOpacity: 0.1 }).addTo(this.reportLayer);
+        L.circle([f.lat, f.lon], { radius: 20, color: '#b02a37', weight: 3, fillOpacity: 0.1 }).addTo(this.focusLayer);
       }
     });
     effect(() => {

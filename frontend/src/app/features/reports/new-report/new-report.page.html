@@ -23,7 +23,9 @@
       </div>
 
       <div class="mb-2">
-        <app-place-autocomplete label="Lugar" inputId="lugar" [(value)]="place" />
+        <app-place-autocomplete label="Lugar" inputId="lugar" [(value)]="place"
+                                [invalid]="!!(submitted() && placeError())"
+                                [describedBy]="submitted() && placeError() ? 'lugar-error' : null" />
         @if (submitted() && placeError(); as msg) {
           <div class="invalid-feedback d-block" id="lugar-error">{{ msg }}</div>
         }

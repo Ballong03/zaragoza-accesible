@@ -1,7 +1,7 @@
 <nav aria-label="Administración" class="mb-3">
   <a routerLink="/admin">Panel</a> · <strong aria-current="page">Avisos</strong>
 </nav>
-<h1 class="h2 mb-3">Avisos</h1>
+<h1 class="h2 mb-3" tabindex="-1">Avisos</h1>
 
 <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filtrar avisos por estado">
   @for (t of tabs; track t.id) {
@@ -34,7 +34,7 @@
             <img [src]="src" [alt]="'Foto del aviso: ' + r.type.name" width="200" height="150" class="rounded object-fit-cover" />
           }
           <div class="flex-grow-1">
-            <h2 class="h5 card-title"><span aria-hidden="true">{{ r.type.icon }}</span> {{ r.type.name }}</h2>
+            <h2 class="h5 card-title" tabindex="-1"><span aria-hidden="true">{{ r.type.icon }}</span> {{ r.type.name }}</h2>
             <p class="mb-1">{{ r.description }}</p>
             <p class="small text-body-secondary mb-1">
               Enviado el {{ formatDate(r.createdAt) }}

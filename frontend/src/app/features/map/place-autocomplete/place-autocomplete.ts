@@ -19,6 +19,9 @@ export class PlaceAutocomplete {
   readonly label = input.required<string>();
   readonly inputId = input.required<string>();
   readonly value = model<Place | null>(null);
+  /** Para mostrar un error del formulario que contiene el campo. */
+  readonly invalid = input(false);
+  readonly describedBy = input<string | null>(null);
 
   private readonly api = inject(RoutingApiService);
   private readonly queries = new Subject<string>();

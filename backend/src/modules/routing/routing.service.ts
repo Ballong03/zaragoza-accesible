@@ -84,6 +84,38 @@ export async function computeRoute(
       throw orsToHttpError(err);
     }
   }
+
+  // Último recurso: si los avisos impiden toda ruta (p. ej. obras en la única entrada), se da la ruta
+  // sin esquivarlos, avisando y listando los avisos que quedan junto a ella (spec §7.1).
+  if (avoid) {
+    const level: RouteLevel =
+      profile.settings.orsProfile === 'wheelchair' ? 'wheelchair-basic' : 'walking';
+    const { orsProfile, body } = buildDirectionsBody(
+      profile.settings,
+      req.overrides ?? {},
+      req.from,
+      req.to,
+      level,
+    );
+    try {
+      const geojson = await deps.ors.directions(orsProfile, body);
+      const result = toRouteResult(geojson, {
+        profileSlug: profile.slug,
+        status: 'fallback',
+        maxInclinePct,
+      });
+      result.warnings.unshift({
+        kind: 'limits',
+        distanceM: 0,
+        message:
+          'No hay forma de evitar todos los avisos: esta ruta pasa junto a un problema avisado. Revisa los avisos de tu ruta.',
+      });
+      result.nearbyReports = await reportsNearRoute(deps.db, result.geometry, []);
+      return result;
+    } catch (err) {
+      if (!(err instanceof OrsError && err.kind === 'no-route')) throw orsToHttpError(err);
+    }
+  }
   throw new HttpError(404, NO_ROUTE);
 }
 

@@ -19,8 +19,8 @@ const withSteps = fixture<OrsGeojson>('ors-with-steps');
 const espana = { lon: -0.8834, lat: 41.6517 };
 const aragon = { lon: -0.8835, lat: 41.6468 };
 
-async function setup(script: DirectionsScript, routeRateLimit = 10_000) {
-  const ors = fakeOrs(script);
+async function setup(script: DirectionsScript, routeRateLimit = 10_000, failWhenAvoid = false) {
+  const ors = fakeOrs(script, { failWhenAvoid });
   const app = createApp({
     config: testConfig(),
     db: await getTestDb(),
@@ -262,6 +262,39 @@ describe('POST /api/routes', () => {
       const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
       const names = res.body.nearbyReports.map((r: { description: string }) => r.description);
       expect(names).not.toContain('Obras esquivadas');
+    });
+
+    it('si ningún nivel puede esquivar los avisos, da la ruta sin esquivarlos, avisa y los lista', async () => {
+      const db = await getTestDb();
+      await resetDb(db);
+      const [lon, lat] = ok.features[0]!.geometry.coordinates[5]!;
+      await insertReport(db, {
+        lon: lon + 0.0001,
+        lat,
+        type: 'obras',
+        description: 'Obras en la única entrada',
+      });
+      const { post, ors } = await setup(
+        { 'wheelchair+restr': ok, wheelchair: ok, 'foot-walking': ok },
+        10_000,
+        true,
+      );
+      const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('fallback');
+      expect(res.body.warnings[0]).toEqual({
+        kind: 'limits',
+        distanceM: 0,
+        message:
+          'No hay forma de evitar todos los avisos: esta ruta pasa junto a un problema avisado. Revisa los avisos de tu ruta.',
+      });
+      expect(res.body.nearbyReports.map((r: { description: string }) => r.description)).toEqual([
+        'Obras en la única entrada',
+      ]);
+      const last = ors.calls.at(-1)!;
+      expect(
+        (last.body.options as { avoid_polygons?: unknown } | undefined)?.avoid_polygons,
+      ).toBeUndefined();
     });
   });
 });

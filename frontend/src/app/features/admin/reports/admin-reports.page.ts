@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, ElementRef, inject, Injector, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { formatDate } from '../../../core/reports/report-format';
@@ -25,6 +25,8 @@ const TABS: { id: AdminStatusFilter; label: string }[] = [
 export class AdminReportsPage implements OnInit, OnDestroy {
   private readonly api = inject(ReportsApiService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly tabs = TABS;
   protected readonly tab = signal<AdminStatusFilter>('pendiente');
@@ -110,7 +112,9 @@ export class AdminReportsPage implements OnInit, OnDestroy {
     this.error.set(null);
     try {
       await action();
+      const index = (this.reports() ?? []).findIndex((x) => x.id === r.id);
       this.reports.update((list) => (list ?? []).filter((x) => x.id !== r.id));
+      this.focusAfterRemoval(index);
       if (this.tab() === 'pendiente') this.pendingCount.set(this.reports()!.length);
       this.status.set(done);
     } catch (err) {
@@ -119,6 +123,18 @@ export class AdminReportsPage implements OnInit, OnDestroy {
     } finally {
       this.busy.set(null);
     }
+  }
+
+  /** El botón pulsado desaparece con su aviso: el foco pasa al siguiente aviso o, si no quedan, al título. */
+  private focusAfterRemoval(index: number): void {
+    afterNextRender(
+      () => {
+        const headings = this.host.nativeElement.querySelectorAll<HTMLElement>('li.card h2');
+        const target = headings[Math.min(index, headings.length - 1)] ?? this.host.nativeElement.querySelector('h1');
+        target?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   ngOnDestroy(): void {

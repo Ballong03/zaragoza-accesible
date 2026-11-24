@@ -1,0 +1,56 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+@font-face{font-family:Atkinson;src:url(atkinson-hyperlegible-next-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Atkinson;src:url(atkinson-hyperlegible-next-latin-700-normal.woff2);font-weight:700}
+:root{--tinta:#1d2433;--ebro:#0b5f6e;--ebro-claro:#e3f0f2;--oro:#f2b632;--ladrillo:#9a3d1e;--cierzo:#f3f5f6;--linea:#c9d1d6}
+*{box-sizing:border-box}body{margin:0;font-family:Atkinson,system-ui,sans-serif;color:var(--tinta);font-size:17px;line-height:1.5;background:var(--cierzo)}
+header{background:var(--tinta);color:#fff}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:10px 24px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;color:#fff;text-decoration:none;letter-spacing:-.01em}
+nav{display:flex;align-items:center;gap:4px}
+nav a{color:#fff;text-decoration:none;padding:10px 14px;min-height:44px;display:inline-flex;align-items:center;border-radius:8px}
+nav a[aria-current]{box-shadow:inset 0 -3px 0 var(--oro);border-radius:0}
+.btn-oro{background:var(--oro);color:var(--tinta)!important;font-weight:700;border-radius:999px!important;padding:10px 18px!important;margin-left:8px}
+.cenefa{height:6px;background:var(--oro)}
+.stage{position:relative;height:calc(100vh - 76px)}#map{position:absolute;inset:0}
+.panel{position:absolute;z-index:500;top:20px;left:20px;width:380px;background:#fff;border-radius:18px;box-shadow:0 12px 32px rgba(29,36,51,.22);padding:22px}
+h1{font-size:26px;line-height:1.15;margin:0 0 4px;letter-spacing:-.015em}.sub{margin:0 0 16px;color:#46505f;font-size:15px}
+label{display:block;font-weight:700;font-size:15px;margin:10px 0 4px}
+.field{display:flex;align-items:center;gap:10px;border:2px solid var(--linea);border-radius:12px;padding:0 12px;min-height:48px;background:#fff}
+.field b{width:12px;height:12px;border-radius:50%;flex:none}.field span{color:var(--tinta)}
+.seg{display:flex;background:var(--cierzo);border-radius:12px;padding:4px;margin-top:6px;gap:4px}
+.seg button{flex:1;font:inherit;font-size:15px;border:0;background:none;border-radius:9px;min-height:44px;color:var(--tinta)}
+.seg button[aria-pressed=true]{background:#fff;font-weight:700;box-shadow:0 1px 4px rgba(29,36,51,.2);outline:2px solid var(--ebro)}
+.go{margin-top:16px;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--ebro);color:#fff;font:inherit;font-weight:700;font-size:18px}
+.res{margin-top:18px;border-top:1px solid var(--linea);padding-top:16px}
+.big{display:flex;align-items:baseline;gap:14px}.big strong{font-size:34px;letter-spacing:-.02em}.big span{color:#46505f}
+.chip{display:inline-flex;gap:6px;align-items:center;background:#fbeee8;color:var(--ladrillo);font-weight:700;font-size:15px;border-radius:999px;padding:4px 12px;margin-top:8px}
+.ok{background:var(--ebro-claro);color:var(--ebro)}
+.pin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--ladrillo);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:grid;place-items:center}
+.pin i{transform:rotate(45deg);display:grid}
+.fab{position:absolute;z-index:500;right:20px;bottom:28px;background:var(--oro);color:var(--tinta);font-weight:700;border-radius:999px;padding:14px 22px;box-shadow:0 8px 20px rgba(29,36,51,.3)}
+@media (max-width:600px){nav{display:none}.panel{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:20px 20px 0 0;padding:18px}.panel:before{content:'';display:block;width:44px;height:5px;border-radius:3px;background:var(--linea);margin:-6px auto 12px}.fab{display:none}.bar{padding:10px 16px}.res{display:none}h1{font-size:23px}}
+</style></head><body>
+<header><div class="bar"><a class="brand" href="#"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#0b5f6e"/><path d="M15 4l3.2 7.8L26 15l-7.8 3.2L15 26l-3.2-7.8L4 15l7.8-3.2z" fill="#f2b632"/><circle cx="15" cy="15" r="3" fill="#0b5f6e"/></svg>Zaragoza Accesible</a>
+<nav><a aria-current="page" href="#">Mapa</a><a href="#">Mi cuenta</a><a href="#">Administración</a><a class="btn-oro" href="#">Avisar de un problema</a></nav></div><div class="cenefa"></div></header>
+<div class="stage"><div id="map"></div>
+<section class="panel"><h1>¿A dónde vas?</h1><p class="sub">Rutas que evitan obras, escaleras y ascensores averiados.</p>
+<label>Desde</label><div class="field"><b style="background:var(--ebro)"></b><span>Plaza del Pilar</span></div>
+<label>Hasta</label><div class="field"><b style="background:var(--ladrillo)"></b><span>Estación Delicias</span></div>
+<label>Me desplazo</label><div class="seg"><button aria-pressed="true">Silla de ruedas</button><button>Andador</button><button>A pie</button></div>
+<button class="go">Buscar ruta accesible</button>
+<div class="res"><div class="big"><strong>34 min</strong><span>2,6 km · sin escaleras</span></div>
+<span class="chip">Evita 2 obras en el camino</span><br><span class="chip ok">Pendiente máxima 4 %</span></div></section>
+<span class="fab">Avisar de un problema</span></div>
+<script src="leaflet.js"></script><script>
+const m=L.map('map',{zoomControl:false}).setView([41.652,-0.892],15);L.control.zoom({position:innerWidth<600?'topright':'bottomleft'}).addTo(m);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(m);
+const r=[[41.6565,-0.8786],[41.6553,-0.8810],[41.6541,-0.8848],[41.6527,-0.8890],[41.6513,-0.8935],[41.6500,-0.8980],[41.6510,-0.9030],[41.6545,-0.9080],[41.6588,-0.9110]];
+L.polyline(r,{color:'#fff',weight:11}).addTo(m);L.polyline(r,{color:'#0b5f6e',weight:6}).addTo(m);
+const pin=(e)=>L.divIcon({className:'',html:'<div class="pin"><i>'+e+'</i></div>',iconSize:[34,34],iconAnchor:[17,34]});
+[[41.6548,-0.8868,'<svg width=16 height=16 viewBox="0 0 16 16" fill=white><path d="M7 1h2l4.5 12H2.5z"/><rect x=1 y=13 width=14 height=2 rx=1/></svg>'],[41.6492,-0.8960,'<svg width=16 height=16 viewBox="0 0 16 16" fill=white><path d="M4 6l2.5-3L9 6zM4 10l2.5 3L9 10z"/><rect x=10 y=2 width=2 height=12 rx=1/></svg>'],[41.6535,-0.8990,'<svg width=16 height=16 viewBox="0 0 16 16" fill=white><path d="M7 1h2l4.5 12H2.5z"/><rect x=1 y=13 width=14 height=2 rx=1/></svg>']].forEach(([a,b,e])=>L.marker([a,b],{icon:pin(e)}).addTo(m));
+L.circleMarker(r[0],{radius:9,color:'#fff',weight:3,fillColor:'#0b5f6e',fillOpacity:1}).addTo(m);
+L.circleMarker(r[r.length-1],{radius:9,color:'#fff',weight:3,fillColor:'#9a3d1e',fillOpacity:1}).addTo(m);
+innerWidth<600?m.fitBounds(r,{paddingTopLeft:[20,20],paddingBottomRight:[20,560]}):m.fitBounds(r,{paddingTopLeft:[440,40],paddingBottomRight:[40,40]});
+</script></body></html>

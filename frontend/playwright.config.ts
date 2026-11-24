@@ -24,6 +24,8 @@ export default defineConfig({
         JWT_SECRET: 'e2e-secret-'.padEnd(40, 'x'),
         // Las pruebas e2e no llaman a OpenRouteService (se simula con page.route); basta un valor.
         ORS_API_KEY: 'e2e-no-usada',
+        // Sin clave de Gemini: la IA queda desactivada (se prueba que la app funciona sin ella).
+        GEMINI_API_KEY: '',
         // Las e2e registran muchas cuentas seguidas desde la misma IP.
         AUTH_RATE_LIMIT: '1000',
         REPORT_RATE_LIMIT: '1000',

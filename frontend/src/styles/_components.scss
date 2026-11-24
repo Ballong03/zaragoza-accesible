@@ -121,3 +121,13 @@
     background: rgba(29, 36, 51, 0.5);
   }
 }
+
+// Sugerencias de la IA en la cola de moderación.
+.za-ai {
+  background: var(--za-ebro-claro);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+}
+.za-ai__list {
+  padding-left: 1.1rem;
+}

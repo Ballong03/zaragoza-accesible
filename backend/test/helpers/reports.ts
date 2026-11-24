@@ -11,6 +11,8 @@ export async function insertReport(
     type?: string;
     status?: 'pendiente' | 'aceptado' | 'resuelto';
     description?: string;
+    userId?: string;
+    createdAt?: Date;
   },
 ) {
   const t = await db.query.reportTypes.findFirst({
@@ -23,6 +25,8 @@ export async function insertReport(
       location: { x: opts.lon, y: opts.lat },
       description: opts.description ?? 'Aviso de prueba',
       status: opts.status ?? 'aceptado',
+      userId: opts.userId,
+      ...(opts.createdAt && { createdAt: opts.createdAt }),
     })
     .returning();
   return r!;

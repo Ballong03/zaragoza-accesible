@@ -52,6 +52,11 @@ describe('ReportsApiService', () => {
     const rs = api.resolve('r1');
     http.expectOne(`${environment.apiUrl}/admin/reports/r1/resolve`).flush({});
     await rs;
+    const an = api.analyze('r1');
+    const anReq = http.expectOne(`${environment.apiUrl}/admin/reports/r1/analyze`);
+    expect(anReq.request.method).toBe('POST');
+    anReq.flush({});
+    await an;
     const rm = api.remove('r1');
     const del = http.expectOne(`${environment.apiUrl}/admin/reports/r1`);
     expect(del.request.method).toBe('DELETE');

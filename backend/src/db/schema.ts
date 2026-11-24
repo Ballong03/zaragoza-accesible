@@ -82,6 +82,7 @@ export const reportTypes = pgTable('report_types', {
 });
 
 export const reportStatus = pgEnum('report_status', ['pendiente', 'aceptado', 'resuelto']);
+export const aiStatus = pgEnum('ai_status', ['pendiente', 'hecho', 'error']);
 
 export const reports = pgTable(
   'reports',
@@ -100,6 +101,10 @@ export const reports = pgTable(
     acceptedAt: timestamp('accepted_at', { withTimezone: true }),
     resolvedAt: timestamp('resolved_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Ayuda de moderación (§7.7): solo sugerencias, nunca cambian el estado del aviso. */
+    aiStatus: aiStatus('ai_status'),
+    aiAnalysis: jsonb('ai_analysis'),
+    aiAnalyzedAt: timestamp('ai_analyzed_at', { withTimezone: true }),
   },
   (t) => [
     index('reports_location_gix').using('gist', t.location),

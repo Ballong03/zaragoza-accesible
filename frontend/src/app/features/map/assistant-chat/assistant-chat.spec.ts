@@ -1,0 +1,269 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { AssistantApiService } from '../../../core/assistant/assistant-api.service';
+import type { AssistantReply } from '../../../core/assistant/assistant.models';
+import type { RouteResult } from '../../../core/routing/routing.models';
+import { AssistantChat } from './assistant-chat';
+
+const route: RouteResult = {
+  status: 'ok',
+  profile: 'carrito',
+  distanceM: 1800,
+  durationS: 1500,
+  geometry: [[-0.87, 41.65], [-0.89, 41.65]],
+  steps: [
+    { instruction: 'Camina hacia el oeste por Plaza del Pilar', name: 'Plaza del Pilar', distanceM: 250, durationS: 200 },
+    { instruction: 'Has llegado a tu destino', name: '', distanceM: 0, durationS: 0 },
+  ],
+  warnings: [],
+  unknownSurfacePct: 0,
+  nearbyReports: [],
+  dataNotice: 'Ruta calculada…',
+};
+const routeReply = (explanation: string | null): AssistantReply => ({
+  kind: 'route',
+  from: { label: 'Plaza del Pilar', lon: -0.87, lat: 41.65 },
+  to: { label: 'Aljafería', lon: -0.89, lat: 41.65 },
+  profile: 'carrito',
+  overrides: {},
+  route,
+  explanation,
+});
+
+function setup(ask: (body: unknown) => Promise<AssistantReply>) {
+  const api = { ask: vi.fn(ask) };
+  TestBed.configureTestingModule({
+    imports: [AssistantChat],
+    providers: [{ provide: AssistantApiService, useValue: api }],
+  });
+  return api;
+}
+async function settle(f: ReturnType<typeof TestBed.createComponent<AssistantChat>>) {
+  for (let i = 0; i < 3; i++) {
+    f.detectChanges();
+    await f.whenStable();
+    await new Promise((r) => setTimeout(r));
+  }
+  f.detectChanges();
+}
+async function render(profileSlug = 'silla-ruedas') {
+  const f = TestBed.createComponent(AssistantChat);
+  f.componentRef.setInput('profileSlug', profileSlug);
+  document.body.appendChild(f.nativeElement);
+  await settle(f);
+  const el = f.nativeElement as HTMLElement;
+  const type = (text: string) => {
+    const t = el.querySelector<HTMLTextAreaElement>('#pregunta')!;
+    t.value = text;
+    t.dispatchEvent(new Event('input'));
+    f.detectChanges();
+  };
+  const button = (name: string) => [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === name);
+  const send = async () => {
+    button('Enviar')!.click();
+    await settle(f);
+  };
+  return { f, el, type, send, button };
+}
+
+describe('AssistantChat', () => {
+  afterEach(() => {
+    const w = window as unknown as Record<string, unknown>;
+    delete w['SpeechRecognition'];
+    delete w['speechSynthesis'];
+    delete w['SpeechSynthesisUtterance'];
+  });
+
+  it('enviar añade el mensaje del usuario y la respuesta; la última respuesta está en aria-live', async () => {
+    const api = setup(async () => ({ kind: 'question', text: '¿Vas a pie o en silla?' }));
+    const { el, type, send } = await render('carrito');
+    expect(el.querySelector('label[for="pregunta"]')?.textContent).toContain('Escribe lo que necesitas');
+    expect(el.querySelector('#pregunta')?.getAttribute('aria-describedby')).toBe('pregunta-ejemplo');
+    type('Quiero ir al Pilar');
+    await send();
+    expect(api.ask).toHaveBeenCalledWith({ message: 'Quiero ir al Pilar', history: [], profileSlug: 'carrito' });
+    const items = [...el.querySelectorAll('ol[role="list"] > li')].map((li) => li.textContent!.trim());
+    expect(items[0]).toContain('Quiero ir al Pilar');
+    expect(items[1]).toContain('¿Vas a pie o en silla?');
+    expect(el.querySelector('[aria-live="polite"]')?.textContent).toContain('¿Vas a pie o en silla?');
+    expect(el.querySelector<HTMLTextAreaElement>('#pregunta')!.value).toBe('');
+  });
+
+  it('el segundo mensaje envía el historial de la conversación', async () => {
+    const api = setup(async () => ({ kind: 'question', text: '¿Desde dónde sales?' }));
+    const { type, send } = await render();
+    type('A la Aljafería');
+    await send();
+    type('Desde el Pilar');
+    await send();
+    expect(api.ask.mock.calls[1]![0]).toMatchObject({
+      message: 'Desde el Pilar',
+      history: [
+        { role: 'user', text: 'A la Aljafería' },
+        { role: 'assistant', text: '¿Desde dónde sales?' },
+      ],
+    });
+  });
+
+  it('una ruta emite routeReady y muestra la explicación', async () => {
+    setup(async () => routeReply('Sal del Pilar hacia el oeste.'));
+    const { f, el, type, send } = await render();
+    const emitted: unknown[] = [];
+    f.componentInstance.routeReady.subscribe((e) => emitted.push(e));
+    type('Del Pilar a la Aljafería');
+    await send();
+    const r = routeReply(null) as Extract<AssistantReply, { kind: 'route' }>;
+    expect(emitted).toEqual([{ from: r.from, to: r.to, profile: 'carrito', route }]);
+    expect(el.textContent).toContain('Sal del Pilar hacia el oeste.');
+    expect(el.textContent).toContain('De Plaza del Pilar a Aljafería');
+  });
+
+  it('explanation null → «No he podido redactar la explicación; estos son los pasos»', async () => {
+    setup(async () => routeReply(null));
+    const { el, type, send } = await render();
+    type('Del Pilar a la Aljafería');
+    await send();
+    expect(el.textContent).toContain('No he podido redactar la explicación; estos son los pasos');
+    expect(el.textContent).toContain('Camina hacia el oeste por Plaza del Pilar');
+  });
+
+  it('503 → mensaje en role=alert y el texto escrito se conserva', async () => {
+    setup(async () => {
+      throw new HttpErrorResponse({ status: 503, error: { error: 'El asistente no está disponible ahora. Usa la pestaña "Buscar ruta".' } });
+    });
+    const { el, type, send } = await render();
+    type('Del Pilar a la Aljafería');
+    await send();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('El asistente no está disponible ahora.');
+    expect(el.querySelector<HTMLTextAreaElement>('#pregunta')!.value).toBe('Del Pilar a la Aljafería');
+  });
+
+  it('sin SpeechRecognition no aparece «Dictar»; sin speechSynthesis no aparece «Escuchar»', async () => {
+    setup(async () => routeReply('Explicación'));
+    const { type, send, button } = await render();
+    expect(button('Dictar')).toBeUndefined();
+    type('x');
+    await send();
+    expect(button('Escuchar')).toBeUndefined();
+  });
+
+  it('con speechSynthesis, «Escuchar» lee la explicación en es-ES y «Detener» la para', async () => {
+    const spoken: { text: string; lang: string }[] = [];
+    const synth = { speak: vi.fn((u: { text: string; lang: string }) => spoken.push(u)), cancel: vi.fn() };
+    const w = window as unknown as Record<string, unknown>;
+    w['speechSynthesis'] = synth;
+    w['SpeechSynthesisUtterance'] = class {
+      lang = '';
+      constructor(public text: string) {}
+    };
+    setup(async () => routeReply('Sal del Pilar.'));
+    const { f, type, send, button } = await render();
+    type('x');
+    await send();
+    button('Escuchar')!.click();
+    await settle(f);
+    // Lee el título, los avisos (si los hay) y la explicación.
+    expect(spoken).toEqual([
+      expect.objectContaining({ text: 'De Plaza del Pilar a Aljafería. Sal del Pilar.', lang: 'es-ES' }),
+    ]);
+    button('Detener')!.click();
+    expect(synth.cancel).toHaveBeenCalled();
+  });
+
+  it('con SpeechRecognition, «Dictar» tiene aria-pressed y el resultado rellena el campo', async () => {
+    const created: { onresult: ((e: unknown) => void) | null; onend: (() => void) | null; lang: string }[] = [];
+    (window as unknown as Record<string, unknown>)['SpeechRecognition'] = class {
+      lang = '';
+      interimResults = true;
+      onresult: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      start = vi.fn();
+      stop = vi.fn();
+      constructor() {
+        created.push(this);
+      }
+    };
+    setup(async () => ({ kind: 'question', text: '?' }));
+    const { f, el, button } = await render();
+    const dictar = button('Dictar')!;
+    expect(dictar.getAttribute('aria-pressed')).toBe('false');
+    dictar.click();
+    await settle(f);
+    expect(created[0]!.lang).toBe('es-ES');
+    expect(button('Dictar')!.getAttribute('aria-pressed')).toBe('true');
+    created[0]!.onresult!({ results: [[{ transcript: 'Del Pilar a la Aljafería' }]] });
+    created[0]!.onend!();
+    await settle(f);
+    expect(el.querySelector<HTMLTextAreaElement>('#pregunta')!.value).toBe('Del Pilar a la Aljafería');
+    expect(button('Dictar')!.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('«Usar mi ubicación» envía here', async () => {
+    const geo = {
+      getCurrentPosition: (ok: (p: { coords: { longitude: number; latitude: number } }) => void) =>
+        ok({ coords: { longitude: -0.88, latitude: 41.65 } }),
+    };
+    Object.defineProperty(navigator, 'geolocation', { value: geo, configurable: true });
+    const api = setup(async () => ({ kind: 'question', text: '?' }));
+    const { f, type, send, button } = await render();
+    button('Usar mi ubicación')!.click();
+    await settle(f);
+    type('Llévame a la Aljafería');
+    await send();
+    expect(api.ask.mock.calls[0]![0]).toMatchObject({ here: { lon: -0.88, lat: 41.65 } });
+  });
+
+  it('campo vacío no envía', async () => {
+    const api = setup(async () => ({ kind: 'question', text: '?' }));
+    const { type, send } = await render();
+    type('   ');
+    await send();
+    expect(api.ask).not.toHaveBeenCalled();
+  });
+
+  it('una ruta alternativa muestra sus avisos sin depender de la IA (y los avisos cercanos)', async () => {
+    const reply = routeReply(null) as Extract<AssistantReply, { kind: 'route' }>;
+    reply.route = {
+      ...route,
+      status: 'fallback',
+      warnings: [{ kind: 'steps', distanceM: 19, message: 'La ruta incluye escaleras (≈ 19 m).' }],
+      nearbyReports: [
+        { id: 'n1', lon: 0, lat: 0, description: 'Valla en el Coso', status: 'aceptado', hasPhoto: false, expectedEndDate: null, createdAt: '2026-11-24T10:00:00Z', type: { slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true } },
+      ],
+    };
+    setup(async () => ({ ...reply, explanation: 'Todo perfecto, ruta sin obstáculos.' }));
+    const { el, type, send } = await render();
+    type('x');
+    await send();
+    const bubble = el.querySelector('ol[role="list"] > li:last-child')!;
+    expect(bubble.textContent).toContain('Ruta alternativa: no hay una ruta que cumpla todo tu perfil.');
+    expect(bubble.textContent).toContain('La ruta incluye escaleras (≈ 19 m).');
+    expect(bubble.textContent).toContain('Obras: Valla en el Coso');
+    expect(el.querySelector('[aria-live="polite"]')?.textContent).toContain('La ruta incluye escaleras');
+  });
+
+  it('dos respuestas iguales seguidas se vuelven a anunciar (nodo nuevo en la región aria-live)', async () => {
+    setup(async () => ({ kind: 'question', text: '¿A dónde quieres ir?' }));
+    const { el, type, send } = await render();
+    type('hola');
+    await send();
+    const first = el.querySelector('[aria-live="polite"] p')!;
+    expect(first.textContent).toContain('¿A dónde quieres ir?');
+    type('hola otra vez');
+    await send();
+    const second = el.querySelector('[aria-live="polite"] p')!;
+    expect(second.textContent).toContain('¿A dónde quieres ir?');
+    expect(second).not.toBe(first);
+  });
+
+  it('sin explicación, se anuncia el aviso y los pasos, no solo el título', async () => {
+    setup(async () => routeReply(null));
+    const { el, type, send } = await render();
+    type('x');
+    await send();
+    const live = el.querySelector('[aria-live="polite"]')!.textContent!;
+    expect(live).toContain('No he podido redactar la explicación; estos son los pasos');
+    expect(live).toContain('Camina hacia el oeste por Plaza del Pilar');
+  });
+});

@@ -96,3 +96,30 @@
     }
   }
 }
+
+// Pestañas «Buscar ruta» | «Pregúntame».
+.za-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 1rem;
+  background: $za-cierzo;
+  border: 1px solid $za-borde;
+  border-radius: 12px;
+}
+.za-tabs__tab {
+  flex: 1 1 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: $za-tinta;
+  font: inherit;
+  &[aria-selected='true'] {
+    background: #fff;
+    font-weight: 700;
+    outline: 2px solid $za-ebro;
+    outline-offset: -2px;
+    box-shadow: 0 1px 4px rgba(29, 36, 51, 0.2);
+  }
+}

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { reports, reportTypes, users } from '../../db/schema.js';
 import { HttpError } from '../../middleware/error-handler.js';
@@ -51,18 +51,23 @@ const toAdminReport = (r: AdminRow): AdminReport => ({
   resolvedAt: r.resolvedAt?.toISOString() ?? null,
 });
 
-export async function listForAdmin(db: Db, status: AdminStatusFilter): Promise<AdminReport[]> {
+export async function listForAdmin(
+  db: Db,
+  status: AdminStatusFilter,
+  typeSlug?: string,
+): Promise<AdminReport[]> {
   const q = selectAdmin(db);
+  const byType: SQL | undefined = typeSlug ? eq(reportTypes.slug, typeSlug) : undefined;
   const rows =
     status === 'pendiente'
-      ? await q.where(eq(reports.status, 'pendiente')).orderBy(asc(reports.createdAt))
+      ? await q.where(and(eq(reports.status, 'pendiente'), byType)).orderBy(asc(reports.createdAt))
       : status === 'revisar'
         ? await q
             .where(
               and(eq(reports.status, 'aceptado'), lt(reports.expectedEndDate, todayInMadrid())),
             )
             .orderBy(asc(reports.expectedEndDate))
-        : await q.where(eq(reports.status, status)).orderBy(desc(reports.createdAt));
+        : await q.where(and(eq(reports.status, status), byType)).orderBy(desc(reports.createdAt));
   return (rows as AdminRow[]).map(toAdminReport);
 }
 
@@ -151,4 +156,34 @@ async function removePhotoQuietly(photos: PhotoStorage, photoPath: string | null
   } catch (err) {
     console.error(`No se pudo borrar la foto ${photoPath}:`, (err as Error).message);
   }
+}
+
+/** Edita tipo, descripción y fecha de fin de un aviso pendiente o aceptado (atómico). */
+export async function updateReport(
+  db: Db,
+  id: string,
+  patch: { type?: string; description?: string; expectedEndDate?: string | null },
+): Promise<AdminReport> {
+  checkId(id);
+  let typeId: number | undefined;
+  if (patch.type !== undefined) {
+    const t = await db.query.reportTypes.findFirst({ where: eq(reportTypes.slug, patch.type) });
+    if (!t || !t.active) throw new HttpError(400, 'Tipo de aviso no válido.');
+    typeId = t.id;
+  }
+  if (patch.expectedEndDate && patch.expectedEndDate < todayInMadrid()) {
+    throw new HttpError(400, 'La fecha prevista de fin no puede ser anterior a hoy.');
+  }
+  const updated = await db
+    .update(reports)
+    .set({
+      ...(typeId !== undefined ? { typeId } : {}),
+      ...(patch.description !== undefined ? { description: patch.description } : {}),
+      ...(patch.expectedEndDate !== undefined ? { expectedEndDate: patch.expectedEndDate } : {}),
+    })
+    .where(and(eq(reports.id, id), inArray(reports.status, ['pendiente', 'aceptado'])))
+    .returning({ id: reports.id });
+  if (!updated.length)
+    await notFoundOrConflict(db, id, 'Los avisos resueltos no se pueden editar.');
+  return getAdmin(db, id);
 }

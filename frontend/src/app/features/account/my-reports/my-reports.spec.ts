@@ -37,6 +37,15 @@ describe('MyReports', () => {
     expect(items[1]).toContain('Aceptado');
   });
 
+  it('cada estado usa su píldora: pendiente neutra, aceptado ebro, resuelto verde', async () => {
+    setup([base, { ...base, id: 'r2', status: 'aceptado' }, { ...base, id: 'r3', status: 'resuelto' }]);
+    const el = await render();
+    const pills = [...el.querySelectorAll('li .za-pill')].map((p) => p.className);
+    expect(pills[0]).toContain('za-pill--neutro');
+    expect(pills[1]).toContain('za-pill--ebro');
+    expect(pills[2]).toContain('za-pill--verde');
+  });
+
   it('sin avisos muestra el texto y el enlace a /avisar', async () => {
     setup([]);
     const el = await render();

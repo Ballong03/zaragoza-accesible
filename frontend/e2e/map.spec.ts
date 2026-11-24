@@ -50,7 +50,7 @@ test('usuario registrado guarda "Carrito de bebé" en Mi cuenta y el mapa lo usa
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
 
-  await page.getByLabel('Perfil', { exact: true }).selectOption('carrito');
+  await page.getByRole('radio', { name: /Carrito/ }).check();
   await expect(page.getByLabel('Bordillo máximo que puedes superar (cm)')).toHaveValue('6');
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Perfil guardado.' })).toBeVisible();

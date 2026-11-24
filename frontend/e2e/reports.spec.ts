@@ -27,7 +27,7 @@ async function loginAdmin(page: Page) {
 
 async function sendReport(page: Page, description: string, withPhoto = true) {
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Avisar de un problema' }).click();
-  await page.getByLabel('Tipo de problema').selectOption('obras');
+  await page.getByRole('radio', { name: /Obras/ }).check();
   await choosePlace(page, 'Lugar', 'Plaza de España');
   await page.getByLabel('Descripción').fill(description);
   if (withPhoto) await page.getByLabel('Foto (opcional)').setInputFiles(photo);

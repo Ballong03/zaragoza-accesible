@@ -4,6 +4,7 @@ import { rateLimit } from 'express-rate-limit';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
+import { adminProfilesRoutes } from './modules/profiles/profiles.admin.js';
 import { adminReportTypesRoutes } from './modules/reports/report-types.admin.js';
 import { adminUsersRoutes } from './modules/admin/users.admin.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
@@ -103,6 +104,7 @@ export function createApp({
     }),
     geocodeRoutes({ ors }),
   );
+  app.use('/api/admin/profiles', adminProfilesRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use('/api/admin/report-types', adminReportTypesRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use('/api/admin/users', adminUsersRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use('/api/admin/reports', adminReportsRoutes({ db, jwtSecret: config.jwtSecret, photos }));

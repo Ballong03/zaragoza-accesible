@@ -5,6 +5,28 @@
         <span class="visually-hidden">{{ m.role === 'user' ? 'Tú:' : 'Asistente:' }}</span>
         @if (m.route; as r) {
           <p class="fw-bold mb-1">{{ r.title }}</p>
+          @if (r.fallback || r.warnings.length) {
+            <div class="za-chat__warn mb-2">
+              @if (r.fallback) {
+                <p class="fw-bold mb-1">{{ fallbackText }}</p>
+              }
+              @if (r.warnings.length) {
+                <ul class="mb-0">
+                  @for (w of r.warnings; track $index) {
+                    <li>{{ w }}</li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+          @if (r.nearby.length) {
+            <p class="mb-1 fw-semibold">Avisos cerca de tu ruta:</p>
+            <ul class="mb-2">
+              @for (n of r.nearby; track $index) {
+                <li>{{ n }}</li>
+              }
+            </ul>
+          }
           @if (r.explanation) {
             <p class="mb-2">{{ r.explanation }}</p>
           } @else {
@@ -18,7 +40,7 @@
           @if (canSpeak) {
             <div class="d-flex gap-2">
               <button type="button" class="btn btn-sm btn-outline-primary"
-                      (click)="listen(r.explanation ?? r.steps.join('. '))">Escuchar</button>
+                      (click)="listen(spokenText(r))">Escuchar</button>
               <button type="button" class="btn btn-sm btn-outline-secondary" (click)="stop()">Detener</button>
             </div>
           }
@@ -30,7 +52,13 @@
   </ol>
 }
 
-<div class="visually-hidden" aria-live="polite">{{ lastReply() }}</div>
+<div class="visually-hidden" aria-live="polite">
+  @if (announcement(); as a) {
+    @for (x of [a]; track x.id) {
+      <p>{{ x.text }}</p>
+    }
+  }
+</div>
 
 <form (submit)="$event.preventDefault(); send()" novalidate>
   <label for="pregunta" class="form-label fw-bold">Escribe lo que necesitas</label>

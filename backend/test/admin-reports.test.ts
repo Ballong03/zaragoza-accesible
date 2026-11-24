@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Express } from 'express';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import type { Db } from '../src/db/client.js';
 import { reports, reportTypes, users } from '../src/db/schema.js';
@@ -10,6 +10,8 @@ import { closeTestDb, getTestDb, resetDb } from './helpers/db.js';
 import { jpegWithExif } from './helpers/images.js';
 import { makeTestApp, testConfig } from './helpers/test-app.js';
 import { newUser } from './helpers/users.js';
+import { fakeAi, unavailable } from './helpers/fake-ai.js';
+import { insertReport } from './helpers/reports.js';
 
 let app: Express;
 let db: Db;
@@ -342,5 +344,124 @@ describe('stats y edición', () => {
     expect(
       (await as(admin.token).get('/api/admin/reports?status=revisar&type=otro')).body.reports,
     ).toHaveLength(0);
+  });
+});
+
+describe('sugerencias de la IA en la cola', () => {
+  const north = (m: number) => 41.6566 + m / 111_320;
+  /** Crea un aviso y espera a que termine su análisis en segundo plano (para no pisarse con él). */
+  async function createSettled() {
+    const id = await createReport();
+    await vi.waitFor(async () => {
+      const r = await db.query.reports.findFirst({ where: eq(reports.id, id) });
+      expect(r!.aiStatus).not.toBe('pendiente');
+    });
+    return id;
+  }
+
+  it('la cola incluye ai con duplicados resueltos (tipo, descripción, estado, distancia) y el tipo sugerido', async () => {
+    const dup = await insertReport(db, {
+      lon: -0.8781,
+      lat: north(30),
+      description: 'Valla ya avisada',
+      status: 'aceptado',
+    });
+    const id = await createSettled();
+    await db
+      .update(reports)
+      .set({
+        aiStatus: 'hecho',
+        aiAnalysis: {
+          suggestedType: 'acera-cortada',
+          summary: 'Valla en la acera',
+          duplicates: [dup.id],
+          suspicious: { flag: false, reasons: [] },
+        },
+      })
+      .where(eq(reports.id, id));
+    const res = await as(admin.token).get('/api/admin/reports?status=pendiente');
+    const r = res.body.reports.find((x: { id: string }) => x.id === id);
+    expect(r.ai.status).toBe('hecho');
+    expect(r.ai.summary).toBe('Valla en la acera');
+    expect(r.ai.suggestedType).toMatchObject({
+      slug: 'acera-cortada',
+      name: expect.any(String),
+      icon: expect.any(String),
+    });
+    expect(r.ai.duplicates).toHaveLength(1);
+    expect(r.ai.duplicates[0]).toMatchObject({
+      id: dup.id,
+      description: 'Valla ya avisada',
+      status: 'aceptado',
+      typeName: 'Obras',
+    });
+    expect(r.ai.duplicates[0].distanceM).toBeGreaterThan(25);
+    expect(r.ai.duplicates[0].distanceM).toBeLessThan(35);
+  });
+
+  it('un duplicado borrado se omite', async () => {
+    const dup = await insertReport(db, { lon: -0.8781, lat: north(10), status: 'aceptado' });
+    const id = await createSettled();
+    await db
+      .update(reports)
+      .set({
+        aiStatus: 'hecho',
+        aiAnalysis: {
+          suggestedType: null,
+          summary: 's',
+          duplicates: [dup.id],
+          suspicious: { flag: false, reasons: [] },
+        },
+      })
+      .where(eq(reports.id, id));
+    await db.delete(reports).where(eq(reports.id, dup.id));
+    const res = await as(admin.token).get('/api/admin/reports?status=pendiente');
+    expect(res.body.reports.find((x: { id: string }) => x.id === id).ai.duplicates).toEqual([]);
+  });
+
+  it('sin análisis, ai tiene status null y campos vacíos', async () => {
+    const id = await createSettled();
+    await db
+      .update(reports)
+      .set({ aiStatus: null, aiAnalysis: null, aiAnalyzedAt: null })
+      .where(eq(reports.id, id));
+    const res = await as(admin.token).get('/api/admin/reports?status=pendiente');
+    expect(res.body.reports.find((x: { id: string }) => x.id === id).ai).toEqual({
+      status: null,
+      analyzedAt: null,
+      suggestedType: null,
+      summary: null,
+      duplicates: [],
+      suspicious: { flag: false, reasons: [] },
+    });
+  });
+
+  it('POST /:id/analyze reanaliza y devuelve el aviso', async () => {
+    const id = await createSettled();
+    const res = await as(admin.token).post(`/api/admin/reports/${id}/analyze`);
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(id);
+    expect(res.body.ai.status).toBe('hecho');
+    expect(res.body.ai.summary).toBe('Resumen de prueba');
+  });
+
+  it('POST /:id/analyze con IA no disponible → 503 con el texto', async () => {
+    const { app: offApp } = await makeTestApp({ ai: fakeAi({ analysis: unavailable() }) });
+    const id = await createSettled();
+    const res = await request(offApp)
+      .post(`/api/admin/reports/${id}/analyze`)
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(res.status).toBe(503);
+    expect(res.body.error).toBe('La IA no está disponible ahora. Inténtalo más tarde.');
+  });
+
+  it('POST /:id/analyze no admin → 403; inexistente → 404', async () => {
+    const id = await createSettled();
+    expect((await as(author.token).post(`/api/admin/reports/${id}/analyze`)).status).toBe(403);
+    const nf = await as(admin.token).post(
+      '/api/admin/reports/00000000-0000-0000-0000-000000000000/analyze',
+    );
+    expect(nf.status).toBe(404);
+    expect(nf.body.error).toBe('Aviso no encontrado.');
   });
 });

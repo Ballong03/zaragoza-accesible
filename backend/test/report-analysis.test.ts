@@ -74,7 +74,9 @@ describe('analyzeReport', () => {
   it('descarta un tipo sugerido inexistente, inactivo o igual al actual', async () => {
     await db.update(reportTypes).set({ active: false }).where(eq(reportTypes.slug, 'otro'));
     // El catálogo de tipos no se reinicia entre pruebas: se deja como estaba.
-    onTestFinished(() => db.update(reportTypes).set({ active: true }).where(eq(reportTypes.slug, 'otro')));
+    onTestFinished(async () => {
+      await db.update(reportTypes).set({ active: true }).where(eq(reportTypes.slug, 'otro'));
+    });
     for (const suggestedType of ['inventado', 'otro', 'obras']) {
       const r = await newReport();
       await analyzeReport(

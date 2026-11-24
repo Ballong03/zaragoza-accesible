@@ -3,11 +3,12 @@ import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import type { Express } from 'express';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import type { Db } from '../src/db/client.js';
 import { reports, users } from '../src/db/schema.js';
 import { closeTestDb, getTestDb, resetDb } from './helpers/db.js';
+import { fakeAi, unavailable } from './helpers/fake-ai.js';
 import { jpegWithExif } from './helpers/images.js';
 import { makeTestApp, TEST_PHOTOS_DIR, testConfig } from './helpers/test-app.js';
 import { newUser } from './helpers/users.js';
@@ -51,6 +52,37 @@ const photosOnDisk = () => {
     return [];
   }
 };
+
+describe('análisis de IA al crear', () => {
+  async function createWith(ai: ReturnType<typeof fakeAi>) {
+    const { app: a } = await makeTestApp({ ai });
+    const u = await newUser(a, db);
+    const res = await request(a)
+      .post('/api/reports')
+      .set('Authorization', `Bearer ${u.token}`)
+      .field('type', 'obras')
+      .field('lon', '-0.8781')
+      .field('lat', '41.6566')
+      .field('description', 'Valla de obras en la acera');
+    return res;
+  }
+  const aiStatusOf = async (id: string) =>
+    (await db.query.reports.findFirst({ where: eq(reports.id, id) }))!.aiStatus;
+
+  it('crear un aviso lanza el análisis y deja ai_status hecho', async () => {
+    const ai = fakeAi();
+    const res = await createWith(ai);
+    expect(res.status).toBe(201);
+    await vi.waitFor(async () => expect(await aiStatusOf(res.body.id)).toBe('hecho'));
+    expect(ai.calls[0]!.op).toBe('analyzeReport');
+  });
+
+  it('crear un aviso responde 201 aunque la IA falle (429) y queda ai_status error', async () => {
+    const res = await createWith(fakeAi({ analysis: unavailable() }));
+    expect(res.status).toBe(201);
+    await vi.waitFor(async () => expect(await aiStatusOf(res.body.id)).toBe('error'));
+  });
+});
 
 describe('POST /api/reports', () => {
   it('crea un aviso pendiente con foto y lo devuelve sin datos del autor', async () => {

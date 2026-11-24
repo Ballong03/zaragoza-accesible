@@ -1,5 +1,6 @@
 import { Component, effect, ElementRef, input, OnDestroy, output, viewChild, afterNextRender } from '@angular/core';
 import * as L from 'leaflet';
+import type { PublicReport } from '../../../core/reports/reports.models';
 import type { LonLat, Place, RouteResult } from '../../../core/routing/routing.models';
 
 const CENTER: L.LatLngExpression = [41.6561, -0.8773];
@@ -11,6 +12,10 @@ const CENTER: L.LatLngExpression = [41.6561, -0.8773];
   styles: `
     .map { height: 70vh; min-height: 320px; border-radius: 0.5rem; }
     .picking { cursor: crosshair; }
+    :host ::ng-deep .report-marker {
+      display: flex; align-items: center; justify-content: center; font-size: 18px;
+      background: #fff; border: 2px solid #212529; border-radius: 50%;
+    }
   `,
 })
 export class MapView implements OnDestroy {
@@ -18,11 +23,13 @@ export class MapView implements OnDestroy {
   readonly from = input<Place | null>(null);
   readonly to = input<Place | null>(null);
   readonly pickMode = input<'from' | 'to' | null>(null);
+  readonly reports = input<PublicReport[]>([]);
   readonly picked = output<LonLat>();
 
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('map');
   private map?: L.Map;
   private readonly layers = L.layerGroup();
+  private readonly reportLayer = L.layerGroup();
 
   constructor() {
     afterNextRender(() => {
@@ -31,11 +38,17 @@ export class MapView implements OnDestroy {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(this.map);
+      this.reportLayer.addTo(this.map);
       this.layers.addTo(this.map);
       this.map.on('click', (e: L.LeafletMouseEvent) => {
         if (this.pickMode()) this.picked.emit({ lon: e.latlng.lng, lat: e.latlng.lat });
       });
       this.redraw();
+      this.drawReports();
+    });
+    effect(() => {
+      this.reports();
+      this.drawReports();
     });
     effect(() => {
       this.route();
@@ -69,7 +82,27 @@ export class MapView implements OnDestroy {
     else if (bounds.length === 1) this.map.setView(bounds[0]!, 16);
   }
 
+  private drawReports(): void {
+    if (!this.map) return;
+    this.reportLayer.clearLayers();
+    for (const r of this.reports()) {
+      const icon = L.divIcon({
+        className: 'report-marker',
+        html: `<span aria-hidden="true">${r.type.icon}</span>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+      });
+      L.marker([r.lat, r.lon], { icon, keyboard: false })
+        .bindTooltip(`${r.type.name}: ${escapeHtml(r.description)}`)
+        .addTo(this.reportLayer);
+    }
+  }
+
   ngOnDestroy(): void {
     this.map?.remove();
   }
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }

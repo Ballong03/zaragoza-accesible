@@ -66,6 +66,12 @@
   </div>
 
   <div class="col-lg-8">
-    <app-map-view [route]="shownResult()" [from]="from()" [to]="to()" [pickMode]="pickMode()" (picked)="onPicked($event)" />
+    <app-map-view [route]="shownResult()" [from]="from()" [to]="to()" [pickMode]="pickMode()" [reports]="activeReports()"
+                  (picked)="onPicked($event)" />
+    @if (reportsError()) {
+      <p class="small text-body-secondary mt-2 mb-0" role="status">No se han podido cargar los avisos.</p>
+    } @else {
+      <app-active-reports [reports]="activeReports()" />
+    }
   </div>
 </div>

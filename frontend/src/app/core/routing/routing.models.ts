@@ -1,4 +1,5 @@
 // Contrato del API de rutas (ver backend/src/modules/routing).
+import type { PublicReport } from '../reports/reports.models';
 
 export interface LonLat {
   lon: number;
@@ -57,6 +58,7 @@ export interface RouteResult {
   warnings: RouteWarning[];
   unknownSurfacePct: number;
   dataNotice: string;
+  nearbyReports: PublicReport[];
 }
 
 /** Mismo rectángulo que el back (backend/src/modules/routing/zaragoza.ts). */

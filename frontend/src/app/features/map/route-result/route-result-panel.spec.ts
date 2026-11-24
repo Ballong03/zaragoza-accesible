@@ -15,6 +15,7 @@ const base: RouteResult = {
   ],
   warnings: [],
   unknownSurfacePct: 20,
+  nearbyReports: [],
   dataNotice:
     'Ruta calculada con datos de OpenStreetMap y avisos de la comunidad. Algunos tramos pueden no tener información de accesibilidad completa.',
 };
@@ -83,5 +84,18 @@ describe('RouteResultPanel', () => {
   it('una alternativa sin avisos no deja una lista vacía', () => {
     const el = render({ ...base, status: 'fallback', warnings: [] });
     expect(el.querySelector('[role="alert"] ul')).toBeNull();
+  });
+
+  it('lista "Avisos en tu ruta" cuando nearbyReports no está vacío', () => {
+    const el = render({
+      ...base,
+      nearbyReports: [
+        { id: '1', lon: 0, lat: 0, description: 'Semáforo sonoro sin sonido', status: 'aceptado', hasPhoto: false, expectedEndDate: null, createdAt: '2026-11-24T10:00:00Z', type: { slug: 'semaforo-sonoro', name: 'Semáforo sonoro averiado', icon: '🔇', blocksPath: false } },
+      ],
+    });
+    expect(el.textContent).toContain('Hay 1 aviso cerca de tu ruta.');
+    expect(el.querySelector('h3#avisos-en-ruta')?.textContent).toContain('Avisos en tu ruta');
+    expect(el.textContent).toContain('Semáforo sonoro sin sonido');
+    expect(render(base).textContent).not.toContain('Avisos en tu ruta');
   });
 });

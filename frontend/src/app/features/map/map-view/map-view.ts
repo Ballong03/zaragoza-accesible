@@ -49,7 +49,7 @@ export class MapView implements OnDestroy {
       this.drawReports();
       const f = this.focus();
       if (f) {
-        this.map.setView([f.lat, f.lon], 18);
+        this.map.setView([f.lat, f.lon], 18, { animate: false });
         L.circle([f.lat, f.lon], { radius: 20, color: '#b02a37', weight: 3, fillOpacity: 0.1 }).addTo(this.reportLayer);
       }
     });
@@ -85,8 +85,9 @@ export class MapView implements OnDestroy {
         .addTo(this.layers);
       bounds.push([place.lat, place.lon]);
     }
-    if (bounds.length > 1) this.map.fitBounds(L.latLngBounds(bounds), { padding: [40, 40] });
-    else if (bounds.length === 1) this.map.setView(bounds[0]!, 16);
+    // Sin animación: si el componente se destruye a mitad de un zoom animado, Leaflet falla (_leaflet_pos).
+    if (bounds.length > 1) this.map.fitBounds(L.latLngBounds(bounds), { padding: [40, 40], animate: false });
+    else if (bounds.length === 1) this.map.setView(bounds[0]!, 16, { animate: false });
   }
 
   private drawReports(): void {
@@ -106,7 +107,11 @@ export class MapView implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.map?.remove();
+    const map = this.map;
+    this.map = undefined; // los efectos pendientes ya no tocan un mapa destruido
+    map?.stop();
+    map?.off();
+    map?.remove();
   }
 }
 

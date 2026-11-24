@@ -18,7 +18,10 @@ try {
   process.exit(1);
 }
 
-const app = createApp({ config, db });
+// Solo para el servidor de pruebas e2e; en producción se usa el valor por defecto (20).
+const authRateLimit = Number(process.env.AUTH_RATE_LIMIT) || undefined;
+const reportRateLimit = Number(process.env.REPORT_RATE_LIMIT) || undefined;
+const app = createApp({ config, db, authRateLimit, reportRateLimit });
 app.listen(config.port, () => {
   console.log(`API escuchando en http://localhost:${config.port}`);
 });

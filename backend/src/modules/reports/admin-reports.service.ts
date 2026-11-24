@@ -64,7 +64,11 @@ export async function listForAdmin(
       : status === 'revisar'
         ? await q
             .where(
-              and(eq(reports.status, 'aceptado'), lt(reports.expectedEndDate, todayInMadrid())),
+              and(
+                eq(reports.status, 'aceptado'),
+                lt(reports.expectedEndDate, todayInMadrid()),
+                byType,
+              ),
             )
             .orderBy(asc(reports.expectedEndDate))
         : await q.where(and(eq(reports.status, status), byType)).orderBy(desc(reports.createdAt));
@@ -165,13 +169,25 @@ export async function updateReport(
   patch: { type?: string; description?: string; expectedEndDate?: string | null },
 ): Promise<AdminReport> {
   checkId(id);
+  const current = await db.query.reports.findFirst({
+    where: eq(reports.id, id),
+    columns: { typeId: true, expectedEndDate: true },
+  });
+  if (!current) throw new HttpError(404, 'Aviso no encontrado.');
   let typeId: number | undefined;
   if (patch.type !== undefined) {
     const t = await db.query.reportTypes.findFirst({ where: eq(reportTypes.slug, patch.type) });
-    if (!t || !t.active) throw new HttpError(400, 'Tipo de aviso no válido.');
+    // Un tipo desactivado sigue valiendo para los avisos que ya lo tienen (no se puede asignar a otros).
+    if (!t || (!t.active && t.id !== current.typeId))
+      throw new HttpError(400, 'Tipo de aviso no válido.');
     typeId = t.id;
   }
-  if (patch.expectedEndDate && patch.expectedEndDate < todayInMadrid()) {
+  // Reenviar la misma fecha (aunque ya haya pasado) no es un cambio: los avisos de "Revisar" se pueden editar.
+  if (
+    patch.expectedEndDate &&
+    patch.expectedEndDate !== current.expectedEndDate &&
+    patch.expectedEndDate < todayInMadrid()
+  ) {
     throw new HttpError(400, 'La fecha prevista de fin no puede ser anterior a hoy.');
   }
   const updated = await db

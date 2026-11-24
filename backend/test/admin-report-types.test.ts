@@ -139,4 +139,10 @@ describe('/api/admin/report-types', () => {
     expect(res.status).toBe(201);
     expect(res.body.name).toBe('<img src=x onerror=1>');
   });
+
+  it('un tipo que desvía rutas necesita radio de al menos 1 m', async () => {
+    expect((await api().post({ ...arbol, radiusM: 0 })).status).toBe(400);
+    const { body } = await api().post(arbol);
+    expect((await api().patch(body.id, { radiusM: 0 })).status).toBe(400);
+  });
 });

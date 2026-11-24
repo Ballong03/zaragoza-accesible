@@ -133,4 +133,21 @@ describe('/api/admin/profiles', () => {
     ).toBe(403);
     expect((await api().patch(99999, { name: 'Nada nada' })).status).toBe(404);
   });
+
+  it('desactivar a la vez los dos últimos perfiles activos deja uno activo', async () => {
+    const all = (await api().get()).body.profiles as { id: number }[];
+    const [a, b, ...rest] = all;
+    for (const p of rest)
+      await db.update(mobilityProfiles).set({ active: false }).where(eq(mobilityProfiles.id, p.id));
+    const res = await Promise.all([
+      api().patch(a!.id, { active: false }),
+      api().patch(b!.id, { active: false }),
+    ]);
+    expect(res.map((r) => r.status).sort()).toEqual([200, 409]);
+    const active = await db
+      .select()
+      .from(mobilityProfiles)
+      .where(eq(mobilityProfiles.active, true));
+    expect(active).toHaveLength(1);
+  });
 });

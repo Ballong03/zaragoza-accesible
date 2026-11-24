@@ -53,11 +53,16 @@
             <td>{{ u.name }} @if (isMe(u)) { <span class="text-body-secondary">(tú)</span> }</td>
             <td>{{ u.email }}</td>
             <td>
-              <select class="form-select form-select-sm" [attr.aria-label]="'Rol de ' + u.name" [value]="u.role"
-                      [disabled]="isMe(u) || busy() === u.id" (change)="changeRole(u, $event)">
-                <option value="user">Usuario</option>
-                <option value="admin">Administrador</option>
-              </select>
+              <div class="d-flex gap-1">
+                <select class="form-select form-select-sm" [attr.aria-label]="'Rol de ' + u.name"
+                        [disabled]="isMe(u) || busy() === u.id" (change)="pickRole(u, $event)">
+                  <option value="user" [selected]="selectedRole(u) === 'user'">Usuario</option>
+                  <option value="admin" [selected]="selectedRole(u) === 'admin'">Administrador</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-primary text-nowrap"
+                        [disabled]="isMe(u) || busy() === u.id || selectedRole(u) === u.role" (click)="askRole(u)"
+                        [attr.aria-label]="'Cambiar rol de ' + u.name">Cambiar rol</button>
+              </div>
             </td>
             <td>
               <span class="badge" [class.text-bg-danger]="u.blocked" [class.text-bg-success]="!u.blocked">
@@ -95,5 +100,15 @@
   <div class="d-flex gap-2 justify-content-end mt-3">
     <button type="button" class="btn btn-outline-secondary" (click)="closeDialog()">Cancelar</button>
     <button type="button" class="btn btn-danger" (click)="confirmBlock()">Sí, bloquear</button>
+  </div>
+</dialog>
+
+<dialog #roleDialog class="border rounded p-4" aria-labelledby="rol-titulo" (cancel)="roleChange.set(null)">
+  @if (roleChange(); as c) {
+    <h2 id="rol-titulo" class="h5">¿Cambiar el rol de {{ c.user.name }} a {{ roleLabel(c.role) }}?</h2>
+  }
+  <div class="d-flex gap-2 justify-content-end mt-3">
+    <button type="button" class="btn btn-outline-secondary" (click)="closeRoleDialog()">Cancelar</button>
+    <button type="button" class="btn btn-primary" (click)="confirmRole()">Sí, cambiar</button>
   </div>
 </dialog>

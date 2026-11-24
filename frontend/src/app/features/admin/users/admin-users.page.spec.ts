@@ -7,8 +7,27 @@ import type { AdminUser } from '../../../core/admin/admin.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AdminUsersPage } from './admin-users.page';
 
-const me: AdminUser = { id: 'me', name: 'Diego', email: 'diego@mail.com', role: 'admin', blocked: false, createdAt: '2026-11-20T10:00:00Z', reportsSent: 0, reportsAccepted: 0, rejectedReports: 0 };
-const ana: AdminUser = { ...me, id: 'u1', name: 'Ana', email: 'ana@mail.com', role: 'user', reportsSent: 3, reportsAccepted: 2, rejectedReports: 1 };
+const me: AdminUser = {
+  id: 'me',
+  name: 'Diego',
+  email: 'diego@mail.com',
+  role: 'admin',
+  blocked: false,
+  createdAt: '2026-11-20T10:00:00Z',
+  reportsSent: 0,
+  reportsAccepted: 0,
+  rejectedReports: 0,
+};
+const ana: AdminUser = {
+  ...me,
+  id: 'u1',
+  name: 'Ana',
+  email: 'ana@mail.com',
+  role: 'user',
+  reportsSent: 3,
+  reportsAccepted: 2,
+  rejectedReports: 1,
+};
 
 function setup(over: Partial<Record<string, unknown>> = {}) {
   const api = {
@@ -21,7 +40,12 @@ function setup(over: Partial<Record<string, unknown>> = {}) {
     providers: [
       provideRouter([]),
       { provide: AdminApiService, useValue: api },
-      { provide: AuthService, useValue: { user: signal({ id: 'me', name: 'Diego', email: 'diego@mail.com', role: 'admin' }) } },
+      {
+        provide: AuthService,
+        useValue: {
+          user: signal({ id: 'me', name: 'Diego', email: 'diego@mail.com', role: 'admin' }),
+        },
+      },
     ],
   });
   return api;
@@ -39,7 +63,8 @@ async function render() {
   document.body.appendChild(f.nativeElement);
   await settle(f);
   const el = f.nativeElement as HTMLElement;
-  const row = (name: string) => [...el.querySelectorAll('tbody tr')].find((r) => r.textContent!.includes(name))!;
+  const row = (name: string) =>
+    [...el.querySelectorAll('tbody tr')].find((r) => r.textContent!.includes(name))!;
   return { f, el, row, settle: () => settle(f) };
 }
 
@@ -49,9 +74,9 @@ describe('AdminUsersPage', () => {
     const { el, row } = await render();
     expect(el.querySelector('h1')?.textContent).toContain('Usuarios');
     expect(el.querySelector('table caption')).not.toBeNull();
-    expect([...el.querySelectorAll('thead th[scope="col"]')].map((t) => t.textContent!.trim())).toEqual([
-      'Nombre', 'Email', 'Rol', 'Estado', 'Avisos', 'Acciones',
-    ]);
+    expect(
+      [...el.querySelectorAll('thead th[scope="col"]')].map((t) => t.textContent!.trim()),
+    ).toEqual(['Nombre', 'Email', 'Rol', 'Estado', 'Avisos', 'Acciones']);
     expect(row('Ana').textContent).toContain('3 / 2 / 1');
     expect(el.textContent).toContain('Página 1 de 3');
   });
@@ -74,24 +99,43 @@ describe('AdminUsersPage', () => {
   it('Bloquear pide confirmación y llama a updateUser con {blocked:true}', async () => {
     const api = setup();
     const { el, row, settle } = await render();
-    row('Ana').querySelector<HTMLButtonElement>('button')!.click();
+    [...row('Ana').querySelectorAll('button')]
+      .find((b) => b.textContent!.trim() === 'Bloquear')!
+      .click();
     await settle();
-    const dialog = el.querySelector('dialog')!;
+    const dialog = el.querySelector('dialog[aria-labelledby="bloquear-titulo"]')!;
     expect(dialog.hasAttribute('open')).toBe(true);
-    expect(dialog.textContent).toContain('¿Bloquear a Ana? No podrá iniciar sesión ni enviar avisos.');
-    [...dialog.querySelectorAll('button')].find((b) => b.textContent!.includes('Sí, bloquear'))!.click();
+    expect(dialog.textContent).toContain(
+      '¿Bloquear a Ana? No podrá iniciar sesión ni enviar avisos.',
+    );
+    [...dialog.querySelectorAll('button')]
+      .find((b) => b.textContent!.includes('Sí, bloquear'))!
+      .click();
     await settle();
     expect(api.updateUser).toHaveBeenCalledWith('u1', { blocked: true });
     expect(el.querySelector('[role="status"]')?.textContent).toContain('Ana ha sido bloqueado.');
   });
 
-  it('cambiar el rol llama a updateUser con {role}', async () => {
+  it('elegir un rol no cambia nada hasta pulsar "Cambiar rol" y confirmar', async () => {
     const api = setup();
-    const { row, settle } = await render();
+    const { el, row, settle } = await render();
     const sel = row('Ana').querySelector<HTMLSelectElement>('select')!;
     expect(sel.getAttribute('aria-label')).toBe('Rol de Ana');
     sel.value = 'admin';
     sel.dispatchEvent(new Event('change'));
+    await settle();
+    expect(api.updateUser).not.toHaveBeenCalled();
+    const apply = [...row('Ana').querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('Cambiar rol'),
+    )!;
+    expect(apply.disabled).toBe(false);
+    apply.click();
+    await settle();
+    const dialog = [...el.querySelectorAll('dialog')].find((d) => d.hasAttribute('open'))!;
+    expect(dialog.textContent).toContain('¿Cambiar el rol de Ana a Administrador?');
+    [...dialog.querySelectorAll('button')]
+      .find((b) => b.textContent!.includes('Sí, cambiar'))!
+      .click();
     await settle();
     expect(api.updateUser).toHaveBeenCalledWith('u1', { role: 'admin' });
   });
@@ -101,24 +145,45 @@ describe('AdminUsersPage', () => {
     const { row } = await render();
     const mine = row('Diego');
     expect(mine.textContent).toContain('(tú)');
-    expect(mine.querySelector<HTMLButtonElement>('button')!.disabled).toBe(true);
+    expect([...mine.querySelectorAll<HTMLButtonElement>('button')].every((b) => b.disabled)).toBe(
+      true,
+    );
     expect(mine.querySelector<HTMLSelectElement>('select')!.disabled).toBe(true);
   });
 
   it('un 409 se muestra en role=alert', async () => {
-    setup({ updateUser: vi.fn(async () => { throw new HttpErrorResponse({ status: 409, error: { error: 'Debe quedar al menos un administrador activo.' } }); }) });
+    setup({
+      updateUser: vi.fn(async () => {
+        throw new HttpErrorResponse({
+          status: 409,
+          error: { error: 'Debe quedar al menos un administrador activo.' },
+        });
+      }),
+    });
     const { el, row, settle } = await render();
     const sel = row('Ana').querySelector<HTMLSelectElement>('select')!;
     sel.value = 'admin';
     sel.dispatchEvent(new Event('change'));
     await settle();
-    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Debe quedar al menos un administrador activo.');
+    [...row('Ana').querySelectorAll('button')]
+      .find((b) => b.textContent!.includes('Cambiar rol'))!
+      .click();
+    await settle();
+    const dialog = [...el.querySelectorAll('dialog')].find((d) => d.hasAttribute('open'))!;
+    [...dialog.querySelectorAll('button')]
+      .find((b) => b.textContent!.includes('Sí, cambiar'))!
+      .click();
+    await settle();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain(
+      'Debe quedar al menos un administrador activo.',
+    );
   });
 
   it('paginación: Siguiente pide page=2; Anterior deshabilitado en la 1', async () => {
     const api = setup();
     const { el, settle } = await render();
-    const btn = (t: string) => [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === t)!;
+    const btn = (t: string) =>
+      [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === t)!;
     expect(btn('Anterior').disabled).toBe(true);
     btn('Siguiente').click();
     await settle();

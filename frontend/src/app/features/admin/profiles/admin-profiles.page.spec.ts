@@ -5,8 +5,26 @@ import { AdminApiService } from '../../../core/admin/admin-api.service';
 import type { AdminProfile } from '../../../core/admin/admin.models';
 import { AdminProfilesPage } from './admin-profiles.page';
 
-const silla: AdminProfile = { id: 1, slug: 'silla-ruedas', name: 'Silla de ruedas', icon: '♿', description: 'Sin escalones.', settings: { orsProfile: 'wheelchair', maxInclinePct: 6, maxKerbM: 0.03 }, active: true, sortOrder: 1, usersCount: 2 };
-const vision: AdminProfile = { ...silla, id: 5, slug: 'baja-vision', name: 'Ceguera o baja visión', icon: '🦯', settings: { orsProfile: 'foot-walking' }, usersCount: 0 };
+const silla: AdminProfile = {
+  id: 1,
+  slug: 'silla-ruedas',
+  name: 'Silla de ruedas',
+  icon: '♿',
+  description: 'Sin escalones.',
+  settings: { orsProfile: 'wheelchair', maxInclinePct: 6, maxKerbM: 0.03 },
+  active: true,
+  sortOrder: 1,
+  usersCount: 2,
+};
+const vision: AdminProfile = {
+  ...silla,
+  id: 5,
+  slug: 'baja-vision',
+  name: 'Ceguera o baja visión',
+  icon: '🦯',
+  settings: { orsProfile: 'foot-walking' },
+  usersCount: 0,
+};
 
 function setup(over: Record<string, unknown> = {}) {
   const api = {
@@ -16,7 +34,10 @@ function setup(over: Record<string, unknown> = {}) {
     deleteProfile: vi.fn(async () => undefined),
     ...over,
   };
-  TestBed.configureTestingModule({ imports: [AdminProfilesPage], providers: [provideRouter([]), { provide: AdminApiService, useValue: api }] });
+  TestBed.configureTestingModule({
+    imports: [AdminProfilesPage],
+    providers: [provideRouter([]), { provide: AdminApiService, useValue: api }],
+  });
   return api;
 }
 async function render() {
@@ -32,8 +53,10 @@ async function render() {
   };
   await settle();
   const el = f.nativeElement as HTMLElement;
-  const row = (t: string) => [...el.querySelectorAll('tbody tr')].find((r) => r.textContent!.includes(t))!;
-  const btnIn = (root: Element, t: string) => [...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === t)!;
+  const row = (t: string) =>
+    [...el.querySelectorAll('tbody tr')].find((r) => r.textContent!.includes(t))!;
+  const btnIn = (root: Element, t: string) =>
+    [...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === t)!;
   const set = (sel: string, v: string | boolean) => {
     const i = el.querySelector<HTMLInputElement | HTMLSelectElement>(sel)!;
     if (typeof v === 'boolean') {
@@ -78,7 +101,12 @@ describe('AdminProfilesPage', () => {
       name: 'Patinete eléctrico',
       icon: '🛴',
       description: '',
-      settings: { orsProfile: 'wheelchair', maxInclinePct: 8, maxKerbM: 0.06, preference: 'shortest' },
+      settings: {
+        orsProfile: 'wheelchair',
+        maxInclinePct: 8,
+        maxKerbM: 0.06,
+        preference: 'shortest',
+      },
       active: true,
     });
     expect(el.querySelector('[role="status"]')?.textContent).toContain('Perfil guardado.');
@@ -95,15 +123,39 @@ describe('AdminProfilesPage', () => {
     expect(el.querySelector('#perfil-bordillo')).toBeNull();
     btnIn(el.querySelector('dialog')!, 'Guardar').click();
     await settle();
-    expect(api.createProfile.mock.calls[0]![0]).toMatchObject({ settings: { orsProfile: 'foot-walking' } });
-    expect((api.createProfile.mock.calls[0]![0] as { settings: object }).settings).not.toHaveProperty('maxKerbM');
+    expect(api.createProfile.mock.calls[0]![0]).toMatchObject({
+      settings: { orsProfile: 'foot-walking' },
+    });
+    expect(
+      (api.createProfile.mock.calls[0]![0] as { settings: object }).settings,
+    ).not.toHaveProperty('maxKerbM');
   });
 
   it('un 409 (último perfil activo) se muestra en role=alert', async () => {
-    setup({ updateProfile: vi.fn(async () => { throw new HttpErrorResponse({ status: 409, error: { error: 'Debe quedar al menos un perfil activo.' } }); }) });
-    const { el, row, btnIn, settle } = await render();
+    setup({
+      updateProfile: vi.fn(async () => {
+        throw new HttpErrorResponse({
+          status: 409,
+          error: { error: 'Debe quedar al menos un perfil activo.' },
+        });
+      }),
+    });
+    const { el, row, btnIn, set, settle } = await render();
     btnIn(row('Silla de ruedas'), 'Desactivar').click();
     await settle();
-    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Debe quedar al menos un perfil activo.');
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain(
+      'Debe quedar al menos un perfil activo.',
+    );
+    // y desde el formulario: el error se ve dentro del diálogo abierto
+    btnIn(row('Silla de ruedas'), 'Editar').click();
+    await settle();
+    set('#perfil-activo', false);
+    btnIn(el.querySelector('dialog')!, 'Guardar').click();
+    await settle();
+    const dialog = el.querySelector('dialog')!;
+    expect(dialog.hasAttribute('open')).toBe(true);
+    expect(dialog.querySelector('[role="alert"]')?.textContent).toContain(
+      'Debe quedar al menos un perfil activo.',
+    );
   });
 });

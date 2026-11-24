@@ -87,7 +87,7 @@
     </div>
     <div class="mb-3">
       <label for="tipo-radio" class="form-label">Radio a esquivar (metros)</label>
-      <input id="tipo-radio" type="number" min="0" max="100" step="1" class="form-control" [value]="radiusM()"
+      <input id="tipo-radio" type="number" min="1" max="100" step="1" class="form-control" [value]="radiusM()"
              [disabled]="!blocksPath()" (input)="radiusM.set(+value($event))"
              [attr.aria-invalid]="!!(submitted() && radiusError())"
              [attr.aria-describedby]="submitted() && radiusError() ? 'tipo-radio-error' : null" />
@@ -99,9 +99,12 @@
       <input id="tipo-activo" type="checkbox" class="form-check-input" [checked]="active()" (change)="active.set(checked($event))" />
       <label for="tipo-activo" class="form-check-label">Activo (aparece al avisar de un problema)</label>
     </div>
+    @if (formError(); as msg) {
+      <div class="alert alert-danger" role="alert">{{ msg }}</div>
+    }
     <div class="d-flex gap-2 justify-content-end">
       <button type="button" class="btn btn-outline-secondary" (click)="closeForm()">Cancelar</button>
-      <button type="submit" class="btn btn-primary">Guardar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">Guardar</button>
     </div>
   </form>
 </dialog>

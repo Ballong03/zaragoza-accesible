@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { E2E_ADMIN } from '../playwright.config';
 import { choosePlace, mockMapApi, profiles, route } from './map-fixtures';
 
 test('tema: letra Atkinson, fondo cierzo y primario ebro', async ({ page }) => {
@@ -80,4 +81,30 @@ test('móvil 390: sin scroll horizontal con 5 perfiles de nombre largo', async (
   await page.goto('/');
   await expect(page.getByRole('radio')).toHaveCount(5);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test.describe('tablas del Back-Office', () => {
+  test.beforeEach(async ({ page }) => {
+    const res = await page.request.post('http://localhost:3000/api/auth/login', { data: E2E_ADMIN });
+    const { token } = await res.json();
+    await page.goto('/login');
+    await page.evaluate((t) => localStorage.setItem('za_token', t), token);
+  });
+
+  test('escritorio: las acciones de la tabla de usuarios no quedan cortadas', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await page.goto('/admin/usuarios');
+    const first = page.locator('tbody tr').first().getByRole('button', { name: /^(Bloquear|Desbloquear)/ });
+    await first.scrollIntoViewIfNeeded();
+    const box = (await first.boundingBox())!;
+    const wrap = (await page.locator('.za-table-wrap').first().boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(wrap.x + wrap.width + 1);
+  });
+
+  test('móvil 390: la tabla se desplaza dentro de su caja y la página no', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/admin/usuarios');
+    await page.locator('tbody tr').first().waitFor();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
 });

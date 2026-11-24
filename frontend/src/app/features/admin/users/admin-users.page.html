@@ -34,6 +34,7 @@
 
 @if (data(); as d) {
   <div class="table-responsive">
+    <div class="za-table-wrap">
     <table class="table align-middle za-table">
       <caption>{{ d.total }} usuarios. Avisos: enviados / aceptados / rechazados.</caption>
       <thead>
@@ -84,6 +85,7 @@
         }
       </tbody>
     </table>
+    </div>
   </div>
   <nav aria-label="Páginas de usuarios" class="d-flex align-items-center gap-3">
     <button type="button" class="btn btn-outline-secondary" [disabled]="page() <= 1" (click)="load(page() - 1)">Anterior</button>

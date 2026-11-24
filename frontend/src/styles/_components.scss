@@ -85,13 +85,17 @@
   letter-spacing: -0.02em;
 }
 
-.za-table {
+// La caja de la tabla lleva el borde y se desplaza en horizontal si la tabla no cabe.
+.za-table-wrap {
   background: #fff;
   border: 1px solid var(--za-linea);
   border-radius: 18px;
-  overflow: hidden;
-  border-collapse: separate;
-  border-spacing: 0;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.za-table {
+  margin-bottom: 0;
   > thead > tr > th {
     background: var(--za-cierzo);
     border-bottom: 1px solid var(--za-linea);

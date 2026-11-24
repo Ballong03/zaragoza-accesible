@@ -14,6 +14,7 @@
 
 @if (profiles(); as list) {
   <div class="table-responsive">
+    <div class="za-table-wrap">
     <table class="table align-middle za-table">
       <caption>Los perfiles que usa algún usuario no se pueden borrar: desactívalos para ocultarlos.</caption>
       <thead>
@@ -51,6 +52,7 @@
         }
       </tbody>
     </table>
+    </div>
   </div>
 } @else {
   <p class="text-body-secondary">Cargando…</p>

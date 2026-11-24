@@ -13,7 +13,8 @@ import { AdminNav } from '../admin-nav/admin-nav';
     </div>
   `,
   styles: `
-    .za-admin { display: grid; gap: 1.5rem; }
+    .za-admin { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .za-admin__nav { min-width: 0; }
     .za-admin__content { min-width: 0; }
     @media (min-width: 992px) {
       .za-admin { grid-template-columns: 240px minmax(0, 1fr); align-items: start; }

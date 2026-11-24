@@ -14,6 +14,7 @@
 
 @if (types(); as list) {
   <div class="table-responsive">
+    <div class="za-table-wrap">
     <table class="table align-middle za-table">
       <caption>Los tipos con avisos no se pueden borrar: desactívalos para ocultarlos del formulario.</caption>
       <thead>
@@ -53,6 +54,7 @@
         }
       </tbody>
     </table>
+    </div>
   </div>
 } @else {
   <p class="text-body-secondary">Cargando…</p>

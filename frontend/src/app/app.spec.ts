@@ -47,6 +47,20 @@ describe('App (layout accesible)', () => {
     expect(document.activeElement?.id).toBe('contenido');
   });
 
+  it('el mapa usa el layout de página completa y el resto de páginas el contenedor', async () => {
+    const fixture = render();
+    const router = TestBed.inject(Router);
+    const main = (fixture.nativeElement as HTMLElement).querySelector('main')!;
+    await router.navigateByUrl('/');
+    fixture.detectChanges();
+    expect(main.classList.contains('container')).toBe(false);
+    expect(main.classList.contains('za-main--full')).toBe(true);
+    await router.navigateByUrl('/login');
+    fixture.detectChanges();
+    expect(main.classList.contains('container')).toBe(true);
+    expect(main.classList.contains('za-main--full')).toBe(false);
+  });
+
   it('la portada tiene un único <h1>', async () => {
     const fixture = render();
     await TestBed.inject(Router).navigateByUrl('/');

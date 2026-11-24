@@ -1,14 +1,19 @@
-<h1 class="h2 mb-3">Rutas accesibles por Zaragoza</h1>
-<p class="lead">Calcula rutas a pie adaptadas a ti: sin escalones, con poca pendiente o con indicaciones claras.</p>
+<div class="za-map-stage">
+  <div class="za-map-stage__map">
+    <app-map-view [route]="shownResult()" [from]="from()" [to]="to()" [pickMode]="pickMode()" [reports]="activeReports()" [focus]="focus()"
+                  (picked)="onPicked($event)" />
+  </div>
 
-<div class="row g-4">
-  <div class="col-lg-4">
+  <section class="za-map-panel za-float" aria-labelledby="titulo-mapa">
+    <h1 id="titulo-mapa" class="za-map-panel__title">¿A dónde vas?</h1>
+    <p class="za-map-panel__sub">Rutas que evitan obras, escaleras y ascensores averiados.</p>
+
     <form (ngSubmit)="calculate()" novalidate aria-describedby="ayuda-ruta">
       <p id="ayuda-ruta" class="visually-hidden">
         Escribe el origen y el destino o márcalos en el mapa, elige tu perfil y pulsa Calcular ruta.
       </p>
 
-      <div class="mb-2">
+      <div class="mb-2 za-place za-place--origen">
         <app-place-autocomplete label="Origen" inputId="origen" [(value)]="from" />
       </div>
       <div class="d-flex flex-wrap gap-2 mb-3">
@@ -21,7 +26,7 @@
         <p class="text-danger small" role="alert">{{ msg }}</p>
       }
 
-      <div class="mb-2">
+      <div class="mb-2 za-place za-place--destino">
         <app-place-autocomplete label="Destino" inputId="destino" [(value)]="to" />
       </div>
       <div class="mb-3">
@@ -30,20 +35,15 @@
       </div>
 
       <div class="mb-3">
-        <label for="perfil" class="form-label fw-semibold">Perfil de movilidad</label>
-        <select id="perfil" name="perfil" class="form-select" [ngModel]="profileSlug()"
-                (ngModelChange)="profileSlug.set($event)">
-          @for (p of profiles(); track p.slug) {
-            <option [value]="p.slug">{{ p.icon }} {{ p.name }}</option>
-          }
-        </select>
+        <app-choice-group legend="Me desplazo" name="perfil" [options]="profileOptions()"
+                          [value]="profileSlug()" (valueChange)="profileSlug.set($event)" />
       </div>
 
       @if (error(); as msg) {
         <div class="alert alert-danger" role="alert">{{ msg }}</div>
       }
 
-      <button type="submit" class="btn btn-primary w-100" [disabled]="loading()">
+      <button type="submit" class="btn btn-primary w-100 za-btn-ruta" [disabled]="loading()">
         {{ loading() ? 'Calculando…' : 'Calcular ruta' }}
       </button>
     </form>
@@ -63,15 +63,11 @@
     @if (shownResult(); as r) {
       <app-route-result-panel [result]="r" />
     }
-  </div>
 
-  <div class="col-lg-8">
-    <app-map-view [route]="shownResult()" [from]="from()" [to]="to()" [pickMode]="pickMode()" [reports]="activeReports()" [focus]="focus()"
-                  (picked)="onPicked($event)" />
     @if (reportsError()) {
-      <p class="small text-body-secondary mt-2 mb-0" role="status">No se han podido cargar los avisos.</p>
+      <p class="small text-body-secondary mt-3 mb-0" role="status">No se han podido cargar los avisos.</p>
     } @else {
       <app-active-reports [reports]="activeReports()" />
     }
-  </div>
+  </section>
 </div>

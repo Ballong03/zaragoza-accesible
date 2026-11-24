@@ -1,0 +1,98 @@
+@use '../../../styles/tokens' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.za-map-panel__title {
+  font-size: 1.6rem;
+  line-height: 1.15;
+  margin-bottom: 0.25rem;
+}
+
+.za-map-panel__sub {
+  color: $za-texto-suave;
+  font-size: 0.95rem;
+  margin-bottom: 1rem;
+}
+
+// Punto de color delante de origen (Ebro) y destino (ladrillo), como sus marcadores.
+.za-place {
+  position: relative;
+  padding-left: 1.25rem;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 2.85rem;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+  &--origen::before {
+    background: $za-ebro;
+  }
+  &--destino::before {
+    background: $za-ladrillo;
+  }
+}
+
+.za-btn-ruta {
+  min-height: 52px;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+// Móvil: mapa arriba y el panel «monta» encima con esquinas redondeadas.
+.za-map-stage__map {
+  height: 45vh;
+  min-height: 280px;
+}
+
+.za-map-panel {
+  position: relative;
+  z-index: 500;
+  margin-top: -20px;
+  border-radius: 20px 20px 0 0;
+  padding: 1.25rem 1rem 1.5rem;
+  &::before {
+    content: '';
+    display: block;
+    width: 44px;
+    height: 5px;
+    border-radius: 3px;
+    background: $za-linea;
+    margin: -0.4rem auto 0.9rem;
+  }
+}
+
+// Escritorio: mapa a pantalla completa y el panel flotando a la izquierda.
+@media (min-width: 992px) {
+  .za-map-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .za-map-stage__map {
+    position: absolute;
+    inset: 0;
+    height: auto;
+  }
+  .za-map-panel {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 380px;
+    max-height: calc(100% - 40px);
+    overflow-y: auto;
+    margin-top: 0;
+    border-radius: 18px;
+    padding: 1.4rem;
+    &::before {
+      display: none;
+    }
+  }
+}

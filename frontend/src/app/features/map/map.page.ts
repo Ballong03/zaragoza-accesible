@@ -23,6 +23,7 @@ import {
   type PublicProfile,
   type RouteResult,
 } from '../../core/routing/routing.models';
+import { ChoiceGroup, type ChoiceOption } from '../../shared/choice-group/choice-group';
 import { ActiveReportsList } from './active-reports/active-reports';
 import { MapView } from './map-view/map-view';
 import { PlaceAutocomplete } from './place-autocomplete/place-autocomplete';
@@ -33,8 +34,9 @@ const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe la dirección 
 
 @Component({
   selector: 'app-map-page',
-  imports: [FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ActiveReportsList],
+  imports: [FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ActiveReportsList, ChoiceGroup],
   templateUrl: './map.page.html',
+  styleUrl: './map.page.scss',
 })
 export class MapPage implements OnInit {
   private readonly api = inject(RoutingApiService);
@@ -48,6 +50,9 @@ export class MapPage implements OnInit {
   readonly to = signal<Place | null>(null);
   protected readonly profiles = signal<PublicProfile[]>([]);
   protected readonly profileSlug = signal('');
+  protected readonly profileOptions = computed<ChoiceOption[]>(() =>
+    this.profiles().map((p) => ({ value: p.slug, label: p.name, icon: p.icon })),
+  );
   protected readonly pickMode = signal<'from' | 'to' | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);

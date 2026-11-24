@@ -9,6 +9,8 @@ import { authRoutes } from './modules/auth/auth.routes.js';
 import { createOrsClient, type OrsClient } from './modules/routing/ors-client.js';
 import { geocodeRoutes, routingRoutes } from './modules/routing/routing.routes.js';
 import { mobilityRoutes } from './modules/me/mobility.routes.js';
+import { createPhotoStorage, type PhotoStorage } from './modules/reports/photo-storage.js';
+import { reportsRoutes } from './modules/reports/reports.routes.js';
 import { reportTypesRoutes } from './modules/reports/report-types.routes.js';
 import { profilesRoutes } from './modules/profiles/profiles.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
@@ -22,6 +24,10 @@ export interface AppDeps {
   ors?: OrsClient;
   /** Peticiones de ruta por IP cada 5 minutos (por defecto 30). */
   routeRateLimit?: number;
+  /** Almacenamiento de fotos; si no se pasa, se crea desde la configuración. */
+  photos?: PhotoStorage;
+  /** Avisos nuevos por IP cada 15 minutos (por defecto 10). */
+  reportRateLimit?: number;
 }
 
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
@@ -32,6 +38,8 @@ export function createApp({
   authRateLimit = 20,
   ors = createOrsClient({ baseUrl: config.orsBaseUrl, apiKey: config.orsApiKey }),
   routeRateLimit = 30,
+  photos = createPhotoStorage(config),
+  reportRateLimit = 10,
 }: AppDeps): express.Express {
   const app = express();
   app.disable('x-powered-by');
@@ -54,6 +62,21 @@ export function createApp({
   app.use('/api/auth', authRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use('/api/profiles', profilesRoutes(db));
   app.use('/api/report-types', reportTypesRoutes(db));
+  app.use(
+    '/api/reports',
+    reportsRoutes({
+      db,
+      jwtSecret: config.jwtSecret,
+      photos,
+      createLimiter: rateLimit({
+        windowMs: 15 * 60 * 1000,
+        limit: reportRateLimit,
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+        message: { error: 'Has enviado muchos avisos seguidos. Espera unos minutos.' },
+      }),
+    }),
+  );
   app.use('/api/me/mobility', mobilityRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use(
     '/api/routes',

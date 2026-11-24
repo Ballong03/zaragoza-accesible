@@ -58,12 +58,16 @@ describe('SupabasePhotoStorage', () => {
   });
 
   it('read devuelve null con 404 (o 400 "not found" de Supabase) y lanza con 500', async () => {
-    expect(await fake(404).store.read('reports/00000000-0000-4000-8000-000000000000.webp')).toBeNull();
+    expect(
+      await fake(404).store.read('reports/00000000-0000-4000-8000-000000000000.webp'),
+    ).toBeNull();
     expect(
       await fake(400, JSON.stringify({ statusCode: '404', error: 'not_found' })).store.read(
         'reports/00000000-0000-4000-8000-000000000000.webp',
       ),
     ).toBeNull();
-    await expect(fake(500).store.read('reports/00000000-0000-4000-8000-000000000000.webp')).rejects.toThrow();
+    await expect(
+      fake(500).store.read('reports/00000000-0000-4000-8000-000000000000.webp'),
+    ).rejects.toThrow();
   });
 });

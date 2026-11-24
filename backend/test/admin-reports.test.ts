@@ -93,6 +93,15 @@ describe('/api/admin/reports', () => {
     expect(res.status).toBe(400);
   });
 
+  it('aceptar con fecha inexistente 2026-02-30 → 400 "La fecha no existe."', async () => {
+    const id = await createReport();
+    const res = await as(admin.token).post(`/api/admin/reports/${id}/accept`, {
+      expectedEndDate: '2030-02-30',
+    });
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body)).toContain('La fecha no existe.');
+  });
+
   it('aceptar dos veces → la segunda 409', async () => {
     const id = await createReport();
     await as(admin.token).post(`/api/admin/reports/${id}/accept`);

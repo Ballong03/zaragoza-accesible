@@ -1,0 +1,99 @@
+<app-admin-nav />
+<h1 class="h2 mb-3">Usuarios</h1>
+
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-md-5">
+    <label for="buscar-usuario" class="form-label">Buscar por nombre o email</label>
+    <input id="buscar-usuario" type="search" class="form-control" (input)="onSearch($event)" />
+  </div>
+  <div class="col-6 col-md-3">
+    <label for="filtro-rol" class="form-label">Rol</label>
+    <select id="filtro-rol" class="form-select" (change)="setFilter('role', $event)">
+      <option value="">Todos</option>
+      <option value="user">Usuarios</option>
+      <option value="admin">Administradores</option>
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label for="filtro-estado" class="form-label">Estado</label>
+    <select id="filtro-estado" class="form-select" (change)="setFilter('blocked', $event)">
+      <option value="">Todos</option>
+      <option value="false">Activos</option>
+      <option value="true">Bloqueados</option>
+    </select>
+  </div>
+</div>
+
+<div role="status" class="mb-2">
+  @if (status()) {
+    <span class="text-success fw-semibold">{{ status() }}</span>
+  }
+</div>
+@if (error(); as msg) {
+  <div class="alert alert-danger" role="alert">{{ msg }}</div>
+}
+
+@if (data(); as d) {
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <caption>{{ d.total }} usuarios. Avisos: enviados / aceptados / rechazados.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Nombre</th>
+          <th scope="col">Email</th>
+          <th scope="col">Rol</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Avisos</th>
+          <th scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (u of d.items; track u.id) {
+          <tr>
+            <td>{{ u.name }} @if (isMe(u)) { <span class="text-body-secondary">(tú)</span> }</td>
+            <td>{{ u.email }}</td>
+            <td>
+              <select class="form-select form-select-sm" [attr.aria-label]="'Rol de ' + u.name" [value]="u.role"
+                      [disabled]="isMe(u) || busy() === u.id" (change)="changeRole(u, $event)">
+                <option value="user">Usuario</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </td>
+            <td>
+              <span class="badge" [class.text-bg-danger]="u.blocked" [class.text-bg-success]="!u.blocked">
+                {{ u.blocked ? 'Bloqueado' : 'Activo' }}
+              </span>
+            </td>
+            <td>{{ u.reportsSent }} / {{ u.reportsAccepted }} / {{ u.rejectedReports }}</td>
+            <td>
+              @if (u.blocked) {
+                <button type="button" class="btn btn-sm btn-outline-success" [disabled]="isMe(u) || busy() === u.id"
+                        (click)="unblock(u)">Desbloquear</button>
+              } @else {
+                <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="isMe(u) || busy() === u.id"
+                        (click)="askBlock(u)">Bloquear</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6">No hay usuarios que coincidan.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <nav aria-label="Páginas de usuarios" class="d-flex align-items-center gap-3">
+    <button type="button" class="btn btn-outline-secondary" [disabled]="page() <= 1" (click)="load(page() - 1)">Anterior</button>
+    <span>Página {{ page() }} de {{ pages() }}</span>
+    <button type="button" class="btn btn-outline-secondary" [disabled]="page() >= pages()" (click)="load(page() + 1)">Siguiente</button>
+  </nav>
+} @else {
+  <p class="text-body-secondary">Cargando…</p>
+}
+
+<dialog #confirmDialog class="border rounded p-4" aria-labelledby="bloquear-titulo" (cancel)="toBlock.set(null)">
+  <h2 id="bloquear-titulo" class="h5">¿Bloquear a {{ toBlock()?.name }}? No podrá iniciar sesión ni enviar avisos.</h2>
+  <div class="d-flex gap-2 justify-content-end mt-3">
+    <button type="button" class="btn btn-outline-secondary" (click)="closeDialog()">Cancelar</button>
+    <button type="button" class="btn btn-danger" (click)="confirmBlock()">Sí, bloquear</button>
+  </div>
+</dialog>

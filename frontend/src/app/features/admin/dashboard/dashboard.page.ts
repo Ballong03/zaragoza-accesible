@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { AdminApiService } from '../../../core/admin/admin-api.service';
 import type { AdminStats } from '../../../core/admin/admin.models';
 import { apiErrorMessage } from '../../../core/api/api-error';
-import { AdminNav } from '../admin-nav/admin-nav';
 
 interface Card {
   key: string;
@@ -14,9 +13,8 @@ interface Card {
 
 @Component({
   selector: 'app-admin-dashboard-page',
-  imports: [RouterLink, AdminNav],
+  imports: [RouterLink],
   template: `
-    <app-admin-nav />
     <h1 class="mb-4">Panel de administración</h1>
     @if (error(); as msg) {
       <div class="alert alert-danger" role="alert">{{ msg }}</div>
@@ -24,14 +22,12 @@ interface Card {
     <div class="row g-3">
       @for (c of cards; track c.key) {
         <div class="col-sm-6 col-lg-4">
-          <section class="card h-100" [attr.aria-labelledby]="'stat-' + c.key + '-label'">
-            <div class="card-body">
-              <h2 [id]="'stat-' + c.key + '-label'" class="h6 text-body-secondary">{{ c.label }}</h2>
-              <p class="display-6 mb-1" [attr.data-testid]="'stat-' + c.key">{{ stats() ? c.value(stats()!) : '—' }}</p>
-              @if (c.link) {
-                <a [routerLink]="c.link">Ver</a>
-              }
-            </div>
+          <section class="za-card h-100 p-3 p-md-4" [attr.aria-labelledby]="'stat-' + c.key + '-label'">
+            <h2 [id]="'stat-' + c.key + '-label'" class="h6 text-body-secondary mb-1">{{ c.label }}</h2>
+            <p class="za-stat mb-1" [attr.data-testid]="'stat-' + c.key">{{ stats() ? c.value(stats()!) : '—' }}</p>
+            @if (c.link) {
+              <a [routerLink]="c.link">Ver</a>
+            }
           </section>
         </div>
       }

@@ -19,6 +19,8 @@ describe('DashboardPage', () => {
     await f.whenStable();
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('nav[aria-label="Administración"]')).toBeNull();
+    expect(el.querySelector('[data-testid="stat-users"]')?.closest('.za-card')).not.toBeNull();
     expect(el.querySelector('h1')?.textContent).toContain('Panel de administración');
     expect(el.textContent).toContain('Usuarios registrados');
     expect(el.querySelector('[data-testid="stat-users"]')?.textContent?.trim()).toBe('7');

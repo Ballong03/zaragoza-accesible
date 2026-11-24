@@ -15,11 +15,10 @@ import type { AdminUser, Paged } from '../../../core/admin/admin.models';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { formatDate } from '../../../core/reports/report-format';
-import { AdminNav } from '../admin-nav/admin-nav';
 
 @Component({
   selector: 'app-admin-users-page',
-  imports: [AdminNav],
+  imports: [],
   templateUrl: './admin-users.page.html',
 })
 export class AdminUsersPage implements OnInit {

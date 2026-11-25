@@ -63,6 +63,11 @@ export class OfficialLayersPanel implements OnInit {
 
   protected async toggle(l: OfficialLayer, e: Event): Promise<void> {
     const box = e.target as HTMLInputElement;
+    // Mientras carga no se deshabilita la casilla (el foco saltaría al principio de la página): se ignora el clic.
+    if (this.loading() === l.slug) {
+      box.checked = true;
+      return;
+    }
     this.error.set(null);
     if (!box.checked) {
       this.on.update((o) => Object.fromEntries(Object.entries(o).filter(([s]) => s !== l.slug)));

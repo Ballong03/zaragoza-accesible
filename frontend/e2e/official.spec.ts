@@ -5,7 +5,7 @@ import { mockMapApi } from './map-fixtures';
 
 const layers = [
   { slug: 'obras', name: 'Obras y cortes', count: 1, syncedAt: '2026-11-25T05:23:00Z', sourceUpdatedAt: null, sourceUrl: 'https://www.zaragoza.es/x', lastError: null },
-  { slug: 'aparcamiento-pmr', name: 'Aparcamiento PMR', count: 2, syncedAt: '2026-11-25T05:23:00Z', sourceUpdatedAt: null, sourceUrl: 'https://www.zaragoza.es/y', lastError: null },
+  { slug: 'aparcamiento-pmr', name: 'Aparcamiento PMR', count: 3, syncedAt: '2026-11-25T05:23:00Z', sourceUpdatedAt: null, sourceUrl: 'https://www.zaragoza.es/y', lastError: null },
   { slug: 'aseos', name: 'Aseos públicos', count: 1, syncedAt: '2026-11-25T05:23:00Z', sourceUpdatedAt: null, sourceUrl: 'https://www.zaragoza.es/z', lastError: null },
 ];
 const features: Record<string, unknown[]> = {
@@ -19,6 +19,8 @@ const features: Record<string, unknown[]> = {
   'aparcamiento-pmr': [
     { id: 2, lon: -0.8775, lat: 41.6559, title: 'Plaza PMR · COSO 1', address: 'COSO 1', properties: { plazas: 1, horario: 'permanente', tipoReserva: 'R14' }, line: null },
     { id: 3, lon: -0.8770, lat: 41.6563, title: 'Plaza PMR · COSO 9', address: 'COSO 9', properties: { plazas: 2, horario: 'permanente', tipoReserva: 'R14' }, line: null },
+    // Lejos del centro: con zoom 16 queda fuera de la vista y no debe pintarse (ni ser una parada de Tab).
+    { id: 5, lon: -0.9600, lat: 41.6900, title: 'Plaza PMR · LEJOS 1', address: 'LEJOS 1', properties: { plazas: 1, horario: 'permanente', tipoReserva: 'R14' }, line: null },
   ],
   aseos: [
     { id: 4, lon: -0.8760, lat: 41.6565, title: 'Aseo Plaza del Pilar', address: 'Pza. del Pilar, 18', properties: { horario: 'De 9 a 21 h', accesibilidad: 'Adaptado' }, line: null },
@@ -63,7 +65,7 @@ test('aparcamiento con zoom de ciudad muestra el aviso de acercarse y no pinta m
   await mockOfficial(page);
   await page.goto('/');
   await openControl(page);
-  await page.getByLabel(/Aparcamiento PMR \(2\)/).check();
+  await page.getByLabel(/Aparcamiento PMR \(3\)/).check();
   await expect(page.getByRole('status').filter({ hasText: 'Acércate para ver las plazas de aparcamiento' })).toBeVisible();
   await expect(markers(page, 'aparcamiento-pmr')).toHaveCount(0);
   // Leaflet ignora un segundo clic de zoom mientras dura la animación del primero.

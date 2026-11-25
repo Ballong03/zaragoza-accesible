@@ -5,7 +5,7 @@
     @for (l of layers(); track l.slug) {
       <div class="form-check za-official__item">
         <input class="form-check-input" type="checkbox" [id]="'capa-' + l.slug" [checked]="isOn(l.slug)"
-               [disabled]="!l.syncedAt || loading() === l.slug" (change)="toggle(l, $event)"
+               [disabled]="!l.syncedAt" [attr.aria-busy]="loading() === l.slug ? 'true' : null" (change)="toggle(l, $event)"
                [attr.aria-describedby]="'capa-' + l.slug + '-fuente'" />
         <label class="form-check-label" [for]="'capa-' + l.slug">
           <span aria-hidden="true">{{ icon[l.slug] }}</span> {{ l.name }} {{ l.syncedAt ? '(' + l.count + ')' : '(sin datos todavía)' }}

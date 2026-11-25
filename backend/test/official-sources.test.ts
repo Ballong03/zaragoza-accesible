@@ -21,6 +21,10 @@ describe('plainText', () => {
     expect(plainText(null)).toBe('');
     expect(plainText('  <br/>\n ')).toBe('');
   });
+
+  it('plainText elimina el carácter nulo y los códigos fuera de rango sin lanzar', () => {
+    expect(plainText('a&#0;b&#99999999;c&#x110000;d\u0000e')).toBe('abcde');
+  });
 });
 
 describe('SOURCES', () => {

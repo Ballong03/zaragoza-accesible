@@ -124,4 +124,26 @@ describe('OfficialLayersPanel', () => {
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('No se han podido cargar «Obras y cortes».');
     expect(el.querySelector<HTMLInputElement>('#capa-obras')!.checked).toBe(false);
   });
+
+  it('mientras carga, la casilla no se deshabilita (el foco no se pierde) y avisa con aria-busy', async () => {
+    let resolve!: (v: OfficialFeature[]) => void;
+    const api = setup(all);
+    api.features.mockImplementationOnce(() => new Promise((r) => (resolve = r)));
+    const { f, el } = await render();
+    const box = el.querySelector<HTMLInputElement>('#capa-aseos')!;
+    box.focus();
+    box.click();
+    f.detectChanges();
+    expect(box.disabled).toBe(false);
+    expect(box.getAttribute('aria-busy')).toBe('true');
+    expect(document.activeElement).toBe(box);
+    // Un segundo clic mientras carga no hace nada.
+    box.click();
+    f.detectChanges();
+    expect(api.features).toHaveBeenCalledTimes(1);
+    resolve([feat(1, -0.88, 41.65)]);
+    await settle(f);
+    expect(box.checked).toBe(true);
+    expect(box.getAttribute('aria-busy')).toBeNull();
+  });
 });

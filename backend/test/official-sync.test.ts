@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../src/db/client.js';
 import { officialFeatures, officialLayers } from '../src/db/schema.js';
@@ -113,6 +113,57 @@ describe('syncLayer', () => {
     );
     expect(r).toMatchObject({ ok: true, count: 2, discarded: 1 });
     expect(await titles()).toEqual(['Aseo 1', 'Aseo 2']);
+  });
+});
+
+describe('syncLayer · robustez', () => {
+  it('la regla del 50 % compara con las obras aún vigentes, no con las ya terminadas', async () => {
+    const obra = (i: number, fin: string) => feature(i, { properties: { tipo: 'Obras', fin } });
+    // 10 guardadas, de las que 7 ya han terminado: solo 3 siguen vigentes.
+    await syncLayer(
+      db,
+      fake(
+        [1, 2, 3]
+          .map((i) => obra(i, '2099-01-01'))
+          .concat([4, 5, 6, 7, 8, 9, 10].map((i) => obra(i, '2099-01-01'))),
+        'obras',
+      ),
+    );
+    await db.execute(
+      sql`UPDATE official_features SET properties = jsonb_set(properties, '{fin}', '"2020-01-01"') WHERE layer_slug = 'obras' AND source_id::int > 3`,
+    );
+    const r = await syncLayer(
+      db,
+      fake(
+        [1, 2, 3].map((i) => obra(i, '2099-01-01')),
+        'obras',
+      ),
+    );
+    expect(r.ok).toBe(true);
+    expect(await titles('obras')).toEqual(['Aseo 1', 'Aseo 2', 'Aseo 3']);
+  });
+
+  it('una fecha de actualización ilegible no rompe la sincronización', async () => {
+    const r = await syncLayer(db, fake([feature(1, { sourceUpdatedAt: 'ayer por la tarde' })]));
+    expect(r.ok).toBe(true);
+    expect((await layer()).sourceUpdatedAt).toBeNull();
+  });
+
+  it('si falla el guardado en la base de datos, se apunta el error y syncAll sigue con las demás capas', async () => {
+    // Postgres rechaza el carácter nulo en un texto: el guardado falla.
+    const broken = feature(1, { title: 'a\u0000b' });
+    const results = await syncAll(db, undefined, {
+      obras: fake([broken], 'obras'),
+      'aparcamiento-pmr': fake([feature(10)], 'aparcamiento-pmr'),
+      aseos: fake([feature(20)], 'aseos'),
+    });
+    expect(results.map((x) => [x.slug, x.ok])).toEqual([
+      ['obras', false],
+      ['aparcamiento-pmr', true],
+      ['aseos', true],
+    ]);
+    expect(results[0]!.error).toMatch(/^No se pudieron guardar los datos/);
+    expect((await layer('obras')).lastError).toMatch(/^No se pudieron guardar los datos/);
   });
 });
 

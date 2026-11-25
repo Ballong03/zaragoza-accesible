@@ -1,6 +1,7 @@
-import { count, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { officialFeatures, officialLayers } from '../../db/schema.js';
+import { visibleFeatures } from './visibility.js';
 import {
   LAYER_SLUGS,
   SOURCES,
@@ -57,39 +58,48 @@ export async function syncLayer(
   const [{ n: previous } = { n: 0 }] = await db
     .select({ n: count() })
     .from(officialFeatures)
-    .where(eq(officialFeatures.layerSlug, slug));
+    .where(and(eq(officialFeatures.layerSlug, slug), visibleFeatures(slug)));
+  // Se compara con lo que se ve hoy (sin obras ya terminadas): si no, la capa podría quedarse congelada.
   if (features.length * 2 < previous) return fail(SHRUNK(features.length, previous), discarded);
 
   const updated = features
     .map((f) => f.sourceUpdatedAt)
-    .filter((d): d is string => !!d)
+    .filter((d): d is string => !!d && !Number.isNaN(new Date(d).getTime()))
     .sort()
     .at(-1);
-  await db.transaction(async (tx) => {
-    await tx.delete(officialFeatures).where(eq(officialFeatures.layerSlug, slug));
-    for (let i = 0; i < features.length; i += INSERT_CHUNK) {
-      await tx.insert(officialFeatures).values(
-        features.slice(i, i + INSERT_CHUNK).map((f) => ({
-          layerSlug: slug,
-          sourceId: f.sourceId,
-          location: { x: f.lon, y: f.lat },
-          line: f.line,
-          title: f.title,
-          address: f.address,
-          properties: f.properties,
-        })),
-      );
-    }
-    await tx
-      .update(officialLayers)
-      .set({
-        syncedAt: new Date(),
-        sourceUpdatedAt: updated ? new Date(updated) : null,
-        lastError: null,
-        lastErrorAt: null,
-      })
-      .where(eq(officialLayers.slug, slug));
-  });
+  try {
+    await db.transaction(async (tx) => {
+      await tx.delete(officialFeatures).where(eq(officialFeatures.layerSlug, slug));
+      for (let i = 0; i < features.length; i += INSERT_CHUNK) {
+        await tx.insert(officialFeatures).values(
+          features.slice(i, i + INSERT_CHUNK).map((f) => ({
+            layerSlug: slug,
+            sourceId: f.sourceId,
+            location: { x: f.lon, y: f.lat },
+            line: f.line,
+            title: f.title,
+            address: f.address,
+            properties: f.properties,
+          })),
+        );
+      }
+      await tx
+        .update(officialLayers)
+        .set({
+          syncedAt: new Date(),
+          sourceUpdatedAt: updated ? new Date(updated) : null,
+          lastError: null,
+          lastErrorAt: null,
+        })
+        .where(eq(officialLayers.slug, slug));
+    });
+  } catch (err) {
+    // La transacción se deshace: se conservan los datos anteriores y queda el motivo.
+    return fail(
+      `No se pudieron guardar los datos: ${(err as Error).message.slice(0, 200)}`,
+      discarded,
+    );
+  }
   return { slug, ok: true, count: features.length, discarded };
 }
 

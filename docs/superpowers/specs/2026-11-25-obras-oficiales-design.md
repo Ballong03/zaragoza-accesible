@@ -12,6 +12,7 @@ Fecha: 2026-11-25 · Cambia una decisión de la fase 6 (`2026-11-25-fase-6-datos
 
 1. Las obras oficiales **salen siempre en el mapa** y en la lista **«Avisos activos»**.
 2. Las rutas **las esquivan todas**, aunque se den rodeos. No hace falta el mensaje «obra cerca de tu ruta».
+3. **Se respeta primero el perfil.** Si no hay ruta adaptada al perfil sin pasar por una calle en obras, se manda por la calle en obras y **salta un aviso en pantalla** que lo explica.
 
 ## Objetivos
 
@@ -59,8 +60,15 @@ El filtro va en una función compartida, `activeOfficialWorks(db)` (o una condic
 - **Sin tramo:** un círculo de 25 m en su punto.
 - **Origen o destino dentro de una obra:** se quitan solo los círculos que contienen el origen o el destino, no la obra entera. Así se sigue esquivando el resto de una calle cortada larga.
 - Las zonas se unen a las de los avisos en el mismo `MultiPolygon` de `avoid_polygons`, con un límite de **150 círculos** en total. Los avisos de usuarios se conservan siempre. Si hay que recortar, se recortan los círculos oficiales, empezando por los más lejanos a la línea recta origen–destino. Así la petición a ORS no crece sin control.
-- Se mantiene la cadena actual de respaldo: perfil → silla básica → a pie → sin esquivar. El orden ante una ruta imposible está en «Pendiente de Diego».
-- **Si la ruta final atraviesa obras oficiales que no se han podido esquivar,** el resultado lo dice con un aviso propio: «La ruta pasa por obras del Ayuntamiento que no se han podido esquivar: <calle> (<tramo>)». La lista de avisos cercanos solo recoge avisos de usuarios, así que sin este aviso el usuario no sabría por qué. El mensaje «obra cerca de tu ruta» descartado por Diego era para las rutas normales, que sí las esquivan.
+- **Orden ante una ruta imposible** (decisión 3 de Diego). Para cada nivel de perfil (perfil → silla básica → a pie):
+  1. con avisos de usuarios **y** obras oficiales;
+  2. si no hay ruta, con avisos de usuarios pero **sin** obras oficiales.
+
+  Solo se baja al siguiente nivel de perfil si ninguna de las dos da ruta. El último recurso sin esquivar nada se mantiene.
+- **Si la ruta final atraviesa obras oficiales que no se han podido esquivar,** el resultado lo dice con un aviso propio:
+  - se considera que la atraviesa si alguna de sus zonas de 25 m toca el trazado;
+  - el resultado lleva `officialWorksOnRoute: { title, address, tramo }[]`;
+  - en pantalla **salta un aviso destacado** (`role="alert"`, arriba del resultado de la ruta, también en la respuesta del asistente) que dice: «No hay una ruta adaptada a tu perfil que evite todas las obras. Vas a tener que pasar por una calle en obras: <calle> (<tramo>)». La lista de avisos cercanos solo recoge avisos de usuarios, así que sin este aviso el usuario no sabría por qué. El mensaje «obra cerca de tu ruta» descartado por Diego era para las rutas normales, que sí las esquivan.
 
 ### Avisos activos (lista y mapa)
 

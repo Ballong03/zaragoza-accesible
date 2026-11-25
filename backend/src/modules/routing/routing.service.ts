@@ -89,12 +89,24 @@ export async function computeRoute(
           result.geometry,
           avoided.map((a) => a.id),
         );
-        if (!withOfficial && officialZones.length) {
-          result.officialWorksOnRoute = await officialWorksNearRoute(deps.db, result.geometry);
-        }
+        // Se avisa de toda obra que la ruta atraviese y que no se haya podido esquivar: las del intento sin
+        // obras y también las que no llegaron a enviarse (recortadas por el límite o con el origen dentro).
+        result.officialWorksOnRoute = await officialWorksNearRoute(
+          deps.db,
+          result.geometry,
+          withOfficial ? [...new Set(officialZones.map((z) => z.workId))] : [],
+        );
         return result;
       } catch (err) {
         if (err instanceof OrsError && err.kind === 'no-route') continue;
+        // Si ORS rechaza la petición con las obras (demasiado grande, geometría rara…), se prueba sin ellas.
+        // Un 429 no: reintentar solo gastaría más cuota.
+        if (withOfficial && err instanceof OrsError && err.kind !== 'rate-limited') {
+          console.warn(
+            `ORS rechazó la ruta con obras oficiales (${err.kind}); se prueba sin ellas.`,
+          );
+          continue;
+        }
         throw orsToHttpError(err);
       }
     }

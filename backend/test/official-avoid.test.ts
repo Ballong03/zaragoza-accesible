@@ -98,6 +98,20 @@ describe('findOfficialWorkZones', () => {
     expect(await findOfficialWorkZones(db, from, to)).toHaveLength(1);
   });
 
+  it('una calle cortada larga cuyo punto cae fuera del margen pero cuyo tramo cruza el trayecto sí cuenta', async () => {
+    // Punto de la obra a ~2,5 km al oeste; su tramo llega hasta el centro del trayecto.
+    await work({
+      lon: -0.915,
+      lat: 41.655,
+      line: [
+        [-0.915, 41.655],
+        [-0.88, 41.655],
+      ],
+    });
+    const zones = await findOfficialWorkZones(db, from, to);
+    expect(zones.some((z) => z.lon > -0.886 && z.lon < -0.874)).toBe(true);
+  });
+
   it('quita solo los círculos que contienen el origen o el destino', async () => {
     // Calle cortada de 100 m que empieza justo en el origen: el primer círculo se quita, el resto se esquiva.
     await work({

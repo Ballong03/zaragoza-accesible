@@ -25,8 +25,9 @@ async function setup(
   routeRateLimit = 10_000,
   failWhenAvoid = false,
   failWhen?: (body: { options?: unknown }) => boolean,
+  errorWhen?: (body: { options?: unknown }) => OrsError | null,
 ) {
-  const ors = fakeOrs(script, { failWhenAvoid, failWhen });
+  const ors = fakeOrs(script, { failWhenAvoid, failWhen, errorWhen });
   const app = createApp({
     config: testConfig(),
     db: await getTestDb(),
@@ -395,5 +396,53 @@ describe('con obras del Ayuntamiento', () => {
     const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
     expect(res.status).toBe(200);
     expect(res.body.officialWorksOnRoute).toHaveLength(1);
+  });
+
+  it('avisa de una obra que la ruta atraviesa aunque no se pudiera enviar a ORS (contiene el origen)', async () => {
+    // Obra puntual justo en el origen: su círculo se quita (no se puede esquivar) y la ruta sale por ella.
+    // A medio camino entre el origen y el inicio del trazado: a ~13 m de ambos.
+    const [lon0, lat0] = ok.features[0]!.geometry.coordinates[0]!;
+    const lon = (lon0! + espana.lon) / 2;
+    const lat = (lat0! + espana.lat) / 2;
+    await (await getTestDb()).insert(officialFeatures).values({
+      layerSlug: 'obras',
+      sourceId: 'origen',
+      location: { x: lon, y: lat },
+      title: 'PLAZA DE ESPAÑA',
+      address: 'PZA. ESPAÑA, 1',
+      properties: { tipo: 'Afecciones Importantes', tramo: null, fin: '2099-01-01' },
+    });
+    const { post, ors } = await setup({ 'wheelchair+restr': ok });
+    const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(ors.calls).toHaveLength(1);
+    expect(res.body.officialWorksOnRoute).toEqual([
+      { title: 'PLAZA DE ESPAÑA', address: 'PZA. ESPAÑA, 1', tramo: null },
+    ]);
+  });
+
+  it('si ORS rechaza la petición con obras (no es «sin ruta»), prueba el mismo perfil sin obras', async () => {
+    await officialWork();
+    const { post, ors } = await setup({ 'wheelchair+restr': ok }, 10_000, false, undefined, (b) =>
+      polygons(b) > 0 ? new OrsError('unavailable', 'Petición demasiado grande') : null,
+    );
+    const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(res.status).toBe(200);
+    expect(ors.calls).toHaveLength(2);
+    expect(res.body.status).toBe('ok');
+    expect(res.body.officialWorksOnRoute).toHaveLength(1);
+  });
+
+  it('un 429 de ORS con obras no se reintenta: se responde «saturado»', async () => {
+    await officialWork();
+    const { post, ors } = await setup(
+      { 'wheelchair+restr': ok },
+      10_000,
+      false,
+      undefined,
+      () => new OrsError('rate-limited', 'Saturado'),
+    );
+    const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(res.status).toBe(503);
+    expect(ors.calls).toHaveLength(1);
   });
 });

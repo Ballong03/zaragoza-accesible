@@ -42,7 +42,7 @@ interface Card {
       <ul class="list-unstyled mb-3">
         @for (l of officialLayers(); track l.slug) {
           <li class="py-2 border-bottom">
-            <strong>{{ l.name }}: {{ l.count }}</strong>
+            <strong>{{ l.slug === 'obras' ? 'Obras y cortes (avisos oficiales)' : l.name }}: {{ l.count }}</strong>
             <span class="d-block small">
               @if (l.syncedAt) { copiados el {{ formatDate(l.syncedAt) }} } @else { aún sin copiar }
             </span>

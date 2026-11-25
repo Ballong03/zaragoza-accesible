@@ -329,4 +329,16 @@ describe('AssistantChat', () => {
     expect(live).toContain('No he podido redactar la explicación; estos son los pasos');
     expect(live).toContain('Camina hacia el oeste por Plaza del Pilar');
   });
+
+  it('una ruta con officialWorksOnRoute muestra la alerta y la anuncia', async () => {
+    const reply = routeReply('Sal del Pilar.') as Extract<AssistantReply, { kind: 'route' }>;
+    reply.route = { ...route, officialWorksOnRoute: [{ title: 'ALFONSO I', address: 'ALFONSO I, 10', tramo: null }] };
+    setup(async () => reply);
+    const { el, type, send } = await render();
+    type('x');
+    await send();
+    const text = 'No hay una ruta adaptada a tu perfil que evite todas las obras. Vas a tener que pasar por una calle en obras: ALFONSO I, 10.';
+    expect(el.querySelector('ol[role="list"] [role="alert"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(text);
+    expect(el.querySelector('[aria-live="polite"]')?.textContent).toContain(text);
+  });
 });

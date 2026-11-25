@@ -55,11 +55,18 @@ async function render(center: { lon: number; lat: number } | null = null) {
 const all = [layer('obras', 'Obras y cortes', 73), layer('aparcamiento-pmr', 'Aparcamiento PMR', 1236), layer('aseos', 'Aseos públicos', 49)];
 
 describe('OfficialLayersPanel', () => {
-  it('muestra las tres casillas apagadas con nombre, número y fecha de copia', async () => {
+  it('el panel ya no ofrece la capa de obras (son avisos oficiales siempre visibles)', async () => {
+    setup(all);
+    const { el } = await render();
+    expect(el.querySelector('#capa-obras')).toBeNull();
+    expect(el.querySelectorAll('input[type="checkbox"]')).toHaveLength(2);
+  });
+
+  it('muestra las dos casillas apagadas con nombre, número y fecha de copia', async () => {
     setup(all);
     const { el } = await render();
     expect(el.querySelector('summary')?.textContent).toContain('Datos del Ayuntamiento');
-    for (const [slug, text] of [['obras', 'Obras y cortes (73)'], ['aparcamiento-pmr', 'Aparcamiento PMR (1236)'], ['aseos', 'Aseos públicos (49)']]) {
+    for (const [slug, text] of [['aparcamiento-pmr', 'Aparcamiento PMR (1236)'], ['aseos', 'Aseos públicos (49)']]) {
       const box = el.querySelector<HTMLInputElement>(`#capa-${slug}`)!;
       expect(box.type).toBe('checkbox');
       expect(box.checked).toBe(false);
@@ -69,10 +76,10 @@ describe('OfficialLayersPanel', () => {
   });
 
   it('capa sin sincronizar → casilla deshabilitada con «(sin datos todavía)»', async () => {
-    setup([layer('obras', 'Obras y cortes', 0, false), all[1]!, all[2]!]);
+    setup([all[0]!, all[1]!, layer('aseos', 'Aseos públicos', 0, false)]);
     const { el } = await render();
-    expect(el.querySelector<HTMLInputElement>('#capa-obras')!.disabled).toBe(true);
-    expect(el.querySelector('label[for="capa-obras"]')?.textContent).toContain('(sin datos todavía)');
+    expect(el.querySelector<HTMLInputElement>('#capa-aseos')!.disabled).toBe(true);
+    expect(el.querySelector('label[for="capa-aseos"]')?.textContent).toContain('(sin datos todavía)');
   });
 
   it('encender carga la capa una vez y emite changed; apagar la quita', async () => {
@@ -86,13 +93,13 @@ describe('OfficialLayersPanel', () => {
   });
 
   it('la lista de una capa encendida enseña sus puntos como texto', async () => {
-    setup(all, { obras: [feat(1, -0.88, 41.65, { title: 'Coso', properties: { tipo: 'Obras', inicio: '2026-01-01', fin: '2026-12-31' } })] });
+    setup(all, { aseos: [feat(1, -0.88, 41.65, { title: 'Aseo Coso', properties: { horario: 'De 9 a 21 h', accesibilidad: null } })] });
     const { el, toggle } = await render();
-    await toggle('obras');
+    await toggle('aseos');
     const list = el.querySelector('details.za-official__list')!;
-    expect(list.querySelector('summary')?.textContent).toContain('Obras y cortes (1)');
-    expect(list.textContent).toContain('Coso');
-    expect(list.textContent).toContain('Del 01/01/2026 al 31/12/2026');
+    expect(list.querySelector('summary')?.textContent).toContain('Aseos públicos (1)');
+    expect(list.textContent).toContain('Aseo Coso');
+    expect(list.textContent).toContain('Horario: De 9 a 21 h');
   });
 
   it('la lista de aparcamiento muestra las 50 más cercanas al centro y la nota', async () => {
@@ -120,9 +127,9 @@ describe('OfficialLayersPanel', () => {
     const api = setup(all);
     api.features.mockRejectedValueOnce(new Error('x'));
     const { el, toggle } = await render();
-    await toggle('obras');
-    expect(el.querySelector('[role="alert"]')?.textContent).toContain('No se han podido cargar «Obras y cortes».');
-    expect(el.querySelector<HTMLInputElement>('#capa-obras')!.checked).toBe(false);
+    await toggle('aseos');
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('No se han podido cargar «Aseos públicos».');
+    expect(el.querySelector<HTMLInputElement>('#capa-aseos')!.checked).toBe(false);
   });
 
   it('mientras carga, la casilla no se deshabilita (el foco no se pierde) y avisa con aria-busy', async () => {

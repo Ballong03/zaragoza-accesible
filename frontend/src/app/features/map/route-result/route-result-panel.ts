@@ -1,5 +1,6 @@
 import { Component, ElementRef, input, viewChild } from '@angular/core';
 import type { RouteResult } from '../../../core/routing/routing.models';
+import { worksOnRouteMessage } from '../../../core/official/official.models';
 import { formatDistance, formatDuration } from './route-format';
 
 @Component({
@@ -32,6 +33,7 @@ export class RouteResultPanel {
 
   protected readonly formatDistance = formatDistance;
   protected readonly formatDuration = formatDuration;
+  protected readonly worksMessage = worksOnRouteMessage;
 
   /** Lleva el foco al título para que el lector de pantalla lea el resultado. */
   focusHeading(): void {

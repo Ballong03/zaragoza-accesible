@@ -51,7 +51,8 @@ export class OfficialLayersPanel implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      this.layers.set(await this.api.layers());
+      // Las obras ya no son una capa que se enciende: son avisos oficiales siempre visibles.
+      this.layers.set((await this.api.layers()).filter((l) => l.slug !== 'obras'));
     } catch {
       this.error.set('No se han podido cargar los datos del Ayuntamiento.');
     }

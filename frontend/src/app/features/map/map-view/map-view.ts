@@ -8,6 +8,7 @@ import {
   PARKING_MIN_ZOOM,
   type OfficialFeature,
   type OfficialSlug,
+  type OfficialWork,
 } from '../../../core/official/official.models';
 import type { PublicReport } from '../../../core/reports/reports.models';
 import type { LonLat, Place, RouteResult } from '../../../core/routing/routing.models';
@@ -52,6 +53,7 @@ const CENTER: L.LatLngExpression = [41.6561, -0.8773];
       background: #9a3d1e; border: 3px solid #fff; border-radius: 50% 50% 50% 0;
       transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
+    :host ::ng-deep .report-marker--oficial .za-pin { border-color: #0b5f6e; border-width: 4px; }
     :host ::ng-deep .report-marker .za-pin > span { transform: rotate(45deg); font-size: 16px; line-height: 1; }
   `,
 })
@@ -66,8 +68,8 @@ export class MapView implements OnDestroy {
   readonly picked = output<LonLat>();
   /** Capas del Ayuntamiento encendidas (slug → puntos). */
   readonly officialFeatures = input<Record<string, OfficialFeature[]>>({});
-  /** Los administradores ven en las obras el enlace para crear un aviso. */
-  readonly isAdmin = input(false);
+  /** Obras del Ayuntamiento: avisos oficiales, siempre visibles. */
+  readonly officialWorks = input<OfficialWork[]>([]);
   readonly centerChanged = output<{ lon: number; lat: number; zoom: number }>();
   private readonly zoom = signal(14);
   /** Zona visible del mapa: solo se pintan los puntos oficiales que caen dentro (y un margen). */
@@ -76,6 +78,7 @@ export class MapView implements OnDestroy {
     () => !!this.officialFeatures()['aparcamiento-pmr']?.length && this.zoom() < PARKING_MIN_ZOOM,
   );
   private readonly officialLayer = L.layerGroup();
+  private resizeObserver?: ResizeObserver;
 
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('map');
   private map?: L.Map;
@@ -95,6 +98,12 @@ export class MapView implements OnDestroy {
       this.reportLayer.addTo(this.map);
       this.focusLayer.addTo(this.map);
       this.officialLayer.addTo(this.map);
+      // Leaflet mide su contenedor al crearse; si el layout crece después (pantalla completa, giro del móvil),
+      // hay que avisarle o deja una franja gris sin teselas.
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize({ animate: false }));
+        this.resizeObserver.observe(this.container().nativeElement);
+      }
       this.layers.addTo(this.map);
       this.map.on('moveend', () => {
         if (!this.map) return;
@@ -116,11 +125,11 @@ export class MapView implements OnDestroy {
     });
     effect(() => {
       this.reports();
+      this.officialWorks();
       this.drawReports();
     });
     effect(() => {
       this.officialFeatures();
-      this.isAdmin();
       this.zoom();
       this.bounds();
       this.drawOfficial();
@@ -182,6 +191,26 @@ export class MapView implements OnDestroy {
         .bindTooltip(`${escapeHtml(r.type.name)}: ${escapeHtml(r.description)}`)
         .addTo(this.reportLayer);
     }
+    // Avisos oficiales del Ayuntamiento: la misma chincheta con borde azul y su tramo de calle.
+    for (const w of this.officialWorks()) {
+      if (w.line) {
+        L.polyline(
+          w.line.coordinates.map(([lon, lat]) => [lat, lon] as L.LatLngTuple),
+          { color: '#9a3d1e', weight: 4, dashArray: '6 6', interactive: false },
+        ).addTo(this.reportLayer);
+      }
+      const icon = L.divIcon({
+        className: 'report-marker report-marker--oficial',
+        html: `<div class="za-pin"><span aria-hidden="true">${escapeHtml(w.type.icon)}</span></div>`,
+        iconSize: [48, 48],
+        iconAnchor: [24, 48],
+      });
+      const name = `Ayuntamiento · ${w.title}`;
+      L.marker([w.lat, w.lon], { icon, keyboard: true, title: name, alt: name })
+        .bindTooltip(escapeHtml(name))
+        .bindPopup(() => this.officialWorkPopup(w), { className: 'za-official-popup' })
+        .addTo(this.reportLayer);
+    }
   }
 
   private drawOfficial(): void {
@@ -215,27 +244,27 @@ export class MapView implements OnDestroy {
     }
   }
 
+  /** Ficha de una obra del Ayuntamiento (aviso oficial). */
+  private officialWorkPopup(w: OfficialWork): string {
+    const f = { id: 0, lon: w.lon, lat: w.lat, title: w.title, address: w.address, properties: w.properties, line: w.line };
+    const parts = [`<p><strong>${escapeHtml(w.title)}</strong></p>`];
+    if (w.address && w.address !== w.title) parts.push(`<p>${escapeHtml(w.address)}</p>`);
+    for (const line of officialDetails('obras', f)) parts.push(`<p>${escapeHtml(line)}</p>`);
+    parts.push('<p><small>Aviso oficial · Fuente: Ayuntamiento de Zaragoza</small></p>');
+    return parts.join('');
+  }
+
   /** Ficha de un punto oficial. Todo el texto pasa por escapeHtml (viene del Ayuntamiento). */
   private officialPopup(slug: OfficialSlug, f: OfficialFeature): string {
     const parts = [`<p><strong>${escapeHtml(f.title)}</strong></p>`];
     if (f.address && f.address !== f.title) parts.push(`<p>${escapeHtml(f.address)}</p>`);
     for (const line of officialDetails(slug, f)) parts.push(`<p>${escapeHtml(line)}</p>`);
     parts.push('<p><small>Fuente: Ayuntamiento de Zaragoza</small></p>');
-    if (slug === 'obras' && this.isAdmin()) {
-      const p = f.properties;
-      const text = [f.address, p['tramo'], p['motivo']].filter((x) => typeof x === 'string' && x).join('. ');
-      const q = new URLSearchParams({
-        lon: String(f.lon),
-        lat: String(f.lat),
-        tipo: 'obras',
-        descripcion: (text || f.title).slice(0, 500),
-      });
-      parts.push(`<p><a href="/avisar?${escapeHtml(q.toString())}">Crear un aviso con esta obra</a></p>`);
-    }
     return parts.join('');
   }
 
   ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
     const map = this.map;
     this.map = undefined; // los efectos pendientes ya no tocan un mapa destruido
     map?.stop();

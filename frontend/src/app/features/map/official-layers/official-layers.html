@@ -1,0 +1,46 @@
+<details class="za-official">
+  <summary>Datos del Ayuntamiento</summary>
+  <fieldset class="za-official__set">
+    <legend class="visually-hidden">Capas de datos del Ayuntamiento de Zaragoza</legend>
+    @for (l of layers(); track l.slug) {
+      <div class="form-check za-official__item">
+        <input class="form-check-input" type="checkbox" [id]="'capa-' + l.slug" [checked]="isOn(l.slug)"
+               [disabled]="!l.syncedAt || loading() === l.slug" (change)="toggle(l, $event)"
+               [attr.aria-describedby]="'capa-' + l.slug + '-fuente'" />
+        <label class="form-check-label" [for]="'capa-' + l.slug">
+          <span aria-hidden="true">{{ icon[l.slug] }}</span> {{ l.name }} {{ l.syncedAt ? '(' + l.count + ')' : '(sin datos todavía)' }}
+        </label>
+        <div class="za-official__source" [id]="'capa-' + l.slug + '-fuente'">
+          @if (l.syncedAt) {
+            Datos del Ayuntamiento de Zaragoza · copiados el {{ formatDate(l.syncedAt) }}
+          } @else {
+            Aún no se han copiado los datos del Ayuntamiento.
+          }
+        </div>
+      </div>
+    }
+  </fieldset>
+  @if (error(); as msg) {
+    <p class="text-danger small mb-0" role="alert">{{ msg }}</p>
+  }
+</details>
+
+@for (g of lists(); track g.layer.slug) {
+  <details class="za-official__list">
+    <summary><span aria-hidden="true">{{ icon[g.layer.slug] }}</span> {{ g.layer.name }} ({{ g.total }})</summary>
+    @if (g.layer.slug === 'aparcamiento-pmr' && g.total > parkingMax) {
+      <p class="small text-body-secondary mb-1">Mostrando las {{ parkingMax }} más cercanas al centro del mapa.</p>
+    }
+    <ul class="list-unstyled mb-0">
+      @for (f of g.shown; track f.id) {
+        <li>
+          <strong>{{ f.title }}</strong>
+          @if (f.address && f.address !== f.title) { <span class="d-block">{{ f.address }}</span> }
+          @for (d of details(g.layer.slug, f); track $index) {
+            <span class="d-block small">{{ d }}</span>
+          }
+        </li>
+      }
+    </ul>
+  </details>
+}

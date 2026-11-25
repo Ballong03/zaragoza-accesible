@@ -74,7 +74,9 @@ export async function findReportsToAvoid(
   return rows;
 }
 
-export function toMultiPolygon(rows: AvoidedReport[]): MultiPolygon | null {
+export function toMultiPolygon(
+  rows: { lon: number; lat: number; radiusM: number }[],
+): MultiPolygon | null {
   if (!rows.length) return null;
   return {
     type: 'MultiPolygon',

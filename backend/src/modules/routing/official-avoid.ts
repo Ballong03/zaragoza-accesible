@@ -135,3 +135,26 @@ export function capZones(
     .slice(0, room)
     .map((x) => x.z);
 }
+
+/**
+ * Obras oficiales activas por las que pasa el trazado: alguna de sus zonas (punto o tramo) a 25 m o menos.
+ * Es lo que se avisa en pantalla cuando no se han podido esquivar.
+ */
+export async function officialWorksNearRoute(
+  db: Db,
+  line: [number, number][],
+): Promise<{ title: string; address: string | null; tramo: string | null }[]> {
+  if (line.length < 2) return [];
+  const route = sql`ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify({ type: 'LineString', coordinates: line })}), 4326)::geography`;
+  const shape = sql`ST_SetSRID(CASE WHEN ${officialFeatures.line} IS NOT NULL THEN ST_GeomFromGeoJSON(${officialFeatures.line}::text) ELSE ${officialFeatures.location} END, 4326)::geography`;
+  const rows = await db
+    .select({
+      title: officialFeatures.title,
+      address: officialFeatures.address,
+      tramo: sql<string | null>`${officialFeatures.properties}->>'tramo'`,
+    })
+    .from(officialFeatures)
+    .where(and(activeWorks(), sql`ST_DWithin(${shape}, ${route}, ${WORK_RADIUS_M})`))
+    .orderBy(officialFeatures.id);
+  return rows;
+}

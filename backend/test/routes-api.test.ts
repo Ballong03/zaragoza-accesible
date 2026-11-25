@@ -7,6 +7,7 @@ import { closeTestDb, getTestDb } from './helpers/db.js';
 import { fakeOrs, type DirectionsScript } from './helpers/fake-ors.js';
 import { fixture } from './helpers/fixtures.js';
 import { insertReport } from './helpers/reports.js';
+import { officialFeatures } from '../src/db/schema.js';
 import { testConfig } from './helpers/test-app.js';
 import { resetDb } from './helpers/db.js';
 
@@ -19,8 +20,13 @@ const withSteps = fixture<OrsGeojson>('ors-with-steps');
 const espana = { lon: -0.8834, lat: 41.6517 };
 const aragon = { lon: -0.8835, lat: 41.6468 };
 
-async function setup(script: DirectionsScript, routeRateLimit = 10_000, failWhenAvoid = false) {
-  const ors = fakeOrs(script, { failWhenAvoid });
+async function setup(
+  script: DirectionsScript,
+  routeRateLimit = 10_000,
+  failWhenAvoid = false,
+  failWhen?: (body: { options?: unknown }) => boolean,
+) {
+  const ors = fakeOrs(script, { failWhenAvoid, failWhen });
   const app = createApp({
     config: testConfig(),
     db: await getTestDb(),
@@ -296,5 +302,98 @@ describe('POST /api/routes', () => {
         (last.body.options as { avoid_polygons?: unknown } | undefined)?.avoid_polygons,
       ).toBeUndefined();
     });
+  });
+});
+
+describe('con obras del Ayuntamiento', () => {
+  const polygons = (body: { options?: unknown }) =>
+    (
+      (body.options as { avoid_polygons?: { coordinates: unknown[] } } | undefined)?.avoid_polygons
+        ?.coordinates ?? []
+    ).length;
+  /** Obra oficial activa sobre el trazado del fixture (punto 20 de la geometría). */
+  async function officialWork(o: { tipo?: string; title?: string } = {}) {
+    const [lon, lat] = ok.features[0]!.geometry.coordinates[20]!;
+    await (await getTestDb()).insert(officialFeatures).values({
+      layerSlug: 'obras',
+      sourceId: 'o1',
+      location: { x: lon!, y: lat! },
+      title: o.title ?? 'CALLE DEL CARMEN',
+      address: 'CARMEN, 10',
+      properties: {
+        tipo: o.tipo ?? 'Afecciones Importantes',
+        tramo: 'Entre Hernán Cortés y Sagasta',
+        fin: '2099-01-01',
+      },
+    });
+  }
+
+  it('esquiva las obras oficiales: los círculos van en avoid_polygons junto a los de avisos', async () => {
+    await officialWork();
+    await insertReport(await getTestDb(), { lon: -0.8838, lat: 41.6495, type: 'obras' });
+    const { post, ors } = await setup({ 'wheelchair+restr': ok });
+    const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(res.status).toBe(200);
+    expect(polygons(ors.calls[0]!.body)).toBe(2);
+    expect(res.body.officialWorksOnRoute).toEqual([]);
+  });
+
+  it('los cortes de agua no se esquivan', async () => {
+    await officialWork({ tipo: 'Cortes de Agua' });
+    const { post, ors } = await setup({ 'wheelchair+restr': ok });
+    await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(polygons(ors.calls[0]!.body)).toBe(0);
+  });
+
+  it('si con obras no hay ruta, prueba el MISMO perfil sin obras antes de bajar de nivel', async () => {
+    await officialWork();
+    await insertReport(await getTestDb(), { lon: -0.8838, lat: 41.6495, type: 'obras' });
+    // Sin ruta en cuanto se esquiva algo más que el aviso del vecino (es decir, la obra oficial).
+    const { post, ors } = await setup(
+      { 'wheelchair+restr': ok },
+      10_000,
+      false,
+      (b) => polygons(b) > 1,
+    );
+    const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(res.status).toBe(200);
+    expect(ors.calls).toHaveLength(2);
+    expect(ors.calls[1]!.orsProfile).toBe('wheelchair');
+    expect(
+      (ors.calls[1]!.body.options as { profile_params?: unknown }).profile_params,
+    ).toBeDefined();
+    expect(polygons(ors.calls[1]!.body)).toBe(1);
+    expect(res.body.status).toBe('ok');
+    expect(res.body.officialWorksOnRoute).toEqual([
+      { title: 'CALLE DEL CARMEN', address: 'CARMEN, 10', tramo: 'Entre Hernán Cortés y Sagasta' },
+    ]);
+  });
+
+  it('esquivando las obras no lista ninguna en officialWorksOnRoute', async () => {
+    await officialWork();
+    const { post } = await setup({ 'wheelchair+restr': ok });
+    expect(
+      (await post({ from: espana, to: aragon, profile: 'silla-ruedas' })).body.officialWorksOnRoute,
+    ).toEqual([]);
+  });
+
+  it('sin datos oficiales todo funciona como antes y officialWorksOnRoute es []', async () => {
+    const { post, ors } = await setup({ 'wheelchair+restr': ok });
+    const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(res.body).toMatchObject({ status: 'ok', officialWorksOnRoute: [] });
+    expect(ors.calls).toHaveLength(1);
+    expect(ors.calls[0]!.body.options).toEqual({ profile_params: expect.any(Object) });
+  });
+
+  it('el último recurso sin esquivar también rellena officialWorksOnRoute', async () => {
+    await officialWork();
+    const { post } = await setup(
+      { 'wheelchair+restr': ok, wheelchair: ok, 'foot-walking': ok },
+      10_000,
+      true,
+    );
+    const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+    expect(res.status).toBe(200);
+    expect(res.body.officialWorksOnRoute).toHaveLength(1);
   });
 });

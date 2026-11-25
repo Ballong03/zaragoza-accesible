@@ -19,10 +19,23 @@ export interface UserQuery {
   page?: number;
 }
 
+export interface OfficialSyncResult {
+  slug: string;
+  ok: boolean;
+  count: number;
+  discarded: number;
+  error?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
   private readonly http = inject(HttpClient);
   private readonly api = `${environment.apiUrl}/admin`;
+
+  /** Copia ya los datos abiertos del Ayuntamiento (lo mismo que la tarea diaria). */
+  syncOfficial(): Promise<{ results: OfficialSyncResult[] }> {
+    return firstValueFrom(this.http.post<{ results: OfficialSyncResult[] }>(`${this.api}/official/sync`, {}));
+  }
 
   stats(): Promise<AdminStats> {
     return firstValueFrom(this.http.get<AdminStats>(`${this.api}/stats`));

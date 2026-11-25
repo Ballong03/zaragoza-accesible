@@ -26,6 +26,8 @@ const features: Record<string, unknown[]> = {
 };
 
 async function mockOfficial(page: Page) {
+  // Otros ficheros e2e dejan avisos aceptados en la base de datos: sus chinchetas taparían estos puntos.
+  await page.route('**/api/reports/active', (r) => r.fulfill({ json: { reports: [] } }));
   await page.route('**/api/official-layers', (r) => r.fulfill({ json: { layers } }));
   await page.route('**/api/official-layers/*/features', (r) => {
     const slug = new URL(r.request().url()).pathname.split('/').at(-2)!;

@@ -1,4 +1,4 @@
-import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import type { Db } from '../../db/client.js';
 import { officialFeatures, officialLayers } from '../../db/schema.js';
@@ -6,17 +6,10 @@ import { HttpError } from '../../middleware/error-handler.js';
 import { requireAuth } from '../../middleware/require-auth.js';
 import { requireRole } from '../../middleware/require-role.js';
 import { LAYER_SLUGS, type LayerSlug } from './sources.js';
+import { visibleFeatures } from './visibility.js';
 import { syncAll } from './sync.js';
 
 const NOT_FOUND = 'Capa no encontrada.';
-const todayInMadrid = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
-
-/** Las obras terminadas no se muestran aunque la última sincronización sea anterior a su fin. */
-const visible = (slug: string): SQL | undefined =>
-  slug === 'obras'
-    ? sql`(${officialFeatures.properties}->>'fin' IS NULL OR ${officialFeatures.properties}->>'fin' >= ${todayInMadrid()})`
-    : undefined;
-
 export function officialLayersRoutes(deps: { db: Db }): Router {
   const router = Router();
 
@@ -27,7 +20,7 @@ export function officialLayersRoutes(deps: { db: Db }): Router {
         const [row] = await deps.db
           .select({ n: sql<number>`count(*)::int` })
           .from(officialFeatures)
-          .where(and(eq(officialFeatures.layerSlug, slug), visible(slug)));
+          .where(and(eq(officialFeatures.layerSlug, slug), visibleFeatures(slug)));
         return row?.n ?? 0;
       }),
     );
@@ -65,7 +58,7 @@ export function officialLayersRoutes(deps: { db: Db }): Router {
         line: officialFeatures.line,
       })
       .from(officialFeatures)
-      .where(and(eq(officialFeatures.layerSlug, slug), visible(slug)))
+      .where(and(eq(officialFeatures.layerSlug, slug), visibleFeatures(slug)))
       .orderBy(officialFeatures.id);
     // Los datos cambian una vez al día: el navegador puede reutilizarlos durante una hora.
     res.set('Cache-Control', 'public, max-age=3600');

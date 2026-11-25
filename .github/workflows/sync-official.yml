@@ -7,9 +7,20 @@ on:
     - cron: '23 5 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Nunca dos sincronizaciones a la vez.
+concurrency:
+  group: sync-official
+  cancel-in-progress: false
+
 jobs:
   sync:
+    # Aplica migraciones en la base de datos de producción: solo desde main, nunca desde otra rama.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

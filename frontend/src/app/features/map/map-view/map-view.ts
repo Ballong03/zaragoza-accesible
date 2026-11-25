@@ -70,6 +70,8 @@ export class MapView implements OnDestroy {
   readonly isAdmin = input(false);
   readonly centerChanged = output<{ lon: number; lat: number; zoom: number }>();
   private readonly zoom = signal(14);
+  /** Zona visible del mapa: solo se pintan los puntos oficiales que caen dentro (y un margen). */
+  private readonly bounds = signal<L.LatLngBounds | null>(null);
   protected readonly parkingHidden = computed(
     () => !!this.officialFeatures()['aparcamiento-pmr']?.length && this.zoom() < PARKING_MIN_ZOOM,
   );
@@ -98,6 +100,7 @@ export class MapView implements OnDestroy {
         if (!this.map) return;
         const c = this.map.getCenter();
         this.zoom.set(this.map.getZoom());
+        this.bounds.set(this.map.getBounds());
         this.centerChanged.emit({ lon: c.lng, lat: c.lat, zoom: this.map.getZoom() });
       });
       this.map.on('click', (e: L.LeafletMouseEvent) => {
@@ -119,6 +122,7 @@ export class MapView implements OnDestroy {
       this.officialFeatures();
       this.isAdmin();
       this.zoom();
+      this.bounds();
       this.drawOfficial();
     });
     effect(() => {
@@ -183,10 +187,14 @@ export class MapView implements OnDestroy {
   private drawOfficial(): void {
     if (!this.map) return;
     this.officialLayer.clearLayers();
+    // Con un margen para que al desplazar un poco no aparezcan de golpe. Fuera de la vista no se crean:
+    // así no hay cientos de marcadores invisibles en el orden de tabulación.
+    const visible = (this.bounds() ?? this.map.getBounds()).pad(0.25);
     for (const [slug, features] of Object.entries(this.officialFeatures()) as [OfficialSlug, OfficialFeature[]][]) {
       // Más de mil plazas: solo se pintan de cerca.
       if (slug === 'aparcamiento-pmr' && this.zoom() < PARKING_MIN_ZOOM) continue;
       for (const f of features) {
+        if (!visible.contains([f.lat, f.lon])) continue;
         if (f.line) {
           L.polyline(
             f.line.coordinates.map(([lon, lat]) => [lat, lon] as L.LatLngTuple),

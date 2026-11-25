@@ -41,6 +41,8 @@ export interface RouteResult {
   dataNotice: string;
   /** Avisos aceptados a menos de 30 m del trazado (se rellenan en routing.service). */
   nearbyReports: PublicReport[];
+  /** Obras del Ayuntamiento que la ruta no ha podido esquivar sin romper el perfil (se avisa en pantalla). */
+  officialWorksOnRoute: { title: string; address: string | null; tramo: string | null }[];
 }
 
 const WAYTYPE_STEPS = 8;
@@ -104,5 +106,6 @@ export function toRouteResult(
     unknownSurfacePct: distanceM > 0 ? Math.round((unknown / distanceM) * 100) : 0,
     dataNotice: DATA_NOTICE,
     nearbyReports: [],
+    officialWorksOnRoute: [],
   };
 }

@@ -19,7 +19,11 @@ import { reportTypesRoutes } from './modules/reports/report-types.routes.js';
 import { profilesRoutes } from './modules/profiles/profiles.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { assistantRoutes } from './modules/assistant/assistant.routes.js';
-import { adminOfficialRoutes, officialLayersRoutes } from './modules/official/official.routes.js';
+import {
+  adminOfficialRoutes,
+  officialLayersRoutes,
+  officialWorksRoutes,
+} from './modules/official/official.routes.js';
 import type { AiProvider } from './modules/ai/ai-provider.js';
 import { createAiProvider } from './modules/ai/create-ai-provider.js';
 
@@ -130,6 +134,7 @@ export function createApp({
     assistantRoutes({ db, ors, ai, jwtSecret: config.jwtSecret }),
   );
   app.use('/api/official-layers', officialLayersRoutes({ db }));
+  app.use('/api/official-works', officialWorksRoutes({ db }));
   app.use(
     '/api/admin/official',
     adminOfficialRoutes({ db, jwtSecret: config.jwtSecret, fetchFn: officialFetch }),

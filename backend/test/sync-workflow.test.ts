@@ -15,4 +15,7 @@ describe('workflow de sincronización', () => {
     expect(yml).toMatch(/concurrency:\s*\n\s+group: sync-official/);
     expect(yml).toMatch(/timeout-minutes: \d+/);
   });
+  it('se ejecuta cada hora', () => {
+    expect(yml).toContain("cron: '23 * * * *'");
+  });
 });

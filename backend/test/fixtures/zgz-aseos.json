@@ -1,0 +1,70 @@
+{
+  "id": 1040,
+  "idPadre": -1,
+  "title": "Red de Aseos Públicos Gratuitos",
+  "type": "http://www.zaragoza.es/api/kos/urbanismo-infraestructuras/red-de-aseos-publicos-gratuitos",
+  "tema": {
+    "id": 6,
+    "title": "Servicios Urbanos",
+    "icon": "//www.zaragoza.es/cont/vistas/servicio/equipamiento/img/urbano.svg"
+  },
+  "equipamiento": [
+    {
+      "sameAs": "http://www.zaragoza.es/api/recurso/urbanismo-infraestructuras/equipamiento/5026",
+      "id": 5026,
+      "title": "Ayuntamiento de Zaragoza. Plaza del Pilar",
+      "tel": {
+        "tel": "976721100"
+      },
+      "horario": "<p>Puede acudir a la Oficina de Relaciones con la Ciudadanía (ORC):<br />\n- De lunes a viernes de 8:30 a 14h (excepto festivos)<br />\n- Lunes y Jueves y el primer y último viernes de cada mes de 16 a 19 h.<br />\n- SIN CITA PREVIA</p>\n",
+      "description": "<p>Casa Consistorial</p>\n",
+      "url": "https://www.zaragoza.es",
+      "accesibilidad": "<p class=\"destacado\">Accesibilidad Física para el Pregón de Fiestas del Pilar</p>\n\n<ul>\n\t<li>Aparcamiento accesible reservado</li>\n\t<li>Espacio accesible reservado</li>\n\t<li>Aseos Adaptados: Sí</li>\n\t<li>Se permiten perros guía</li>\n</ul>\n\n<p class=\"destacado\">Accesibilidad Sensorial para el Pregón de Fiestas del Pilar</p>\n\n<ul>\n\t<li>Subtitulado</li>\n\t<li>Lengua de signos</li>\n</ul>\n\n<p><em>Información facilitada por el Observatorio de Cultura</em></p>\n",
+      "imagen": "//www.zaragoza.es/cont/paginas/centros/img/plaza_pilar.jpg",
+      "lastUpdated": "2024-02-28T09:50:40",
+      "uri": "https://www.zaragoza.es/sede/servicio/equipamiento/5026",
+      "calle": "Pza. del Pilar , 18",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.8774601445823013, 41.65597154083771]
+      },
+      "type": [
+        "http://www.zaragoza.es/api/kos/urbanismo-infraestructuras/red-de-aseos-publicos-gratuitos"
+      ],
+      "link": "https://www.zaragoza.es/sede/servicio/equipamiento/5026"
+    },
+    {
+      "sameAs": "http://www.zaragoza.es/api/recurso/urbanismo-infraestructuras/equipamiento/11871",
+      "id": 11871,
+      "title": "Bar Dovela",
+      "lastUpdated": "2023-09-26T14:48:29",
+      "uri": "https://www.zaragoza.es/sede/servicio/equipamiento/11871",
+      "calle": "C/ Santiago, 25",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.877543621151971, 41.654940584564024]
+      },
+      "type": [
+        "http://www.zaragoza.es/api/kos/urbanismo-infraestructuras/red-de-aseos-publicos-gratuitos"
+      ],
+      "link": "https://www.zaragoza.es/sede/servicio/equipamiento/11871"
+    },
+    {
+      "sameAs": "http://www.zaragoza.es/api/recurso/urbanismo-infraestructuras/equipamiento/11866",
+      "id": 11866,
+      "title": "Bar Imperial",
+      "lastUpdated": "2023-09-26T14:48:29",
+      "uri": "https://www.zaragoza.es/sede/servicio/equipamiento/11866",
+      "calle": "C/ Murallas Romanas, 6",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.8816022411961653, 41.65701208722953]
+      },
+      "type": [
+        "http://www.zaragoza.es/api/kos/urbanismo-infraestructuras/red-de-aseos-publicos-gratuitos"
+      ],
+      "link": "https://www.zaragoza.es/sede/servicio/equipamiento/11866"
+    }
+  ],
+  "reservaEspacio": "N"
+}

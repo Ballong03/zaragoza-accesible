@@ -1,0 +1,71 @@
+{
+  "totalCount": 4,
+  "start": 0,
+  "rows": 4,
+  "result": [
+    {
+      "gid": 45425,
+      "id": 45425,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.8770469270518473, 41.63618115984964]
+      },
+      "tipo_reserva": "R14 Plaza Movilidad Reducida",
+      "calle_1": "PUENTE VIRREY",
+      "num_calle1": "14",
+      "longitud": 5.0,
+      "horario": "permanente",
+      "categoria": "PMR general",
+      "plazas": 1,
+      "icon": "https://www.zaragoza.es/contenidos/iconos/reservaespacio.png"
+    },
+    {
+      "gid": 45427,
+      "id": 45427,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.9258696009770461, 41.651298655155536]
+      },
+      "tipo_reserva": "R14 Plaza Movilidad Reducida",
+      "calle_1": "HUESA DEL COMÚN",
+      "num_calle1": "5",
+      "longitud": 5.0,
+      "horario": "permanente",
+      "categoria": "PMR general",
+      "plazas": 1,
+      "icon": "https://www.zaragoza.es/contenidos/iconos/reservaespacio.png"
+    },
+    {
+      "gid": 45428,
+      "id": 45428,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.8710876347008889, 41.675926114400234]
+      },
+      "tipo_reserva": "R14 Plaza Movilidad Reducida",
+      "calle_1": "SAN JUAN DE LA PEÑA",
+      "num_calle1": "184 Dpdo.",
+      "longitud": 5.0,
+      "horario": "permanente",
+      "categoria": "PMR general",
+      "plazas": 1,
+      "icon": "https://www.zaragoza.es/contenidos/iconos/reservaespacio.png"
+    },
+    {
+      "gid": 999003,
+      "id": 999003,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-3.7038, 40.4168]
+      },
+      "tipo_reserva": "R14 Plaza Movilidad Reducida",
+      "calle_1": "PUENTE VIRREY",
+      "num_calle1": "14",
+      "longitud": 5.0,
+      "horario": "permanente",
+      "categoria": "PMR general",
+      "plazas": 1,
+      "icon": "https://www.zaragoza.es/contenidos/iconos/reservaespacio.png"
+    }
+  ]
+}

@@ -79,7 +79,7 @@ describe('DashboardPage · Datos del Ayuntamiento', () => {
     const card = el.querySelector<HTMLElement>('[data-testid="datos-ayuntamiento"]')!;
     expect(card.querySelector('h2')?.textContent).toContain('Datos del Ayuntamiento');
     const rows = [...card.querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
-    expect(rows[0]).toContain('Obras y cortes: 72');
+    expect(rows[0]).toContain('Obras y cortes (avisos oficiales): 72');
     expect(rows[0]).toContain('copiados el 25/11/2026');
     expect(rows[1]).toContain('Aparcamiento PMR: 1236');
     expect(rows[2]).toContain('Último error: La fuente no respondió (HTTP 500).');
@@ -106,7 +106,7 @@ describe('DashboardPage · Datos del Ayuntamiento', () => {
     expect(el.querySelector('[data-testid="datos-ayuntamiento"] [role="status"]')?.textContent).toContain(
       'Actualizado: 1 de 2 capas. Fallaron: aseos.',
     );
-    expect(el.textContent).toContain('Obras y cortes: 73');
+    expect(el.textContent).toContain('Obras y cortes (avisos oficiales): 73');
   });
 
   it('si la actualización falla del todo, el error se muestra en la tarjeta', async () => {

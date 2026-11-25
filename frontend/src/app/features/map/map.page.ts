@@ -27,7 +27,8 @@ import {
 import { ChoiceGroup, type ChoiceOption } from '../../shared/choice-group/choice-group';
 import { AssistantChat, type AssistantRoute } from './assistant-chat/assistant-chat';
 import { OfficialLayersPanel } from './official-layers/official-layers';
-import type { OfficialFeature } from '../../core/official/official.models';
+import type { OfficialFeature, OfficialWork } from '../../core/official/official.models';
+import { OfficialWorksService } from '../../core/official/official-works.service';
 import { ActiveReportsList } from './active-reports/active-reports';
 import { MapView } from './map-view/map-view';
 import { PlaceAutocomplete } from './place-autocomplete/place-autocomplete';
@@ -56,7 +57,9 @@ export class MapPage implements OnInit {
   /** Capas del Ayuntamiento encendidas, con sus puntos (§8.3). */
   protected readonly official = signal<Record<string, OfficialFeature[]>>({});
   protected readonly mapCenter = signal<{ lon: number; lat: number } | null>(null);
-  protected readonly isAdmin = computed(() => this.auth.user()?.role === 'admin');
+  /** Obras del Ayuntamiento: avisos oficiales siempre visibles. */
+  protected readonly officialWorks = signal<OfficialWork[]>([]);
+  private readonly officialWorksApi = inject(OfficialWorksService);
 
   readonly from = signal<Place | null>(null);
   readonly to = signal<Place | null>(null);
@@ -94,6 +97,11 @@ export class MapPage implements OnInit {
     if (q.has('lon') && q.has('lat') && Number.isFinite(p.lon) && Number.isFinite(p.lat) && isInZaragoza(p)) {
       this.focus.set(p);
     }
+    // Las obras oficiales tampoco bloquean: si fallan, el mapa sigue con los avisos de vecinos.
+    this.officialWorksApi
+      .works()
+      .then((w) => this.officialWorks.set(w))
+      .catch(() => undefined);
     // Los avisos no bloquean el mapa: si fallan, se avisa y se sigue.
     this.reportsApi
       .active()

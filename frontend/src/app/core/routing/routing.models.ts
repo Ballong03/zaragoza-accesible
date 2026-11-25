@@ -59,6 +59,8 @@ export interface RouteResult {
   unknownSurfacePct: number;
   dataNotice: string;
   nearbyReports: PublicReport[];
+  /** Obras del Ayuntamiento que la ruta no ha podido esquivar sin romper el perfil. */
+  officialWorksOnRoute?: { title: string; address: string | null; tramo: string | null }[];
 }
 
 /** Mismo rectángulo que el back (backend/src/modules/routing/zaragoza.ts). */

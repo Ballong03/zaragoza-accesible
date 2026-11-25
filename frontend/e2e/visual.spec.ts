@@ -150,3 +150,24 @@ test.describe('mapa: foco y marcadores', () => {
     expect(Math.abs(tipY - (marker.y + marker.height))).toBeLessThan(3);
   });
 });
+
+test('escritorio 1920×1080: el mapa ocupa todo el alto bajo la cabecera', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 800 });
+  await mockMapApi(page);
+  await page.goto('/');
+  await page.locator('.leaflet-tile-container img').first().waitFor({ state: 'attached' });
+  // La ventana crece después de crear el mapa (como al maximizar o en una pantalla grande).
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.waitForTimeout(400);
+  const stage = (await page.locator('.za-map-stage').boundingBox())!;
+  const map = (await page.locator('.leaflet-container').boundingBox())!;
+  expect(Math.abs(map.height - stage.height)).toBeLessThan(2);
+  // Leaflet ha recalculado su tamaño: el tamaño que conoce coincide con el del contenedor.
+  const leafletSize = await page.evaluate(() => {
+    const el = document.querySelector('.leaflet-container') as HTMLElement & { _leaflet_id?: number };
+    const tiles = [...document.querySelectorAll<HTMLImageElement>('.leaflet-tile-container img')];
+    const maxBottom = Math.max(...tiles.map((t) => t.getBoundingClientRect().bottom));
+    return { maxBottom, bottom: el.getBoundingClientRect().bottom };
+  });
+  expect(leafletSize.maxBottom).toBeGreaterThanOrEqual(leafletSize.bottom - 1);
+});

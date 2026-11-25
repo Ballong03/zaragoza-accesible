@@ -19,6 +19,7 @@ import { reportTypesRoutes } from './modules/reports/report-types.routes.js';
 import { profilesRoutes } from './modules/profiles/profiles.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { assistantRoutes } from './modules/assistant/assistant.routes.js';
+import { adminOfficialRoutes, officialLayersRoutes } from './modules/official/official.routes.js';
 import type { AiProvider } from './modules/ai/ai-provider.js';
 import { createAiProvider } from './modules/ai/create-ai-provider.js';
 
@@ -39,6 +40,8 @@ export interface AppDeps {
   ai?: AiProvider;
   /** Preguntas al asistente por IP cada 5 minutos (por defecto 10). */
   assistantRateLimit?: number;
+  /** fetch para descargar los datos del Ayuntamiento (se simula en las pruebas). */
+  officialFetch?: typeof fetch;
 }
 
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
@@ -53,6 +56,7 @@ export function createApp({
   reportRateLimit = 10,
   ai = createAiProvider(config),
   assistantRateLimit = 10,
+  officialFetch = fetch,
 }: AppDeps): express.Express {
   const app = express();
   app.disable('x-powered-by');
@@ -124,6 +128,11 @@ export function createApp({
       message: { error: 'Has hecho muchas preguntas seguidas. Espera unos minutos.' },
     }),
     assistantRoutes({ db, ors, ai, jwtSecret: config.jwtSecret }),
+  );
+  app.use('/api/official-layers', officialLayersRoutes({ db }));
+  app.use(
+    '/api/admin/official',
+    adminOfficialRoutes({ db, jwtSecret: config.jwtSecret, fetchFn: officialFetch }),
   );
   app.use('/api/admin/profiles', adminProfilesRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use('/api/admin/report-types', adminReportTypesRoutes({ db, jwtSecret: config.jwtSecret }));

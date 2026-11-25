@@ -48,6 +48,24 @@ Dos funciones con Gemini detrás de una interfaz intercambiable (`AiProvider`, e
 - **Nunca** se envían fotos, nombres, emails ni identificadores de usuario.
 - La capa gratuita de Gemini puede usar los datos enviados para mejorar los productos de Google. Para una aplicación real habría que pasar a la capa de pago o cambiar de proveedor implementando otro `AiProvider`.
 
+## Datos abiertos del Ayuntamiento
+
+Tres capas informativas, que se encienden desde «Datos del Ayuntamiento» en el mapa. No cambian las rutas.
+
+| Capa | Fuente (API del Ayuntamiento de Zaragoza) |
+|---|---|
+| Obras y cortes en la vía pública | `/sede/servicio/via-publica/incidencia.json` |
+| Plazas de aparcamiento para personas con movilidad reducida | `/sede/servicio/urbanismo-infraestructuras/equipamiento/aparcamiento-personas-discapacidad.json` |
+| Aseos públicos gratuitos | `/sede/servicio/equipamiento/category/1040.json` |
+
+- **Copia diaria:**
+  - el workflow `Sincronizar datos del Ayuntamiento` (`.github/workflows/sync-official.yml`, cada día a las 05:23 UTC) ejecuta `npm run sync:official` contra la base de datos;
+  - el administrador también puede forzarla desde el Panel con «Actualizar ahora».
+- **Si el Ayuntamiento falla o devuelve datos vacíos o cortados,** se conservan los últimos datos buenos y queda anotado el error.
+- **Las obras terminadas no se muestran.**
+- **Los textos se guardan como texto plano,** sin el HTML de la fuente.
+- **El aparcamiento PMR está desactualizado en origen:** el catálogo del Ayuntamiento lo marca como modificado en 2022.
+
 ## Back-Office (`/admin`)
 
 Solo para cuentas con rol de administrador:

@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "db:generate": "drizzle-kit generate",
     "seed:admin": "tsx --env-file-if-exists=../.env scripts/seed-admin.ts",
-    "db:ping": "tsx --env-file-if-exists=../.env scripts/ping-db.ts"
+    "db:ping": "tsx --env-file-if-exists=../.env scripts/ping-db.ts",
+    "sync:official": "tsx --env-file-if-exists=../.env scripts/sync-official.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

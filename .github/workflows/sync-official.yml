@@ -1,0 +1,36 @@
+name: Sincronizar datos del Ayuntamiento
+
+# Copia a diario las capas de datos abiertos de Zaragoza (obras, aparcamiento PMR y aseos)
+# a la base de datos, para no depender del servicio del Ayuntamiento en cada carga del mapa.
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nunca dos sincronizaciones a la vez.
+concurrency:
+  group: sync-official
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Aplica migraciones en la base de datos de producción: solo desde main, nunca desde otra rama.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - working-directory: backend
+        run: npm ci
+      - working-directory: backend
+        run: npm run sync:official
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}

@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, input, output } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ReportsApiService } from '../../../core/reports/reports-api.service';
 import type { PublicReport } from '../../../core/reports/reports.models';
@@ -18,6 +18,9 @@ class MapViewStub {
   readonly pickMode = input<'from' | 'to' | null>(null);
   readonly reports = input<PublicReport[]>([]);
   readonly picked = output<LonLat>();
+  readonly officialFeatures = input<Record<string, unknown[]>>({});
+  readonly isAdmin = input(false);
+  readonly centerChanged = output<{ lon: number; lat: number; zoom: number }>();
 }
 
 const types = [
@@ -26,12 +29,13 @@ const types = [
 ];
 const coso: Place = { label: 'Calle del Coso 10, Zaragoza', lon: -0.878, lat: 41.652 };
 
-function setup(create: (fd: FormData) => Promise<unknown> = async () => ({ id: 'n1' })) {
+function setup(create: (fd: FormData) => Promise<unknown> = async () => ({ id: 'n1' }), query: Record<string, string> = {}) {
   const api = { types: vi.fn(async () => types), create: vi.fn(create) };
   TestBed.configureTestingModule({
     imports: [NewReportPage],
     providers: [
       provideRouter([]),
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
       { provide: ReportsApiService, useValue: api },
       { provide: RoutingApiService, useValue: { geocode: () => of([]), reverse: async () => 'Plaza del Pilar' } },
     ],
@@ -179,5 +183,25 @@ describe('NewReportPage', () => {
     set('#descripcion', 'corta');
     await submit();
     expect(document.activeElement?.id).toBe('descripcion');
+  });
+
+  it('con ?lon&lat&tipo&descripcion prellena lugar, tipo y descripción', async () => {
+    const api = setup(undefined, { lon: '-0.878', lat: '41.652', tipo: 'otro', descripcion: 'Corte en el Coso entre 1 y 9' });
+    const { el, submit } = await render();
+    expect(el.querySelector<HTMLInputElement>('#tipo-otro')!.checked).toBe(true);
+    expect(el.querySelector<HTMLTextAreaElement>('#descripcion')!.value).toBe('Corte en el Coso entre 1 y 9');
+    await submit();
+    const fd = api.create.mock.calls[0]![0] as FormData;
+    expect(fd.get('type')).toBe('otro');
+    expect(fd.get('lon')).toBe('-0.878');
+    expect(fd.get('lat')).toBe('41.652');
+  });
+
+  it('parámetros inválidos o fuera de Zaragoza no prellenan el lugar', async () => {
+    setup(undefined, { lon: '-3.7', lat: '40.4', tipo: 'inventado', descripcion: 'x'.repeat(900) });
+    const { el } = await render();
+    expect(el.querySelector<HTMLInputElement>('#tipo-obras')!.checked).toBe(true);
+    expect(el.querySelector<HTMLTextAreaElement>('#descripcion')!.value).toHaveLength(500);
+    expect(el.querySelector<HTMLInputElement>('#lugar')!.value).toBe('');
   });
 });

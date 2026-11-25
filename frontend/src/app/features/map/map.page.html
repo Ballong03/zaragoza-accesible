@@ -1,7 +1,8 @@
 <div class="za-map-stage">
   <div class="za-map-stage__map">
     <app-map-view [route]="shownResult()" [from]="from()" [to]="to()" [pickMode]="pickMode()" [reports]="activeReports()" [focus]="focus()"
-                  (picked)="onPicked($event)" />
+                  [officialFeatures]="official()" [isAdmin]="isAdmin()"
+                  (picked)="onPicked($event)" (centerChanged)="mapCenter.set($event)" />
   </div>
 
   <section class="za-map-panel za-float" aria-labelledby="titulo-mapa">
@@ -79,6 +80,8 @@
     <div role="tabpanel" id="panel-preguntar" aria-labelledby="tab-preguntar" [hidden]="mode() !== 'preguntar'">
       <app-assistant-chat [profileSlug]="profileSlug()" (routeReady)="showAssistantRoute($event)" />
     </div>
+
+    <app-official-layers [center]="mapCenter()" (changed)="official.set($event)" />
 
     @if (reportsError()) {
       <p class="small text-body-secondary mt-3 mb-0" role="status">No se han podido cargar los avisos.</p>

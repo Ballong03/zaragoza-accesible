@@ -30,6 +30,17 @@ interface Message {
 const NO_EXPLANATION = 'No he podido redactar la explicación; estos son los pasos';
 const FALLBACK = 'Ruta alternativa: no hay una ruta que cumpla todo tu perfil.';
 const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe desde dónde sales.';
+const DICTATION_FAILED = 'No se ha podido dictar. Escribe tu pregunta.';
+/** Códigos de error de SpeechRecognition → qué ha pasado y qué hacer. */
+const DICTATION_ERRORS: Record<string, string> = {
+  'not-allowed': 'El navegador no deja usar el micrófono para dictar. Revisa el permiso o escribe tu pregunta.',
+  'service-not-allowed':
+    'El navegador no deja usar el micrófono para dictar. Revisa el permiso o escribe tu pregunta.',
+  'no-speech': 'No te he oído. Pulsa «Dictar» y habla, o escribe tu pregunta.',
+  'audio-capture': 'No se encuentra el micrófono. Escribe tu pregunta.',
+  network: 'El dictado necesita conexión a internet. Inténtalo de nuevo o escribe tu pregunta.',
+  'language-not-supported': 'Este navegador no puede dictar en español. Escribe tu pregunta.',
+};
 
 /** Pestaña «Pregúntame» (§7.2): conversación con el asistente de rutas, con dictado y lectura en voz alta. */
 @Component({
@@ -50,6 +61,8 @@ export class AssistantChat implements OnDestroy {
   protected readonly listening = signal(false);
   protected readonly here = signal<LonLat | null>(null);
   protected readonly geoStatus = signal<string | null>(null);
+  /** Qué ha pasado con el dictado, si no ha ido bien. */
+  protected readonly voiceStatus = signal<string | null>(null);
   /**
    * Lo que se anuncia al lector de pantalla. Cada respuesta crea un nodo nuevo (id distinto),
    * así una respuesta igual a la anterior también se anuncia.
@@ -121,21 +134,45 @@ export class AssistantChat implements OnDestroy {
     }
     const Ctor = speechRecognitionCtor();
     if (!Ctor) return;
+    this.voiceStatus.set(null);
     const r = new Ctor();
     r.lang = 'es-ES';
-    r.interimResults = false;
+    // Resultados parciales: el texto aparece mientras se habla. En iPhone (WebKit, también Chrome)
+    // sin ellos no llega ningún texto.
+    r.interimResults = true;
+    let heard = '';
+    let failure: string | null = null;
     r.onresult = (e) => {
-      const transcript = Array.from(e.results)
+      heard = Array.from(e.results)
         .map((res) => res[0]?.transcript ?? '')
         .join(' ')
+        .replace(/\s+/g, ' ')
         .trim();
-      if (transcript) this.draft.set(transcript);
+      if (heard) this.draft.set(heard);
     };
-    r.onend = () => this.listening.set(false);
-    r.onerror = () => this.listening.set(false);
+    r.onerror = (e) => {
+      failure = e?.error ?? 'desconocido';
+    };
+    r.onend = () => {
+      this.listening.set(false);
+      this.recognition = null;
+      if (failure && failure !== 'aborted') {
+        this.voiceStatus.set(DICTATION_ERRORS[failure] ?? DICTATION_FAILED);
+      } else if (heard) {
+        // Se habla para no tener que tocar nada: al terminar, la pregunta se envía sola.
+        void this.send();
+      } else if (!failure) {
+        this.voiceStatus.set(DICTATION_ERRORS['no-speech']!);
+      }
+    };
     this.recognition = r;
     this.listening.set(true);
-    r.start();
+    try {
+      r.start();
+    } catch {
+      this.listening.set(false);
+      this.voiceStatus.set(DICTATION_FAILED);
+    }
   }
 
   protected useMyLocation(): void {

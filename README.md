@@ -50,21 +50,24 @@ Dos funciones con Gemini detrás de una interfaz intercambiable (`AiProvider`, e
 
 ## Datos abiertos del Ayuntamiento
 
-Tres capas informativas, que se encienden desde «Datos del Ayuntamiento» en el mapa. No cambian las rutas.
+| Dato | Cómo se usa | Fuente (API del Ayuntamiento de Zaragoza) |
+|---|---|---|
+| Obras y cortes en la vía pública | **Avisos oficiales:** siempre visibles en el mapa y en «Avisos activos», y **las rutas los esquivan**. Se excluyen los cortes de agua | `/sede/servicio/via-publica/incidencia.json` |
+| Plazas de aparcamiento para personas con movilidad reducida | Capa informativa que se enciende en «Datos del Ayuntamiento» | `/sede/servicio/urbanismo-infraestructuras/equipamiento/aparcamiento-personas-discapacidad.json` |
+| Aseos públicos gratuitos | Capa informativa que se enciende en «Datos del Ayuntamiento» | `/sede/servicio/equipamiento/category/1040.json` |
 
-| Capa | Fuente (API del Ayuntamiento de Zaragoza) |
-|---|---|
-| Obras y cortes en la vía pública | `/sede/servicio/via-publica/incidencia.json` |
-| Plazas de aparcamiento para personas con movilidad reducida | `/sede/servicio/urbanismo-infraestructuras/equipamiento/aparcamiento-personas-discapacidad.json` |
-| Aseos públicos gratuitos | `/sede/servicio/equipamiento/category/1040.json` |
-
-- **Copia diaria:**
-  - el workflow `Sincronizar datos del Ayuntamiento` (`.github/workflows/sync-official.yml`, cada día a las 05:23 UTC) ejecuta `npm run sync:official` contra la base de datos;
+- **Rutas y obras:**
+  - se esquivan las zonas de 25 m alrededor de cada obra, a lo largo de su tramo si lo tiene;
+  - si con el perfil de la persona no hay ruta sin pasar por una obra, se respeta el perfil y la pantalla avisa de qué calle en obras hay que atravesar;
+  - los avisos de los vecinos se esquivan siempre.
+- **Copia cada hora:**
+  - el workflow `Sincronizar datos del Ayuntamiento` (`.github/workflows/sync-official.yml`, en el minuto 23 de cada hora y solo desde `main`) ejecuta `npm run sync:official`;
+  - consume unos 720 minutos de GitHub Actions al mes;
   - el administrador también puede forzarla desde el Panel con «Actualizar ahora».
 - **Si el Ayuntamiento falla o devuelve datos vacíos o cortados,** se conservan los últimos datos buenos y queda anotado el error.
-- **Las obras terminadas no se muestran.**
-- **Los textos se guardan como texto plano,** sin el HTML de la fuente.
-- **El aparcamiento PMR está desactualizado en origen:** el catálogo del Ayuntamiento lo marca como modificado en 2022.
+- **Las obras terminadas no se muestran ni se esquivan.**
+- **Los textos se guardan como texto plano.**
+- **El aparcamiento PMR está desactualizado en origen:** el catálogo lo marca como modificado en 2022.
 
 ## Back-Office (`/admin`)
 

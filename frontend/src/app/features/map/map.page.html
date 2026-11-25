@@ -1,7 +1,7 @@
 <div class="za-map-stage">
   <div class="za-map-stage__map">
     <app-map-view [route]="shownResult()" [from]="from()" [to]="to()" [pickMode]="pickMode()" [reports]="activeReports()" [focus]="focus()"
-                  [officialFeatures]="official()" [isAdmin]="isAdmin()"
+                  [officialFeatures]="official()" [officialWorks]="officialWorks()"
                   (picked)="onPicked($event)" (centerChanged)="mapCenter.set($event)" />
   </div>
 
@@ -86,7 +86,7 @@
     @if (reportsError()) {
       <p class="small text-body-secondary mt-3 mb-0" role="status">No se han podido cargar los avisos.</p>
     } @else {
-      <app-active-reports [reports]="activeReports()" />
+      <app-active-reports [reports]="activeReports()" [officialWorks]="officialWorks()" />
     }
   </section>
 </div>

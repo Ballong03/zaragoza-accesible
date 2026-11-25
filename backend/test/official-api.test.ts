@@ -135,3 +135,84 @@ describe('/api/official-layers', () => {
     expect((await request(app).post('/api/admin/official/sync')).status).toBe(401);
   });
 });
+
+describe('/api/official-works', () => {
+  const insert = (
+    sourceId: string,
+    properties: Record<string, unknown>,
+    extra: Partial<typeof officialFeatures.$inferInsert> = {},
+  ) =>
+    db.insert(officialFeatures).values({
+      layerSlug: 'obras',
+      sourceId,
+      location: { x: -0.88, y: 41.65 },
+      title: `Obra ${sourceId}`,
+      address: `Calle ${sourceId}`,
+      properties,
+      ...extra,
+    });
+
+  it('GET /api/official-works devuelve las obras activas con forma de aviso, sin cortes de agua ni terminadas, con Cache-Control public, max-age=600', async () => {
+    await insert(
+      '1',
+      { tipo: 'Afecciones Importantes', tramo: 'Entre A y B', motivo: 'Aceras', fin: '2099-01-01' },
+      {
+        line: {
+          type: 'LineString',
+          coordinates: [
+            [-0.88, 41.65],
+            [-0.881, 41.651],
+          ],
+        },
+      },
+    );
+    await insert('2', { tipo: 'Cortes de Agua', fin: '2099-01-01' });
+    await insert('3', { tipo: 'Cortes de Tráfico', fin: '2020-01-01' });
+    await db.insert(officialFeatures).values({
+      layerSlug: 'aseos',
+      sourceId: 'x',
+      location: { x: -0.88, y: 41.65 },
+      title: 'Aseo',
+      properties: {},
+    });
+    const res = await request(app).get('/api/official-works');
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('public, max-age=600');
+    expect(res.body.works).toHaveLength(1);
+    expect(res.body.works[0]).toEqual({
+      id: 'zgz-1',
+      source: 'ayuntamiento',
+      lon: -0.88,
+      lat: 41.65,
+      title: 'Obra 1',
+      address: 'Calle 1',
+      description: 'Entre A y B · Aceras',
+      line: {
+        type: 'LineString',
+        coordinates: [
+          [-0.88, 41.65],
+          [-0.881, 41.651],
+        ],
+      },
+      expectedEndDate: '2099-01-01',
+      type: { slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true },
+      properties: {
+        tipo: 'Afecciones Importantes',
+        tramo: 'Entre A y B',
+        motivo: 'Aceras',
+        fin: '2099-01-01',
+      },
+    });
+  });
+
+  it('description junta tramo y motivo con « · », o usa el título si no hay; expectedEndDate es properties.fin', async () => {
+    await insert('1', { tipo: 'Obras', motivo: 'Solo motivo', fin: null });
+    await insert('2', { tipo: 'Obras' });
+    const works = (await request(app).get('/api/official-works')).body.works;
+    expect(works.map((w: { description: string }) => w.description)).toEqual([
+      'Solo motivo',
+      'Obra 2',
+    ]);
+    expect(works[0].expectedEndDate).toBeNull();
+  });
+});

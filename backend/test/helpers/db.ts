@@ -16,7 +16,10 @@ export function getTestDb(): Promise<Db> {
 }
 
 export async function resetDb(db: Db): Promise<void> {
-  await db.execute(sql`TRUNCATE users, user_mobility, reports CASCADE`);
+  await db.execute(sql`TRUNCATE users, user_mobility, reports, official_features CASCADE`);
+  await db.execute(
+    sql`UPDATE official_layers SET synced_at = NULL, source_updated_at = NULL, last_error = NULL, last_error_at = NULL`,
+  );
 }
 
 export async function closeTestDb(): Promise<void> {

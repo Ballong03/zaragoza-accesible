@@ -12,6 +12,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -114,3 +115,34 @@ export const reports = pgTable(
 
 export type ReportType = typeof reportTypes.$inferSelect;
 export type Report = typeof reports.$inferSelect;
+
+/** Capas de datos abiertos del Ayuntamiento (§8.3): solo informativas, se copian a diario. */
+export const officialLayers = pgTable('official_layers', {
+  slug: text('slug').primaryKey(),
+  name: text('name').notNull(),
+  sourceUrl: text('source_url').notNull(),
+  syncedAt: timestamp('synced_at', { withTimezone: true }),
+  sourceUpdatedAt: timestamp('source_updated_at', { withTimezone: true }),
+  lastError: text('last_error'),
+  lastErrorAt: timestamp('last_error_at', { withTimezone: true }),
+});
+
+export const officialFeatures = pgTable(
+  'official_features',
+  {
+    id: serial('id').primaryKey(),
+    layerSlug: text('layer_slug')
+      .notNull()
+      .references(() => officialLayers.slug, { onDelete: 'cascade' }),
+    sourceId: text('source_id').notNull(),
+    location: geometry('location', { type: 'point', mode: 'xy', srid: 4326 }).notNull(),
+    line: jsonb('line'),
+    title: text('title').notNull(),
+    address: text('address'),
+    properties: jsonb('properties').notNull().default({}),
+  },
+  (t) => [
+    uniqueIndex('official_features_layer_source_uq').on(t.layerSlug, t.sourceId),
+    index('official_features_layer_idx').on(t.layerSlug),
+  ],
+);

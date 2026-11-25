@@ -1,6 +1,6 @@
 import { ChoiceGroup, type ChoiceOption } from '../../../shared/choice-group/choice-group';
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { ReportsApiService } from '../../../core/reports/reports-api.service';
 import type { PublicReportType } from '../../../core/reports/reports.models';
@@ -21,6 +21,7 @@ const MAX_PHOTO = 5 * 1024 * 1024;
 export class NewReportPage implements OnInit {
   private readonly api = inject(ReportsApiService);
   private readonly routing = inject(RoutingApiService);
+  private readonly route = inject(ActivatedRoute);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly photoInput = viewChild<ElementRef<HTMLInputElement>>('photoInput');
@@ -61,6 +62,7 @@ export class NewReportPage implements OnInit {
       const types = await this.api.types();
       this.types.set(types);
       this.typeSlug.set(types[0]?.slug ?? '');
+      this.prefillFromQuery(types);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     }
@@ -85,6 +87,22 @@ export class NewReportPage implements OnInit {
       () => this.geoMessage.set('No se ha podido obtener tu ubicación. Escribe la dirección o márcala en el mapa.'),
       { timeout: 10_000, maximumAge: 60_000 },
     );
+  }
+
+  /**
+   * Formulario prellenado desde una obra oficial del mapa (enlace solo para administradores):
+   * /avisar?lon=…&lat=…&tipo=obras&descripcion=…
+   */
+  private prefillFromQuery(types: PublicReportType[]): void {
+    const q = this.route.snapshot.queryParamMap;
+    const tipo = q.get('tipo');
+    if (tipo && types.some((t) => t.slug === tipo)) this.typeSlug.set(tipo);
+    const descripcion = q.get('descripcion');
+    if (descripcion) this.description.set(descripcion.slice(0, 500));
+    const p = { lon: Number(q.get('lon')), lat: Number(q.get('lat')) };
+    if (q.has('lon') && q.has('lat') && Number.isFinite(p.lon) && Number.isFinite(p.lat) && isInZaragoza(p)) {
+      void this.onPicked(p);
+    }
   }
 
   protected async onPicked(p: LonLat): Promise<void> {

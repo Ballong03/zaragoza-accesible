@@ -1,6 +1,14 @@
-import { Component, effect, ElementRef, input, OnDestroy, output, viewChild, afterNextRender } from '@angular/core';
+import { afterNextRender, Component, computed, effect, ElementRef, input, OnDestroy, output, signal, viewChild } from '@angular/core';
 import * as L from 'leaflet';
 import { escapeHtml } from '../../../core/html';
+import { officialDetails } from '../../../core/official/official-format';
+import {
+  OFFICIAL_ICON,
+  OFFICIAL_NAME,
+  PARKING_MIN_ZOOM,
+  type OfficialFeature,
+  type OfficialSlug,
+} from '../../../core/official/official.models';
 import type { PublicReport } from '../../../core/reports/reports.models';
 import type { LonLat, Place, RouteResult } from '../../../core/routing/routing.models';
 
@@ -9,9 +17,28 @@ const CENTER: L.LatLngExpression = [41.6561, -0.8773];
 /** Único componente que usa Leaflet. Pinta origen, destino y ruta, y avisa de los clics. */
 @Component({
   selector: 'app-map-view',
-  template: `<div #map class="map" role="region" aria-label="Mapa de la ruta" [class.picking]="pickMode()"></div>`,
+  template: `
+    <div #map class="map" role="region" aria-label="Mapa de la ruta" [class.picking]="pickMode()"></div>
+    @if (parkingHidden()) {
+      <p class="za-map-hint" role="status">Acércate para ver las plazas de aparcamiento</p>
+    }
+  `,
   styles: `
-    :host { display: block; height: 100%; }
+:host { display: block; height: 100%; position: relative; }
+    .za-map-hint {
+      position: absolute; z-index: 600; left: 50%; top: 12px; transform: translateX(-50%); margin: 0;
+      background: var(--za-tinta); color: #fff; border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.9rem;
+      box-shadow: 0 4px 12px rgba(29, 36, 51, 0.3);
+    }
+    /* Puntos oficiales: círculos con icono, distintos de las chinchetas de avisos. */
+    :host ::ng-deep .za-official-marker {
+      display: flex; align-items: center; justify-content: center; font-size: 14px; line-height: 1;
+      border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+    :host ::ng-deep .za-official-marker--obras { background: #8a4b08; }
+    :host ::ng-deep .za-official-marker--aparcamiento-pmr { background: #0b5f6e; }
+    :host ::ng-deep .za-official-marker--aseos { background: #1f6b3a; }
+    :host ::ng-deep .za-official-popup p { margin: 0 0 0.25rem; }
     .map { height: 100%; min-height: 280px; }
     .picking { cursor: crosshair; }
     /*
@@ -37,6 +64,18 @@ export class MapView implements OnDestroy {
   /** Si se indica, el mapa se centra ahí con zoom de calle y lo resalta. */
   readonly focus = input<LonLat | null>(null);
   readonly picked = output<LonLat>();
+  /** Capas del Ayuntamiento encendidas (slug → puntos). */
+  readonly officialFeatures = input<Record<string, OfficialFeature[]>>({});
+  /** Los administradores ven en las obras el enlace para crear un aviso. */
+  readonly isAdmin = input(false);
+  readonly centerChanged = output<{ lon: number; lat: number; zoom: number }>();
+  private readonly zoom = signal(14);
+  /** Zona visible del mapa: solo se pintan los puntos oficiales que caen dentro (y un margen). */
+  private readonly bounds = signal<L.LatLngBounds | null>(null);
+  protected readonly parkingHidden = computed(
+    () => !!this.officialFeatures()['aparcamiento-pmr']?.length && this.zoom() < PARKING_MIN_ZOOM,
+  );
+  private readonly officialLayer = L.layerGroup();
 
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('map');
   private map?: L.Map;
@@ -55,7 +94,15 @@ export class MapView implements OnDestroy {
       }).addTo(this.map);
       this.reportLayer.addTo(this.map);
       this.focusLayer.addTo(this.map);
+      this.officialLayer.addTo(this.map);
       this.layers.addTo(this.map);
+      this.map.on('moveend', () => {
+        if (!this.map) return;
+        const c = this.map.getCenter();
+        this.zoom.set(this.map.getZoom());
+        this.bounds.set(this.map.getBounds());
+        this.centerChanged.emit({ lon: c.lng, lat: c.lat, zoom: this.map.getZoom() });
+      });
       this.map.on('click', (e: L.LeafletMouseEvent) => {
         if (this.pickMode()) this.picked.emit({ lon: e.latlng.lng, lat: e.latlng.lat });
       });
@@ -70,6 +117,13 @@ export class MapView implements OnDestroy {
     effect(() => {
       this.reports();
       this.drawReports();
+    });
+    effect(() => {
+      this.officialFeatures();
+      this.isAdmin();
+      this.zoom();
+      this.bounds();
+      this.drawOfficial();
     });
     effect(() => {
       this.route();
@@ -128,6 +182,57 @@ export class MapView implements OnDestroy {
         .bindTooltip(`${escapeHtml(r.type.name)}: ${escapeHtml(r.description)}`)
         .addTo(this.reportLayer);
     }
+  }
+
+  private drawOfficial(): void {
+    if (!this.map) return;
+    this.officialLayer.clearLayers();
+    // Con un margen para que al desplazar un poco no aparezcan de golpe. Fuera de la vista no se crean:
+    // así no hay cientos de marcadores invisibles en el orden de tabulación.
+    const visible = (this.bounds() ?? this.map.getBounds()).pad(0.25);
+    for (const [slug, features] of Object.entries(this.officialFeatures()) as [OfficialSlug, OfficialFeature[]][]) {
+      // Más de mil plazas: solo se pintan de cerca.
+      if (slug === 'aparcamiento-pmr' && this.zoom() < PARKING_MIN_ZOOM) continue;
+      for (const f of features) {
+        if (!visible.contains([f.lat, f.lon])) continue;
+        if (f.line) {
+          L.polyline(
+            f.line.coordinates.map(([lon, lat]) => [lat, lon] as L.LatLngTuple),
+            { color: '#8a4b08', weight: 4, dashArray: '6 6', interactive: false },
+          ).addTo(this.officialLayer);
+        }
+        const icon = L.divIcon({
+          className: `za-official-marker za-official-marker--${slug}`,
+          html: `<span aria-hidden="true">${OFFICIAL_ICON[slug]}</span>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+        });
+        const name = `${OFFICIAL_NAME[slug]}: ${f.title}`;
+        L.marker([f.lat, f.lon], { icon, keyboard: true, title: name, alt: name })
+          .bindPopup(() => this.officialPopup(slug, f), { className: 'za-official-popup' })
+          .addTo(this.officialLayer);
+      }
+    }
+  }
+
+  /** Ficha de un punto oficial. Todo el texto pasa por escapeHtml (viene del Ayuntamiento). */
+  private officialPopup(slug: OfficialSlug, f: OfficialFeature): string {
+    const parts = [`<p><strong>${escapeHtml(f.title)}</strong></p>`];
+    if (f.address && f.address !== f.title) parts.push(`<p>${escapeHtml(f.address)}</p>`);
+    for (const line of officialDetails(slug, f)) parts.push(`<p>${escapeHtml(line)}</p>`);
+    parts.push('<p><small>Fuente: Ayuntamiento de Zaragoza</small></p>');
+    if (slug === 'obras' && this.isAdmin()) {
+      const p = f.properties;
+      const text = [f.address, p['tramo'], p['motivo']].filter((x) => typeof x === 'string' && x).join('. ');
+      const q = new URLSearchParams({
+        lon: String(f.lon),
+        lat: String(f.lat),
+        tipo: 'obras',
+        descripcion: (text || f.title).slice(0, 500),
+      });
+      parts.push(`<p><a href="/avisar?${escapeHtml(q.toString())}">Crear un aviso con esta obra</a></p>`);
+    }
+    return parts.join('');
   }
 
   ngOnDestroy(): void {

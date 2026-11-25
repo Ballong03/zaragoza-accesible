@@ -26,6 +26,8 @@ import {
 } from '../../core/routing/routing.models';
 import { ChoiceGroup, type ChoiceOption } from '../../shared/choice-group/choice-group';
 import { AssistantChat, type AssistantRoute } from './assistant-chat/assistant-chat';
+import { OfficialLayersPanel } from './official-layers/official-layers';
+import type { OfficialFeature } from '../../core/official/official.models';
 import { ActiveReportsList } from './active-reports/active-reports';
 import { MapView } from './map-view/map-view';
 import { PlaceAutocomplete } from './place-autocomplete/place-autocomplete';
@@ -36,7 +38,7 @@ const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe la dirección 
 
 @Component({
   selector: 'app-map-page',
-  imports: [FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ActiveReportsList, ChoiceGroup, AssistantChat],
+  imports: [FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ActiveReportsList, ChoiceGroup, AssistantChat, OfficialLayersPanel],
   templateUrl: './map.page.html',
   styleUrl: './map.page.scss',
 })
@@ -51,6 +53,10 @@ export class MapPage implements OnInit {
   private readonly tabPreguntar = viewChild.required<ElementRef<HTMLButtonElement>>('tabPreguntar');
   /** Pestaña del panel: buscador clásico o asistente (§7.2). */
   protected readonly mode = signal<'buscar' | 'preguntar'>('buscar');
+  /** Capas del Ayuntamiento encendidas, con sus puntos (§8.3). */
+  protected readonly official = signal<Record<string, OfficialFeature[]>>({});
+  protected readonly mapCenter = signal<{ lon: number; lat: number } | null>(null);
+  protected readonly isAdmin = computed(() => this.auth.user()?.role === 'admin');
 
   readonly from = signal<Place | null>(null);
   readonly to = signal<Place | null>(null);

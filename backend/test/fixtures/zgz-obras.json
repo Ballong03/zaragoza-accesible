@@ -1,0 +1,155 @@
+{
+  "totalCount": 5,
+  "start": 0,
+  "rows": 5,
+  "result": [
+    {
+      "id": 25688,
+      "title": "DR. BLANCO CORDERO",
+      "calle": "BLANCO CORDERO (DR.), 11",
+      "motivo": "Hasta el 26-02-2027.  Para la reforma de las calles y de las viviendas es necesario el corte de las calles",
+      "tramo": "Dr. Blanco Cordero se corta en el tramo comprendido entre el n.o 14 y la calle López Abadía.",
+      "observaciones": "Se mantiene cortada Blanco Cordero en el tramo comprendido entre el n.º 14 y la calle López Abadía quedando en fondo de saco y doble sentido de circulación entre el n.o 9 y el n.o 14 y manteniendo prohibido el estacionamiento 15 metros en ambos lados del n.º 14 y 15 metros en el n.º 10.",
+      "sentido": "ONE_DIRECTION",
+      "lastUpdated": "2026-11-19T08:25:43",
+      "pubDate": "2025-07-04T00:00:00",
+      "finPublicacion": "2027-02-27T00:00:00",
+      "inicio": "2025-07-09T00:00:00",
+      "fin": "2027-02-26T00:00:00",
+      "schedule": {},
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [-0.8678100306440124, 41.652431908047745],
+          [-0.8679808449691027, 41.65210251250022]
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.8680137472773933, 41.65223943112013]
+      },
+      "description": "<ul><li>Direcci&oacute;n: BLANCO CORDERO (DR.), 11</li><li>Tipo: Cortes de Tráfico</li><li>Inicio: 2025-07-09</li><li>Finalizaci&oacute;n: 2027-02-26</li><li>Tramo: Dr. Blanco Cordero se corta en el tramo comprendido entre el n.o 14 y la calle López Abadía.</li><li>Motivo: Hasta el 26-02-2027.  Para la reforma de las calles y de las viviendas es necesario el corte de las calles</li><li>Observaciones: Se mantiene cortada Blanco Cordero en el tramo comprendido entre el n.º 14 y la calle López Abadía quedando en fondo de saco y doble sentido de circulación entre el n.o 9 y el n.o 14 y manteniendo prohibido el estacionamiento 15 metros en ambos lados del n.º 14 y 15 metros en el n.º 10.</li></ul>",
+      "icon": "//www.zaragoza.es/cont/paginas/img/incidencias/cortesdetrafico.gif",
+      "tipo": {
+        "id": 1,
+        "title": "Cortes de Tráfico"
+      },
+      "uri": "https://www.zaragoza.es/sede/servicio/via-publica/incidencia/25688"
+    },
+    {
+      "id": 28004,
+      "title": "AV. DE VALENCIA",
+      "calle": "VALENCIA  AVENIDA DE, 9",
+      "motivo": "Hasta el 31-12-2026. Con motivo del avance de los trabajos de reforma integral de la Av. De Valencia",
+      "observaciones": "Se va a ocupar el carril Bus, sentido centro de ciudad (actualmente sin servicio) para que los vehículos de obra se desplacen entre las dos zonas de actuación en las que se están trabajando. Se garantizará la prioridad de paso a los vehículos\r\nque salgan o accedan a las calles Pamplona Escudero, Alcalde Burriel y Fueros de Aragón y el acceso y salida del badén situado en el nº 47-49. Así mismo es necesario prohibir estacionar en la reserva de motos situada en la intersección con Fueros de Aragón para habilitar el carril provisional mencionado.\r\nDicho recorrido se realizará siempre acompañado de personal auxiliar durante todo el recorrido.",
+      "sentido": "BOTH_DIRECTIONS",
+      "lastUpdated": "2026-11-19T08:27:17",
+      "pubDate": "2026-01-27T00:00:00",
+      "finPublicacion": "2027-01-01T00:00:00",
+      "inicio": "2026-02-02T00:00:00",
+      "fin": "2026-12-31T00:00:00",
+      "schedule": {},
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [-0.8998247693775726, 41.64514450010909],
+          [-0.8940637141378734, 41.64748770321099]
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.8947198531736783, 41.64711081540748]
+      },
+      "description": "<ul><li>Direcci&oacute;n: VALENCIA  AVENIDA DE, 9</li><li>Tipo: Cortes de Tráfico</li><li>Inicio: 2026-02-02</li><li>Finalizaci&oacute;n: 2026-12-31</li><li>Motivo: Hasta el 31-12-2026. Con motivo del avance de los trabajos de reforma integral de la Av. De Valencia</li><li>Observaciones: Se va a ocupar el carril Bus, sentido centro de ciudad (actualmente sin servicio) para que los vehículos de obra se desplacen entre las dos zonas de actuación en las que se están trabajando. Se garantizará la prioridad de paso a los vehículos\r\nque salgan o accedan a las calles Pamplona Escudero, Alcalde Burriel y Fueros de Aragón y el acceso y salida del badén situado en el nº 47-49. Así mismo es necesario prohibir estacionar en la reserva de motos situada en la intersección con Fueros de Aragón para habilitar el carril provisional mencionado.\r\nDicho recorrido se realizará siempre acompañado de personal auxiliar durante todo el recorrido.</li></ul>",
+      "icon": "//www.zaragoza.es/cont/paginas/img/incidencias/cortesdetrafico.gif",
+      "tipo": {
+        "id": 1,
+        "title": "Cortes de Tráfico"
+      },
+      "uri": "https://www.zaragoza.es/sede/servicio/via-publica/incidencia/28004"
+    },
+    {
+      "id": 28052,
+      "title": "ANSELMO CLAVE",
+      "calle": "CLAVE  JOSE ANSELMO, 11",
+      "motivo": "Dentro del Proyecto de Urbanización G-19-1 entorno de la estación del Portillo.",
+      "observaciones": "Se va a prohibir desde el 4 de febrero y hasta final de obra (fecha estimada principios de enero de 2027) estacionar entre los pasos de peatones situados a la altura del nº 10 de calle General Mayandia 20 m aprox. para acopio de\r\nmateriales y trabajos previos",
+      "pubDate": "2026-02-03T00:00:00",
+      "finPublicacion": "2027-02-01T00:00:00",
+      "inicio": "2026-02-04T00:00:00",
+      "fin": "2027-01-31T00:00:00",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.8932420276067065, 41.65252505790961]
+      },
+      "description": "<ul><li>Direcci&oacute;n: CLAVE  JOSE ANSELMO, 11</li><li>Tipo: Afecciones Importantes</li><li>Inicio: 2026-02-04</li><li>Finalizaci&oacute;n: 2027-01-31</li><li>Motivo: Dentro del Proyecto de Urbanización G-19-1 entorno de la estación del Portillo.</li><li>Observaciones: Se va a prohibir desde el 4 de febrero y hasta final de obra (fecha estimada principios de enero de 2027) estacionar entre los pasos de peatones situados a la altura del nº 10 de calle General Mayandia 20 m aprox. para acopio de\r\nmateriales y trabajos previos</li></ul>",
+      "icon": "//www.zaragoza.es/cont/paginas/img/incidencias/afeccionesimportantes.gif",
+      "tipo": {
+        "id": 2,
+        "title": "Afecciones Importantes"
+      },
+      "uri": "https://www.zaragoza.es/sede/servicio/via-publica/incidencia/28052"
+    },
+    {
+      "id": 999001,
+      "title": "DR. BLANCO CORDERO",
+      "calle": "BLANCO CORDERO (DR.), 11",
+      "motivo": "Hasta el 26-02-2027.  Para la reforma de las calles y de las viviendas es necesario el corte de las calles",
+      "tramo": "Dr. Blanco Cordero se corta en el tramo comprendido entre el n.o 14 y la calle López Abadía.",
+      "observaciones": "Se mantiene cortada Blanco Cordero en el tramo comprendido entre el n.º 14 y la calle López Abadía quedando en fondo de saco y doble sentido de circulación entre el n.o 9 y el n.o 14 y manteniendo prohibido el estacionamiento 15 metros en ambos lados del n.º 14 y 15 metros en el n.º 10.",
+      "sentido": "ONE_DIRECTION",
+      "lastUpdated": "2026-11-19T08:25:43",
+      "pubDate": "2025-07-04T00:00:00",
+      "finPublicacion": "2027-02-27T00:00:00",
+      "inicio": "2025-07-09T00:00:00",
+      "fin": "2027-02-26T00:00:00",
+      "schedule": {},
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [-0.8678100306440124, 41.652431908047745],
+          [-0.8679808449691027, 41.65210251250022]
+        ]
+      },
+      "description": "<ul><li>Direcci&oacute;n: BLANCO CORDERO (DR.), 11</li><li>Tipo: Cortes de Tráfico</li><li>Inicio: 2025-07-09</li><li>Finalizaci&oacute;n: 2027-02-26</li><li>Tramo: Dr. Blanco Cordero se corta en el tramo comprendido entre el n.o 14 y la calle López Abadía.</li><li>Motivo: Hasta el 26-02-2027.  Para la reforma de las calles y de las viviendas es necesario el corte de las calles</li><li>Observaciones: Se mantiene cortada Blanco Cordero en el tramo comprendido entre el n.º 14 y la calle López Abadía quedando en fondo de saco y doble sentido de circulación entre el n.o 9 y el n.o 14 y manteniendo prohibido el estacionamiento 15 metros en ambos lados del n.º 14 y 15 metros en el n.º 10.</li></ul>",
+      "icon": "//www.zaragoza.es/cont/paginas/img/incidencias/cortesdetrafico.gif",
+      "tipo": {
+        "id": 1,
+        "title": "Cortes de Tráfico"
+      },
+      "uri": "https://www.zaragoza.es/sede/servicio/via-publica/incidencia/25688"
+    },
+    {
+      "id": 999002,
+      "title": "AV. DE VALENCIA",
+      "calle": "VALENCIA  AVENIDA DE, 9",
+      "motivo": "Hasta el 31-12-2026. Con motivo del avance de los trabajos de reforma integral de la Av. De Valencia",
+      "observaciones": "Se va a ocupar el carril Bus, sentido centro de ciudad (actualmente sin servicio) para que los vehículos de obra se desplacen entre las dos zonas de actuación en las que se están trabajando. Se garantizará la prioridad de paso a los vehículos\r\nque salgan o accedan a las calles Pamplona Escudero, Alcalde Burriel y Fueros de Aragón y el acceso y salida del badén situado en el nº 47-49. Así mismo es necesario prohibir estacionar en la reserva de motos situada en la intersección con Fueros de Aragón para habilitar el carril provisional mencionado.\r\nDicho recorrido se realizará siempre acompañado de personal auxiliar durante todo el recorrido.",
+      "sentido": "BOTH_DIRECTIONS",
+      "lastUpdated": "2026-11-19T08:27:17",
+      "pubDate": "2026-01-27T00:00:00",
+      "finPublicacion": "2027-01-01T00:00:00",
+      "inicio": "2026-02-02T00:00:00",
+      "fin": "2020-01-31T00:00:00",
+      "schedule": {},
+      "line": {
+        "type": "LineString",
+        "coordinates": [
+          [-0.8998247693775726, 41.64514450010909],
+          [-0.8940637141378734, 41.64748770321099]
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.8947198531736783, 41.64711081540748]
+      },
+      "description": "<ul><li>Direcci&oacute;n: VALENCIA  AVENIDA DE, 9</li><li>Tipo: Cortes de Tráfico</li><li>Inicio: 2026-02-02</li><li>Finalizaci&oacute;n: 2026-12-31</li><li>Motivo: Hasta el 31-12-2026. Con motivo del avance de los trabajos de reforma integral de la Av. De Valencia</li><li>Observaciones: Se va a ocupar el carril Bus, sentido centro de ciudad (actualmente sin servicio) para que los vehículos de obra se desplacen entre las dos zonas de actuación en las que se están trabajando. Se garantizará la prioridad de paso a los vehículos\r\nque salgan o accedan a las calles Pamplona Escudero, Alcalde Burriel y Fueros de Aragón y el acceso y salida del badén situado en el nº 47-49. Así mismo es necesario prohibir estacionar en la reserva de motos situada en la intersección con Fueros de Aragón para habilitar el carril provisional mencionado.\r\nDicho recorrido se realizará siempre acompañado de personal auxiliar durante todo el recorrido.</li></ul>",
+      "icon": "//www.zaragoza.es/cont/paginas/img/incidencias/cortesdetrafico.gif",
+      "tipo": {
+        "id": 1,
+        "title": "Cortes de Tráfico"
+      },
+      "uri": "https://www.zaragoza.es/sede/servicio/via-publica/incidencia/28004"
+    }
+  ]
+}

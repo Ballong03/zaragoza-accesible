@@ -1,4 +1,4 @@
-import { and, gte, lte, sql } from 'drizzle-orm';
+import { and, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { officialFeatures } from '../../db/schema.js';
 import { activeWorks } from '../official/visibility.js';
@@ -64,8 +64,9 @@ export async function findOfficialWorkZones(
   const midLat = (from.lat + to.lat) / 2;
   const dLon = MARGIN_M / mPerDegLon(midLat);
   const dLat = MARGIN_M / M_PER_DEG_LAT;
-  const lon = sql`ST_X(${officialFeatures.location})`;
-  const lat = sql`ST_Y(${officialFeatures.location})`;
+  // El recuadro se compara con la forma de la obra (su tramo si lo tiene), no solo con su punto:
+  // una calle cortada larga puede tener el punto lejos y cruzar el trayecto.
+  const box = sql`ST_MakeEnvelope(${Math.min(from.lon, to.lon) - dLon}, ${Math.min(from.lat, to.lat) - dLat}, ${Math.max(from.lon, to.lon) + dLon}, ${Math.max(from.lat, to.lat) + dLat}, 4326)`;
   const rows = await db
     .select({
       id: officialFeatures.id,
@@ -74,15 +75,7 @@ export async function findOfficialWorkZones(
       line: officialFeatures.line,
     })
     .from(officialFeatures)
-    .where(
-      and(
-        activeWorks(),
-        gte(lon, Math.min(from.lon, to.lon) - dLon),
-        lte(lon, Math.max(from.lon, to.lon) + dLon),
-        gte(lat, Math.min(from.lat, to.lat) - dLat),
-        lte(lat, Math.max(from.lat, to.lat) + dLat),
-      ),
-    )
+    .where(and(activeWorks(), sql`ST_Intersects(${box}, ${workShape()})`))
     .orderBy(officialFeatures.id);
 
   const zones: OfficialWorkZone[] = [];
@@ -99,6 +92,10 @@ export async function findOfficialWorkZones(
   }
   return zones;
 }
+
+/** La forma de la obra en SRID 4326: su tramo si lo tiene, si no su punto. */
+const workShape = () =>
+  sql`ST_SetSRID(CASE WHEN ${officialFeatures.line} IS NOT NULL THEN ST_GeomFromGeoJSON(${officialFeatures.line}::text) ELSE ${officialFeatures.location} END, 4326)`;
 
 /** Distancia (m) de un punto al segmento origen–destino. */
 function distanceToSegment(p: LonLat, a: LonLat, b: LonLat): number {
@@ -143,10 +140,12 @@ export function capZones(
 export async function officialWorksNearRoute(
   db: Db,
   line: [number, number][],
+  /** Obras cuyas zonas sí se enviaron a ORS (la ruta ya las respeta): no se avisan. */
+  avoidedWorkIds: number[] = [],
 ): Promise<{ title: string; address: string | null; tramo: string | null }[]> {
   if (line.length < 2) return [];
   const route = sql`ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify({ type: 'LineString', coordinates: line })}), 4326)::geography`;
-  const shape = sql`ST_SetSRID(CASE WHEN ${officialFeatures.line} IS NOT NULL THEN ST_GeomFromGeoJSON(${officialFeatures.line}::text) ELSE ${officialFeatures.location} END, 4326)::geography`;
+  const shape = sql`${workShape()}::geography`;
   const rows = await db
     .select({
       title: officialFeatures.title,
@@ -154,7 +153,13 @@ export async function officialWorksNearRoute(
       tramo: sql<string | null>`${officialFeatures.properties}->>'tramo'`,
     })
     .from(officialFeatures)
-    .where(and(activeWorks(), sql`ST_DWithin(${shape}, ${route}, ${WORK_RADIUS_M})`))
+    .where(
+      and(
+        activeWorks(),
+        avoidedWorkIds.length ? notInArray(officialFeatures.id, avoidedWorkIds) : undefined,
+        sql`ST_DWithin(${shape}, ${route}, ${WORK_RADIUS_M})`,
+      ),
+    )
     .orderBy(officialFeatures.id);
   return rows;
 }

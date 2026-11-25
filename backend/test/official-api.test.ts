@@ -168,15 +168,13 @@ describe('/api/official-works', () => {
     );
     await insert('2', { tipo: 'Cortes de Agua', fin: '2099-01-01' });
     await insert('3', { tipo: 'Cortes de Tráfico', fin: '2020-01-01' });
-    await db
-      .insert(officialFeatures)
-      .values({
-        layerSlug: 'aseos',
-        sourceId: 'x',
-        location: { x: -0.88, y: 41.65 },
-        title: 'Aseo',
-        properties: {},
-      });
+    await db.insert(officialFeatures).values({
+      layerSlug: 'aseos',
+      sourceId: 'x',
+      location: { x: -0.88, y: 41.65 },
+      title: 'Aseo',
+      properties: {},
+    });
     const res = await request(app).get('/api/official-works');
     expect(res.status).toBe(200);
     expect(res.headers['cache-control']).toBe('public, max-age=600');

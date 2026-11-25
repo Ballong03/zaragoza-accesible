@@ -170,20 +170,36 @@ describe('AssistantChat', () => {
     expect(synth.cancel).toHaveBeenCalled();
   });
 
-  it('con SpeechRecognition, «Dictar» tiene aria-pressed y el resultado rellena el campo', async () => {
-    const created: { onresult: ((e: unknown) => void) | null; onend: (() => void) | null; lang: string }[] = [];
+  /** SpeechRecognition simulado; devuelve las instancias creadas para disparar sus eventos. */
+  function fakeRecognition() {
+    const created: {
+      onresult: ((e: unknown) => void) | null;
+      onend: (() => void) | null;
+      onerror: ((e: { error: string }) => void) | null;
+      lang: string;
+      interimResults: boolean;
+      start: ReturnType<typeof vi.fn>;
+    }[] = [];
     (window as unknown as Record<string, unknown>)['SpeechRecognition'] = class {
       lang = '';
-      interimResults = true;
+      interimResults = false;
       onresult: ((e: unknown) => void) | null = null;
       onend: (() => void) | null = null;
-      onerror: (() => void) | null = null;
+      onerror: ((e: { error: string }) => void) | null = null;
       start = vi.fn();
       stop = vi.fn();
       constructor() {
         created.push(this);
       }
     };
+    return created;
+  }
+  const results = (...parts: [string, boolean][]) => ({
+    results: parts.map(([transcript, isFinal]) => Object.assign([{ transcript }], { isFinal })),
+  });
+
+  it('con SpeechRecognition, «Dictar» tiene aria-pressed, pide resultados parciales y el texto aparece mientras hablas', async () => {
+    const created = fakeRecognition();
     setup(async () => ({ kind: 'question', text: '?' }));
     const { f, el, button } = await render();
     const dictar = button('Dictar')!;
@@ -191,12 +207,59 @@ describe('AssistantChat', () => {
     dictar.click();
     await settle(f);
     expect(created[0]!.lang).toBe('es-ES');
+    // En iPhone (WebKit) sin resultados parciales no llega ningún texto.
+    expect(created[0]!.interimResults).toBe(true);
     expect(button('Dictar')!.getAttribute('aria-pressed')).toBe('true');
-    created[0]!.onresult!({ results: [[{ transcript: 'Del Pilar a la Aljafería' }]] });
-    created[0]!.onend!();
+    created[0]!.onresult!(results(['Del Pilar a', false]));
+    await settle(f);
+    expect(el.querySelector<HTMLTextAreaElement>('#pregunta')!.value).toBe('Del Pilar a');
+    created[0]!.onresult!(results(['Del Pilar a la Aljafería', true]));
     await settle(f);
     expect(el.querySelector<HTMLTextAreaElement>('#pregunta')!.value).toBe('Del Pilar a la Aljafería');
+  });
+
+  it('al terminar de hablar se envía la pregunta sola', async () => {
+    const created = fakeRecognition();
+    const api = setup(async () => ({ kind: 'question', text: '¿Vas en silla?' }));
+    const { f, el, button } = await render();
+    button('Dictar')!.click();
+    await settle(f);
+    created[0]!.onresult!(results(['Del Pilar', true], ['a la Aljafería', true]));
+    created[0]!.onend!();
+    await settle(f);
+    expect(api.ask).toHaveBeenCalledWith(expect.objectContaining({ message: 'Del Pilar a la Aljafería' }));
     expect(button('Dictar')!.getAttribute('aria-pressed')).toBe('false');
+    expect(el.querySelector('ol[role="list"]')!.textContent).toContain('¿Vas en silla?');
+  });
+
+  it('si el navegador no deja dictar, lo explica', async () => {
+    const created = fakeRecognition();
+    const api = setup(async () => ({ kind: 'question', text: '?' }));
+    const { f, el, button } = await render();
+    button('Dictar')!.click();
+    await settle(f);
+    created[0]!.onerror!({ error: 'not-allowed' });
+    created[0]!.onend!();
+    await settle(f);
+    expect(el.querySelector('[role="status"]')?.textContent).toContain(
+      'El navegador no deja usar el micrófono para dictar. Revisa el permiso o escribe tu pregunta.',
+    );
+    expect(api.ask).not.toHaveBeenCalled();
+    expect(button('Dictar')!.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('si no oye nada, lo dice y no envía', async () => {
+    const created = fakeRecognition();
+    const api = setup(async () => ({ kind: 'question', text: '?' }));
+    const { f, el, button } = await render();
+    button('Dictar')!.click();
+    await settle(f);
+    created[0]!.onend!();
+    await settle(f);
+    expect(el.querySelector('[role="status"]')?.textContent).toContain(
+      'No te he oído. Pulsa «Dictar» y habla, o escribe tu pregunta.',
+    );
+    expect(api.ask).not.toHaveBeenCalled();
   });
 
   it('«Usar mi ubicación» envía here', async () => {

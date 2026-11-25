@@ -1,3 +1,4 @@
+import { OfficialLayersService } from '../../core/official/official-layers.service';
 import { AssistantApiService } from '../../core/assistant/assistant-api.service';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -21,6 +22,9 @@ class MapViewStub {
   readonly reports = input<PublicReport[]>([]);
   readonly focus = input<LonLat | null>(null);
   readonly picked = output<LonLat>();
+  readonly officialFeatures = input<Record<string, unknown[]>>({});
+  readonly isAdmin = input(false);
+  readonly centerChanged = output<{ lon: number; lat: number; zoom: number }>();
 }
 
 const profiles: PublicProfile[] = [
@@ -57,6 +61,7 @@ function setup(opts: { loggedIn?: boolean; route?: () => Promise<RouteResult>; g
       { provide: AuthService, useValue: { user, ready: async () => undefined } },
       { provide: ReportsApiService, useValue: reportsApi },
       { provide: AssistantApiService, useValue: { ask: vi.fn() } },
+      { provide: OfficialLayersService, useValue: { layers: vi.fn(async () => []), features: vi.fn(async () => []) } },
     ],
   }).overrideComponent(MapPage, { remove: { imports: [MapView] }, add: { imports: [MapViewStub] } });
   if (opts.geolocation !== undefined) {
@@ -305,5 +310,16 @@ describe('MapPage', () => {
     expect(page.from()).toEqual(espana);
     expect(page.to()).toEqual(aragon);
     expect(el.querySelector<HTMLInputElement>('input[name="perfil"]:checked')!.value).toBe('carrito');
+  });
+
+  it('el control de Datos del Ayuntamiento se ve en ambas pestañas', async () => {
+    setup();
+    const { el, f } = await render();
+    const control = () => el.querySelector<HTMLElement>('app-official-layers')!;
+    expect(control()).not.toBeNull();
+    expect(control().closest('[hidden]')).toBeNull();
+    el.querySelector<HTMLButtonElement>('#tab-preguntar')!.click();
+    f.detectChanges();
+    expect(control().closest('[hidden]')).toBeNull();
   });
 });

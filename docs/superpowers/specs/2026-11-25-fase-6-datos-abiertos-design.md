@@ -106,6 +106,8 @@ Las tres capas se siembran en la migración, con nombre y `source_url`.
   - **0 elementos válidos**;
   - menos del 50 % de los elementos de la copia anterior. Protege contra una respuesta cortada.
 - Un elemento sin coordenadas válidas, o fuera del recuadro de Zaragoza (`isInZaragoza`), se descarta y se cuenta en el resumen.
+- **Obras ya terminadas:** las que tienen `fin` anterior a hoy (Europe/Madrid) no se guardan al sincronizar. Además, la lectura pública también las excluye, por si terminan entre una sincronización y otra. La regla del 50 % se compara con lo que se guardó la vez anterior, ya filtrado.
+- **Migraciones:** el script llama a `runMigrations` (la misma función que usa el servidor al arrancar) antes de sincronizar. Así, el workflow funciona aunque Render aún no haya desplegado la versión con las tablas nuevas. Las migraciones son idempotentes.
 - Limpieza de texto: quitar etiquetas HTML, decodificar entidades (`&oacute;` → «ó») y colapsar espacios. Todo se guarda como texto plano.
 - Script `npm run sync:official` (`backend/scripts/sync-official.ts`): sincroniza las tres capas, imprime un resumen por capa y sale con código ≠ 0 solo si fallan todas.
 - Workflow `.github/workflows/sync-official.yml`: diario a las 05:23 UTC, con `workflow_dispatch`. Usa el secreto `SUPABASE_DATABASE_URL` que ya existe.
@@ -124,10 +126,13 @@ Las tres capas se siembran en la migración, con nombre y `source_url`.
   - «🚻 Aseos públicos (49)».
 
   Debajo de cada una, en texto pequeño: «Datos del Ayuntamiento de Zaragoza · copiados el 25/11/2026». Encenderla carga la capa una sola vez.
+  - Los números salen en vivo de `GET /api/official-layers`.
+  - Una capa que nunca se ha sincronizado (`syncedAt` nulo) se muestra con la casilla deshabilitada y el texto «(sin datos todavía)».
 - **Mapa:**
   - marcadores circulares pequeños con borde, distintos de las chinchetas de avisos: obras en naranja oscuro con icono, aparcamiento en ebro, aseos en verde;
   - las obras con `line` pintan también el tramo como línea discontinua;
-  - el popup muestra título, dirección, los campos de la capa y «Fuente: Ayuntamiento de Zaragoza».
+  - el popup muestra título, dirección, los campos de la capa y «Fuente: Ayuntamiento de Zaragoza»;
+  - **solo para administradores**, el popup de una obra lleva además el enlace «Crear un aviso con esta obra». Lleva a `/avisar` con lugar, tipo «obras» y descripción (calle, tramo y motivo, recortada a 500) ya rellenos. El admin lo envía y luego lo acepta en la cola como cualquier aviso. Así se cumple la §8.3 («un administrador puede crear un aviso aceptado a partir de ellos») sin lógica nueva en el servidor.
   - El aparcamiento solo se pinta con zoom ≥ 16; con menos zoom, un aviso `role=status` dice «Acércate para ver las plazas de aparcamiento».
 - **Alternativa en texto:** cada capa encendida añade un `<details>` «Obras y cortes (73)» con la lista de títulos, direcciones y fechas, igual que «Avisos activos».
   - El aparcamiento lista solo las 50 plazas más cercanas al centro del mapa en ese momento, con el texto «Mostrando las 50 más cercanas al centro del mapa».
@@ -155,6 +160,10 @@ Las tres capas se siembran en la migración, con nombre y `source_url`.
 - Caché HTTP de 1 hora.
 - Workflow a las 05:23 UTC.
 - Colores e iconos de cada capa.
+- Obras terminadas: se filtran al sincronizar y al leer.
+- El script de sincronización aplica las migraciones antes de empezar.
+- Las capas nunca sincronizadas se muestran deshabilitadas con «(sin datos todavía)».
+- El aviso a partir de una obra se crea con un formulario prellenado y no con un botón que lo acepte directamente: reutiliza el flujo de moderación existente.
 - Las obras oficiales no avisan en el resultado de la ruta. Mezclar «avisos de la comunidad» y «obras oficiales» confundiría; queda como posible mejora.
 
 ## Lo que queda al constructor

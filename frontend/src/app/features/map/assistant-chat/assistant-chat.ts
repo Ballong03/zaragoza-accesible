@@ -2,6 +2,7 @@ import { Component, inject, input, OnDestroy, output, signal } from '@angular/co
 import { AssistantApiService } from '../../../core/assistant/assistant-api.service';
 import type { ChatTurn } from '../../../core/assistant/assistant.models';
 import { apiErrorMessage } from '../../../core/api/api-error';
+import { worksOnRouteMessage } from '../../../core/official/official.models';
 import type { LonLat, Place, RouteResult } from '../../../core/routing/routing.models';
 import { canSpeak, speak, speechRecognitionCtor, stopSpeaking, type SpeechRecognitionLike } from '../../../core/speech';
 
@@ -22,6 +23,8 @@ interface Message {
     steps: string[];
     /** Avisos de la ruta calculados sin IA: se muestran siempre, diga lo que diga la explicación. */
     fallback: boolean;
+    /** Aviso destacado si la ruta tiene que pasar por obras del Ayuntamiento. */
+    works: string | null;
     warnings: string[];
     nearby: string[];
   };
@@ -103,6 +106,7 @@ export class AssistantChat implements OnDestroy {
           explanation: reply.explanation,
           steps: r.steps.map((s) => s.instruction),
           fallback: r.status === 'fallback',
+          works: r.officialWorksOnRoute?.length ? worksOnRouteMessage(r.officialWorksOnRoute) : null,
           warnings: r.warnings.map((w) => w.message),
           nearby: r.nearbyReports.map((n) => `${n.type.name}: ${n.description}`),
         };
@@ -205,6 +209,7 @@ export class AssistantChat implements OnDestroy {
   /** Texto completo de una respuesta con ruta: para el lector de pantalla y para «Escuchar». */
   protected spokenText(r: NonNullable<Message['route']>): string {
     const parts = [r.title + '.'];
+    if (r.works) parts.push(r.works);
     if (r.fallback) parts.push(FALLBACK);
     parts.push(...r.warnings);
     if (r.nearby.length) parts.push(`Avisos cerca de tu ruta: ${r.nearby.join('; ')}.`);

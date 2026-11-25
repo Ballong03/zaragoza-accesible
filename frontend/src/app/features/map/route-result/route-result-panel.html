@@ -1,6 +1,9 @@
 @let r = result();
 <section class="za-route" aria-labelledby="tu-ruta">
   <h2 id="tu-ruta" #heading tabindex="-1" class="h5 mb-1">Tu ruta</h2>
+  @if (r.officialWorksOnRoute?.length) {
+    <div class="alert alert-warning za-works-alert" role="alert">{{ worksMessage(r.officialWorksOnRoute!) }}</div>
+  }
   <p class="za-route-summary">
     <span class="visually-hidden">Unos </span><strong class="za-route-duration">{{ formatDuration(r.durationS) }}</strong>
     <span class="za-route-distance">a pie · {{ formatDistance(r.distanceM) }}</span>

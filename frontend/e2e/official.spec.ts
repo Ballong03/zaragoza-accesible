@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { E2E_ADMIN } from '../playwright.config';
-import { mockMapApi } from './map-fixtures';
+import { choosePlace, mockMapApi, route } from './map-fixtures';
 
 const layers = [
   { slug: 'obras', name: 'Obras y cortes', count: 1, syncedAt: '2026-11-25T05:23:00Z', sourceUpdatedAt: null, sourceUrl: 'https://www.zaragoza.es/x', lastError: null },
@@ -27,7 +26,18 @@ const features: Record<string, unknown[]> = {
   ],
 };
 
+const works = [
+  {
+    id: 'zgz-1', source: 'ayuntamiento', lon: -0.8773, lat: 41.6561, title: 'CALLE ALFONSO I', address: 'ALFONSO I, 10',
+    description: 'Entre Coso y Pilar · Renovación de aceras',
+    line: { type: 'LineString', coordinates: [[-0.8773, 41.6561], [-0.8780, 41.6550]] },
+    expectedEndDate: '2027-01-31', type: { slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true },
+    properties: { tipo: 'Cortes de Tráfico', tramo: 'Entre Coso y Pilar', motivo: 'Renovación de aceras', inicio: '2026-11-01', fin: '2027-01-31' },
+  },
+];
+
 async function mockOfficial(page: Page) {
+  await page.route('**/api/official-works', (r) => r.fulfill({ json: { works } }));
   // Otros ficheros e2e dejan avisos aceptados en la base de datos: sus chinchetas taparían estos puntos.
   await page.route('**/api/reports/active', (r) => r.fulfill({ json: { reports: [] } }));
   await page.route('**/api/official-layers', (r) => r.fulfill({ json: { layers } }));
@@ -40,25 +50,6 @@ async function openControl(page: Page) {
   await page.getByText('Datos del Ayuntamiento', { exact: true }).click();
 }
 const markers = (page: Page, slug: string) => page.locator(`.za-official-marker--${slug}`);
-
-test('encender Obras pinta sus marcadores y el popup muestra tramo, fechas y la fuente', async ({ page }) => {
-  await mockMapApi(page);
-  await mockOfficial(page);
-  await page.goto('/');
-  await openControl(page);
-  await expect(markers(page, 'obras')).toHaveCount(0);
-  await page.getByLabel(/Obras y cortes \(1\)/).check();
-  await expect(markers(page, 'obras')).toHaveCount(1);
-  await markers(page, 'obras').click();
-  const popup = page.locator('.leaflet-popup-content');
-  await expect(popup).toContainText('CALLE ALFONSO I');
-  await expect(popup).toContainText('Tramo: Entre Coso y Pilar');
-  await expect(popup).toContainText('Del 01/11/2026 al 31/01/2027');
-  await expect(popup).toContainText('Fuente: Ayuntamiento de Zaragoza');
-  await expect(popup.getByRole('link', { name: 'Crear un aviso con esta obra' })).toHaveCount(0);
-  // La alternativa en texto.
-  await expect(page.locator('details.za-official__list').filter({ hasText: 'Obras y cortes (1)' })).toBeAttached();
-});
 
 test('aparcamiento con zoom de ciudad muestra el aviso de acercarse y no pinta marcadores; al acercar aparecen', async ({ page }) => {
   await mockMapApi(page);
@@ -79,30 +70,44 @@ test('aparcamiento con zoom de ciudad muestra el aviso de acercarse y no pinta m
   await expect(page.getByRole('status').filter({ hasText: 'Acércate' })).toHaveCount(0);
 });
 
-test('el admin ve «Crear un aviso con esta obra» y lleva a /avisar prellenado; un visitante no lo ve', async ({ page }) => {
-  await mockMapApi(page);
-  await mockOfficial(page);
-  const res = await page.request.post('http://localhost:3000/api/auth/login', { data: E2E_ADMIN });
-  const { token } = await res.json();
-  await page.goto('/login');
-  await page.evaluate((t) => localStorage.setItem('za_token', t), token);
-  await page.goto('/');
-  await openControl(page);
-  await page.getByLabel(/Obras y cortes/).check();
-  await markers(page, 'obras').click();
-  await page.locator('.leaflet-popup-content').getByRole('link', { name: 'Crear un aviso con esta obra' }).click();
-  await expect(page).toHaveURL(/\/avisar\?/);
-  await expect(page.getByRole('radio', { name: /Obras/ })).toBeChecked();
-  await expect(page.getByLabel('Descripción')).toHaveValue(/ALFONSO I, 10\. Entre Coso y Pilar\. Renovación de aceras/);
-});
-
 test('axe sin violaciones serias con las tres capas encendidas', async ({ page }) => {
   await mockMapApi(page);
   await mockOfficial(page);
   await page.goto('/');
   await openControl(page);
-  for (const name of [/Obras y cortes/, /Aparcamiento PMR/, /Aseos públicos/]) await page.getByLabel(name).check();
+  for (const name of [/Aparcamiento PMR/, /Aseos públicos/]) await page.getByLabel(name).check();
   await expect(markers(page, 'aseos')).toHaveCount(1);
   const r = await new AxeBuilder({ page }).analyze();
   expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+});
+
+test('las obras del Ayuntamiento se ven sin encender nada, con borde oficial, y la ficha dice la fuente', async ({ page }) => {
+  await mockMapApi(page);
+  await mockOfficial(page);
+  await page.goto('/');
+  const pin = page.locator('.report-marker--oficial');
+  await expect(pin).toHaveCount(1);
+  await expect(page.getByLabel(/Obras y cortes/)).toHaveCount(0);
+  await pin.click();
+  const popup = page.locator('.leaflet-popup-content');
+  await expect(popup).toContainText('CALLE ALFONSO I');
+  await expect(popup).toContainText('Tramo: Entre Coso y Pilar');
+  await expect(popup).toContainText('Fuente: Ayuntamiento de Zaragoza');
+  await expect(page.locator('app-active-reports')).toContainText('Ayuntamiento');
+  await expect(page.locator('app-active-reports')).toContainText('ALFONSO I, 10');
+});
+
+test('una ruta que pasa por obras muestra la alerta en pantalla', async ({ page }) => {
+  await mockMapApi(page, {
+    status: 200,
+    body: { ...route('ok'), officialWorksOnRoute: [{ title: 'CALLE ALFONSO I', address: 'ALFONSO I, 10', tramo: 'Entre Coso y Pilar' }] },
+  });
+  await mockOfficial(page);
+  await page.goto('/');
+  await choosePlace(page, 'Origen', 'Plaza de España');
+  await choosePlace(page, 'Destino', 'Plaza Aragón');
+  await page.getByRole('button', { name: 'Calcular ruta' }).click();
+  await expect(page.locator('app-route-result-panel').getByRole('alert')).toHaveText(
+    'No hay una ruta adaptada a tu perfil que evite todas las obras. Vas a tener que pasar por una calle en obras: ALFONSO I, 10 (Entre Coso y Pilar).',
+  );
 });

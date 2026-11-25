@@ -133,4 +133,23 @@ describe('RouteResultPanel', () => {
     expect(el.querySelector('ol')?.getAttribute('role')).toBe('list');
     expect(el.querySelector('ul[aria-labelledby="avisos-en-ruta"]')?.getAttribute('role')).toBe('list');
   });
+
+  it('con officialWorksOnRoute muestra role=alert con el texto exacto', () => {
+    const el = render({
+      ...base,
+      officialWorksOnRoute: [
+        { title: 'CALLE ALFONSO I', address: 'ALFONSO I, 10', tramo: 'Entre Coso y Pilar' },
+        { title: 'CONDE ARANDA', address: null, tramo: null },
+      ],
+    });
+    const alert = el.querySelector('.za-works-alert[role="alert"]')!;
+    expect(alert.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'No hay una ruta adaptada a tu perfil que evite todas las obras. Vas a tener que pasar por una calle en obras: ALFONSO I, 10 (Entre Coso y Pilar); CONDE ARANDA.',
+    );
+  });
+
+  it('sin obras en la ruta no hay alerta', () => {
+    expect(render(base).querySelector('.za-works-alert')).toBeNull();
+    expect(render({ ...base, officialWorksOnRoute: [] }).querySelector('.za-works-alert')).toBeNull();
+  });
 });

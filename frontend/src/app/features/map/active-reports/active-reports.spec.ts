@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { PublicReport } from '../../../core/reports/reports.models';
+import type { OfficialWork } from '../../../core/official/official.models';
 import { ActiveReportsList } from './active-reports';
 
 const obras: PublicReport = {
@@ -9,9 +10,16 @@ const obras: PublicReport = {
 };
 const ascensor: PublicReport = { ...obras, id: '2', description: 'Ascensor de la estación parado', expectedEndDate: null, type: { slug: 'ascensor-averiado', name: 'Ascensor averiado', icon: '🛗', blocksPath: true } };
 
-function render(reports: PublicReport[]) {
+const oficial: OfficialWork = {
+  id: 'zgz-1', source: 'ayuntamiento', lon: -0.88, lat: 41.65, title: 'CALLE DEL CARMEN', address: 'CARMEN, 10',
+  description: 'Entre Hernán Cortés y Sagasta · Renovación de aceras', line: null, expectedEndDate: '2027-01-31',
+  type: { slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true }, properties: {},
+};
+
+function render(reports: PublicReport[], officialWorks: OfficialWork[] = []) {
   const f = TestBed.createComponent(ActiveReportsList);
   f.componentRef.setInput('reports', reports);
+  f.componentRef.setInput('officialWorks', officialWorks);
   f.detectChanges();
   return f.nativeElement as HTMLElement;
 }
@@ -30,5 +38,16 @@ describe('ActiveReportsList', () => {
 
   it('sin avisos dice "No hay avisos activos."', () => {
     expect(render([]).textContent).toContain('No hay avisos activos.');
+  });
+
+  it('lista también las obras del Ayuntamiento con la etiqueta «Ayuntamiento» y cuenta el total', () => {
+    const el = render([obras], [oficial]);
+    expect(el.querySelector('summary')?.textContent).toContain('Avisos activos en el mapa (2)');
+    const items = [...el.querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
+    const o = items.find((t) => t.includes('CARMEN, 10'))!;
+    expect(o).toContain('Ayuntamiento');
+    expect(o).toContain('Entre Hernán Cortés y Sagasta · Renovación de aceras');
+    expect(o).toContain('Fin previsto: 31/01/2027');
+    expect(render([], [oficial]).textContent).not.toContain('No hay avisos activos.');
   });
 });

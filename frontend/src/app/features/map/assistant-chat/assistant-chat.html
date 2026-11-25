@@ -5,6 +5,9 @@
         <span class="visually-hidden">{{ m.role === 'user' ? 'Tú:' : 'Asistente:' }}</span>
         @if (m.route; as r) {
           <p class="fw-bold mb-1">{{ r.title }}</p>
+          @if (r.works) {
+            <div class="alert alert-warning py-2 mb-2" role="alert">{{ r.works }}</div>
+          }
           @if (r.fallback || r.warnings.length) {
             <div class="za-chat__warn mb-2">
               @if (r.fallback) {

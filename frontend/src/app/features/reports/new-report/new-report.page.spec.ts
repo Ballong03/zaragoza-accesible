@@ -19,7 +19,7 @@ class MapViewStub {
   readonly reports = input<PublicReport[]>([]);
   readonly picked = output<LonLat>();
   readonly officialFeatures = input<Record<string, unknown[]>>({});
-  readonly isAdmin = input(false);
+  readonly officialWorks = input<unknown[]>([]);
   readonly centerChanged = output<{ lon: number; lat: number; zoom: number }>();
 }
 

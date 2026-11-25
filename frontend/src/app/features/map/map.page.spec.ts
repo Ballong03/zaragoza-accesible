@@ -1,3 +1,4 @@
+import { OfficialWorksService } from '../../core/official/official-works.service';
 import { OfficialLayersService } from '../../core/official/official-layers.service';
 import { AssistantApiService } from '../../core/assistant/assistant-api.service';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -23,7 +24,7 @@ class MapViewStub {
   readonly focus = input<LonLat | null>(null);
   readonly picked = output<LonLat>();
   readonly officialFeatures = input<Record<string, unknown[]>>({});
-  readonly isAdmin = input(false);
+  readonly officialWorks = input<unknown[]>([]);
   readonly centerChanged = output<{ lon: number; lat: number; zoom: number }>();
 }
 
@@ -39,6 +40,11 @@ const result: RouteResult = {
 const activeReport: PublicReport = {
   id: 'a1', lon: -0.88, lat: 41.65, description: 'Obras en el Coso', status: 'aceptado', hasPhoto: false, expectedEndDate: null,
   createdAt: '2026-11-24T10:00:00Z', type: { slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true },
+};
+const officialWork = {
+  id: 'zgz-1', source: 'ayuntamiento', lon: -0.88, lat: 41.65, title: 'CALLE DEL CARMEN', address: 'CARMEN, 10',
+  description: 'Entre A y B', line: null, expectedEndDate: null,
+  type: { slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true }, properties: {},
 };
 const espana: Place = { label: 'Plaza de España', lon: -0.8834, lat: 41.6517 };
 const aragon: Place = { label: 'Plaza Aragón', lon: -0.8835, lat: 41.6468 };
@@ -62,6 +68,7 @@ function setup(opts: { loggedIn?: boolean; route?: () => Promise<RouteResult>; g
       { provide: ReportsApiService, useValue: reportsApi },
       { provide: AssistantApiService, useValue: { ask: vi.fn() } },
       { provide: OfficialLayersService, useValue: { layers: vi.fn(async () => []), features: vi.fn(async () => []) } },
+      { provide: OfficialWorksService, useValue: { works: vi.fn(async () => [officialWork]) } },
     ],
   }).overrideComponent(MapPage, { remove: { imports: [MapView] }, add: { imports: [MapViewStub] } });
   if (opts.geolocation !== undefined) {
@@ -235,7 +242,8 @@ describe('MapPage', () => {
     const { el, f } = await render();
     const stub = f.debugElement.query((d) => d.name === 'app-map-view').componentInstance as MapViewStub;
     expect(stub.reports()).toEqual([activeReport]);
-    expect(el.textContent).toContain('Avisos activos en el mapa (1)');
+    // 1 aviso de vecino + 1 obra del Ayuntamiento.
+    expect(el.textContent).toContain('Avisos activos en el mapa (2)');
     // Abierto por defecto: es la alternativa en texto a los marcadores del mapa.
     expect(el.querySelector<HTMLDetailsElement>('app-active-reports details')!.open).toBe(true);
   });
@@ -321,5 +329,13 @@ describe('MapPage', () => {
     el.querySelector<HTMLButtonElement>('#tab-preguntar')!.click();
     f.detectChanges();
     expect(control().closest('[hidden]')).toBeNull();
+  });
+
+  it('carga las obras oficiales y se las pasa al mapa y a la lista', async () => {
+    setup();
+    const { el, f } = await render();
+    const stub = f.debugElement.query((d) => d.name === 'app-map-view').componentInstance as { officialWorks: () => unknown[] };
+    expect(stub.officialWorks()).toEqual([officialWork]);
+    expect(el.querySelector('app-active-reports summary')?.textContent).toContain('Avisos activos en el mapa (2)');
   });
 });

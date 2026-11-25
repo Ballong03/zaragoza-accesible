@@ -6,7 +6,7 @@ import { HttpError } from '../../middleware/error-handler.js';
 import { requireAuth } from '../../middleware/require-auth.js';
 import { requireRole } from '../../middleware/require-role.js';
 import { LAYER_SLUGS, type LayerSlug } from './sources.js';
-import { visibleFeatures } from './visibility.js';
+import { activeWorks, visibleFeatures } from './visibility.js';
 import { syncAll } from './sync.js';
 
 const NOT_FOUND = 'Capa no encontrada.';
@@ -77,6 +77,50 @@ export function adminOfficialRoutes(deps: {
   router.use(requireAuth(deps), requireRole('admin'));
   router.post('/sync', async (_req, res) => {
     res.json({ results: await syncAll(deps.db, deps.fetchFn ?? fetch) });
+  });
+  return router;
+}
+
+const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+
+/** Obras del Ayuntamiento como avisos oficiales: siempre visibles en el mapa y en «Avisos activos». */
+export function officialWorksRoutes(deps: { db: Db }): Router {
+  const router = Router();
+  router.get('/', async (_req, res) => {
+    const rows = await deps.db
+      .select({
+        sourceId: officialFeatures.sourceId,
+        lon: sql<number>`ST_X(${officialFeatures.location})`.mapWith(Number),
+        lat: sql<number>`ST_Y(${officialFeatures.location})`.mapWith(Number),
+        title: officialFeatures.title,
+        address: officialFeatures.address,
+        line: officialFeatures.line,
+        properties: officialFeatures.properties,
+      })
+      .from(officialFeatures)
+      .where(activeWorks())
+      .orderBy(officialFeatures.id);
+    res.set('Cache-Control', 'public, max-age=600');
+    res.json({
+      works: rows.map((r) => {
+        const p = (r.properties ?? {}) as Record<string, unknown>;
+        const description =
+          [str(p['tramo']), str(p['motivo'])].filter(Boolean).join(' · ') || r.title;
+        return {
+          id: `zgz-${r.sourceId}`,
+          source: 'ayuntamiento',
+          lon: r.lon,
+          lat: r.lat,
+          title: r.title,
+          address: r.address,
+          description,
+          line: r.line,
+          expectedEndDate: str(p['fin']),
+          type: { slug: 'obras', name: 'Obras', icon: '🚧', blocksPath: true },
+          properties: p,
+        };
+      }),
+    });
   });
   return router;
 }

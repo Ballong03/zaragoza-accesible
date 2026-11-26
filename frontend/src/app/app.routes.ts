@@ -8,25 +8,25 @@ import { NewReportPage } from './features/reports/new-report/new-report.page';
 import { NotFoundPage } from './features/not-found/not-found.page';
 
 export const routes: Routes = [
-  { path: '', component: MapPage, title: 'Zaragoza Accesible', data: { layout: 'full' } },
-  { path: 'login', component: LoginPage, title: 'Iniciar sesión · Zaragoza Accesible' },
-  { path: 'registro', component: RegisterPage, title: 'Crear cuenta · Zaragoza Accesible' },
+  { path: '', component: MapPage, title: 'Zaragoza a Paso', data: { layout: 'full' } },
+  { path: 'login', component: LoginPage, title: 'Iniciar sesión · Zaragoza a Paso' },
+  { path: 'registro', component: RegisterPage, title: 'Crear cuenta · Zaragoza a Paso' },
   {
     path: 'cuenta',
     component: AccountPage,
     canActivate: [authGuard],
-    title: 'Mi cuenta · Zaragoza Accesible',
+    title: 'Mi cuenta · Zaragoza a Paso',
   },
   {
     path: 'avisar',
     component: NewReportPage,
     canActivate: [authGuard],
-    title: 'Avisar de un problema · Zaragoza Accesible',
+    title: 'Avisar de un problema · Zaragoza a Paso',
   },
   {
     path: 'admin',
     canActivate: [adminGuard],
     loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
-  { path: '**', component: NotFoundPage, title: 'Página no encontrada · Zaragoza Accesible' },
+  { path: '**', component: NotFoundPage, title: 'Página no encontrada · Zaragoza a Paso' },
 ];

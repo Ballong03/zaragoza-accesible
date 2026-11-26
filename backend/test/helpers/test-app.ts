@@ -1,4 +1,5 @@
 import type { AiProvider } from '../../src/modules/ai/ai-provider.js';
+import type { GoogleVerifier } from '../../src/modules/auth/google-verifier.js';
 import { fakeAi } from './fake-ai.js';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -26,7 +27,7 @@ export function testDatabaseUrl(): string {
   return process.env.TEST_DATABASE_URL ?? 'postgres://za:za@localhost:5432/zaragoza_test';
 }
 
-export async function makeTestApp(o: { ai?: AiProvider } = {}) {
+export async function makeTestApp(o: { ai?: AiProvider; google?: GoogleVerifier | null } = {}) {
   const db = await getTestDb();
   // Límite alto: las pruebas de auth hacen muchas peticiones; el límite se prueba aparte.
   return {
@@ -38,6 +39,7 @@ export async function makeTestApp(o: { ai?: AiProvider } = {}) {
       reportRateLimit: 10_000,
       assistantRateLimit: 10_000,
       ai: o.ai ?? fakeAi(),
+      google: o.google === undefined ? null : o.google,
     }),
     db,
   };

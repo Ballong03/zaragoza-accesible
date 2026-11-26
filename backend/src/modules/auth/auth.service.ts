@@ -3,6 +3,7 @@ import type { Db } from '../../db/client.js';
 import { users, type User } from '../../db/schema.js';
 import { HttpError } from '../../middleware/error-handler.js';
 import type { LoginInput, RegisterInput } from './auth.schemas.js';
+import type { GoogleVerifier } from './google-verifier.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { signToken } from './token.js';
 
@@ -11,7 +12,11 @@ export interface PublicUser {
   name: string;
   email: string;
   role: 'user' | 'admin';
+  /** Cómo puede entrar: con email y contraseña, con Google o con los dos. */
+  loginMethods: LoginMethod[];
 }
+
+export type LoginMethod = 'password' | 'google';
 
 export interface AuthResult {
   token: string;
@@ -23,6 +28,10 @@ export const toPublicUser = (u: User): PublicUser => ({
   name: u.name,
   email: u.email,
   role: u.role,
+  loginMethods: [
+    ...(u.passwordHash ? (['password'] as const) : []),
+    ...(u.googleSub ? (['google'] as const) : []),
+  ],
 });
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,11 +54,75 @@ export async function register(db: Db, input: RegisterInput, secret: string): Pr
 
 export async function login(db: Db, input: LoginInput, secret: string): Promise<AuthResult> {
   const user = await db.query.users.findFirst({ where: eq(users.email, input.email) });
-  if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
+  // Una cuenta solo de Google no tiene contraseña: mismo error genérico, sin revelar cómo se registró.
+  if (!user?.passwordHash || !(await verifyPassword(input.password, user.passwordHash))) {
     throw new HttpError(401, INVALID_CREDENTIALS);
   }
   if (user.blocked) throw new HttpError(403, BLOCKED_MESSAGE);
   return { token: signToken(user.id, secret), user: toPublicUser(user) };
+}
+
+const GOOGLE_UNAVAILABLE = 'El acceso con Google no está disponible ahora.';
+const GOOGLE_INVALID = 'No se ha podido verificar tu cuenta de Google.';
+const GOOGLE_UNVERIFIED = 'Tu cuenta de Google no tiene el email verificado.';
+const GOOGLE_OTHER_ACCOUNT = 'Este email ya está unido a otra cuenta de Google.';
+const MAX_NAME = 80;
+
+/**
+ * Entra con Google: busca por `sub`, después por email (une la cuenta y borra su contraseña)
+ * y, si no hay ninguna, la crea. `created` indica si la cuenta es nueva.
+ */
+export async function loginWithGoogle(
+  db: Db,
+  google: GoogleVerifier | null,
+  credential: string,
+  secret: string,
+): Promise<AuthResult & { created: boolean }> {
+  if (!google) throw new HttpError(503, GOOGLE_UNAVAILABLE);
+  let identity;
+  try {
+    identity = await google.verify(credential);
+  } catch {
+    throw new HttpError(401, GOOGLE_INVALID);
+  }
+  if (!identity.emailVerified) throw new HttpError(401, GOOGLE_UNVERIFIED);
+  const email = identity.email.trim().toLowerCase();
+  const { sub } = identity;
+
+  const findOrMerge = async (): Promise<User | null> => {
+    const bySub = await db.query.users.findFirst({ where: eq(users.googleSub, sub) });
+    if (bySub) return bySub;
+    const byEmail = await db.query.users.findFirst({ where: eq(users.email, email) });
+    if (!byEmail) return null;
+    if (byEmail.googleSub && byEmail.googleSub !== sub)
+      throw new HttpError(409, GOOGLE_OTHER_ACCOUNT);
+    // Una cuenta bloqueada no se une (ni pierde su contraseña).
+    if (byEmail.blocked) throw new HttpError(403, BLOCKED_MESSAGE);
+    // Unir: desde ahora se entra con Google y la contraseña anterior deja de servir.
+    const [merged] = await db
+      .update(users)
+      .set({ googleSub: sub, passwordHash: null })
+      .where(eq(users.id, byEmail.id))
+      .returning();
+    return merged!;
+  };
+
+  let user = await findOrMerge();
+  let created = false;
+  if (!user) {
+    const name = (identity.name ?? email.split('@')[0]!).slice(0, MAX_NAME);
+    try {
+      [user] = await db.insert(users).values({ name, email, googleSub: sub }).returning();
+      created = true;
+    } catch (err) {
+      // Otra petición la ha creado a la vez: se repite la búsqueda una vez.
+      if (!isUniqueViolation(err)) throw err;
+      user = await findOrMerge();
+      if (!user) throw err;
+    }
+  }
+  if (user!.blocked) throw new HttpError(403, BLOCKED_MESSAGE);
+  return { token: signToken(user!.id, secret), user: toPublicUser(user!), created };
 }
 
 /** Devuelve el usuario completo (con `blocked`) o null si el id no es válido o no existe. */

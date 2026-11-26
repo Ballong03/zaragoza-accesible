@@ -28,11 +28,28 @@
   align-items: center;
   gap: 0.6rem;
   min-height: 44px;
+  color: #fff;
+  text-decoration: none;
+  &:hover {
+    color: #fff;
+  }
+}
+
+.za-brand__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.za-brand__name {
   font-weight: 700;
   font-size: 1.3rem;
   letter-spacing: -0.01em;
-  color: #fff;
-  text-decoration: none;
+}
+
+.za-brand__slogan {
+  font-size: 0.8rem;
+  color: #d5dde3; // 11:1 sobre tinta
 }
 
 .za-menu-toggle {

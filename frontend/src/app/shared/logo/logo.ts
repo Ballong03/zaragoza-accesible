@@ -1,17 +1,16 @@
 import { Component, input } from '@angular/core';
 
-/** Logotipo: azulejo color Ebro con una estrella mudéjar de ocho puntas en oro. Decorativo. */
+/**
+ * Logotipo de Zaragoza a Paso: la «Z» que se convierte en camino, una persona andando y la flecha.
+ * Es decorativo (alt vacío): el nombre de la app va siempre en texto al lado.
+ */
 @Component({
   selector: 'app-logo',
-  template: `
-    <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
-      <rect width="30" height="30" rx="7" fill="#0b5f6e" />
-      <path d="M15 4l3.2 7.8L26 15l-7.8 3.2L15 26l-3.2-7.8L4 15l7.8-3.2z" fill="#f2b632" />
-      <circle cx="15" cy="15" r="3" fill="#0b5f6e" />
-    </svg>
-  `,
+  template: `<img src="brand/logo-mark.png" alt="" [attr.height]="size()" [attr.width]="width()" />`,
   host: { style: 'display:inline-flex;flex:none' },
 })
 export class Logo {
+  /** Alto en px (el ancho sale de la proporción del logotipo, ~1,56:1). */
   readonly size = input(30);
+  protected width = () => Math.round(this.size() * 1.56);
 }

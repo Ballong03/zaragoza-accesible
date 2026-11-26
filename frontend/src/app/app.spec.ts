@@ -135,12 +135,15 @@ describe('App (navegación según la sesión)', () => {
     expect(a?.getAttribute('href')).toMatch(/\/avisar$/);
   });
 
-  it('el logotipo es decorativo (aria-hidden) y el nombre de la app es el texto del enlace', () => {
+  it('el logotipo es decorativo (alt vacío) y el enlace dice «Zaragoza a Paso» con el eslogan', () => {
     const f = TestBed.createComponent(App);
     f.detectChanges();
     const brand = (f.nativeElement as HTMLElement).querySelector('header a')!;
-    expect(brand.querySelector('app-logo svg')?.getAttribute('aria-hidden')).toBe('true');
-    expect(brand.textContent!.trim()).toBe('Zaragoza Accesible');
+    const img = brand.querySelector<HTMLImageElement>('app-logo img')!;
+    expect(img.getAttribute('src')).toBe('brand/logo-mark.png');
+    expect(img.getAttribute('alt')).toBe('');
+    expect(brand.querySelector('.za-brand__name')?.textContent?.trim()).toBe('Zaragoza a Paso');
+    expect(brand.querySelector('.za-brand__slogan')?.textContent?.trim()).toBe('Navegación urbana inclusiva');
   });
 
   describe('menú móvil', () => {
@@ -184,5 +187,15 @@ describe('App (navegación según la sesión)', () => {
       f.detectChanges();
       expect(toggle.getAttribute('aria-expanded')).toBe('false');
     });
+  });
+
+  it('los títulos de página usan el nuevo nombre', async () => {
+    const { routes: r } = await import('./app.routes');
+    const titles = r.map((x) => x.title).filter((t): t is string => typeof t === 'string');
+    expect(titles.length).toBeGreaterThan(3);
+    for (const t of titles) {
+      expect(t).toContain('Zaragoza a Paso');
+      expect(t).not.toContain('Zaragoza Accesible');
+    }
   });
 });

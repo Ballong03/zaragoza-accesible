@@ -5,8 +5,11 @@
 <header class="za-header">
   <div class="container-fluid za-header__bar">
     <a class="za-brand" routerLink="/">
-      <app-logo />
-      Zaragoza Accesible
+      <app-logo [size]="36" />
+      <span class="za-brand__text">
+        <span class="za-brand__name">Zaragoza a Paso</span>
+        <span class="za-brand__slogan">Navegación urbana inclusiva</span>
+      </span>
     </a>
     <button #menuToggle type="button" id="menu-toggle" class="btn za-menu-toggle" aria-controls="nav-principal"
             [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">Menú</button>
@@ -51,6 +54,6 @@
 
 <footer class="za-footer py-3 mt-auto" [class.za-footer--full]="fullLayout()">
   <div class="container small">
-    Zaragoza Accesible · Práctica final del Máster Full-Stack JS
+    Zaragoza a Paso · Navegación urbana inclusiva · Práctica final del Máster Full-Stack JS
   </div>
 </footer>

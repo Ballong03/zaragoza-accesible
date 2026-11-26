@@ -101,7 +101,12 @@ export async function loginWithGoogle(
     // Unir: desde ahora se entra con Google y la contraseña anterior deja de servir.
     const [merged] = await db
       .update(users)
-      .set({ googleSub: sub, passwordHash: null })
+      // Si tenía contraseña, se cierran las sesiones abiertas con ella (quien registró el email).
+      .set({
+        googleSub: sub,
+        passwordHash: null,
+        ...(byEmail.passwordHash ? { sessionsValidAfter: new Date() } : {}),
+      })
       .where(eq(users.id, byEmail.id))
       .returning();
     return merged!;
@@ -112,7 +117,8 @@ export async function loginWithGoogle(
   if (!user) {
     const name = (identity.name ?? email.split('@')[0]!).slice(0, MAX_NAME);
     try {
-      [user] = await db.insert(users).values({ name, email, googleSub: sub }).returning();
+      const [row] = await db.insert(users).values({ name, email, googleSub: sub }).returning();
+      user = row!;
       created = true;
     } catch (err) {
       // Otra petición la ha creado a la vez: se repite la búsqueda una vez.
@@ -123,6 +129,11 @@ export async function loginWithGoogle(
   }
   if (user!.blocked) throw new HttpError(403, BLOCKED_MESSAGE);
   return { token: signToken(user!.id, secret), user: toPublicUser(user!), created };
+}
+
+/** true si el token (con `iat` en segundos) se emitió antes de que se cerraran las sesiones. */
+export function sessionRevoked(user: User, iat: number): boolean {
+  return !!user.sessionsValidAfter && iat < Math.floor(user.sessionsValidAfter.getTime() / 1000);
 }
 
 /** Devuelve el usuario completo (con `blocked`) o null si el id no es válido o no existe. */

@@ -27,6 +27,8 @@ export const users = pgTable(
     passwordHash: text('password_hash'),
     /** Identificador fijo de la cuenta de Google (`sub`), si la persona entra con Google. */
     googleSub: text('google_sub').unique(),
+    /** Las sesiones (JWT) emitidas antes de este instante ya no valen. Se fija al unir con Google. */
+    sessionsValidAfter: timestamp('sessions_valid_after', { withTimezone: true }),
     role: userRole('role').notNull().default('user'),
     blocked: boolean('blocked').notNull().default(false),
     rejectedReports: integer('rejected_reports').notNull().default(0),

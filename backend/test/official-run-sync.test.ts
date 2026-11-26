@@ -33,11 +33,11 @@ const OFFICIAL_MIGRATION_WHEN = 1795607776809;
 describe('runSync', () => {
   it('runSync aplica las migraciones y sincroniza aunque falten las tablas oficiales', async () => {
     // Simula una base de datos en la que aún no se ha aplicado la migración de los datos
-    // oficiales (0005) ni las posteriores: se deshacen y se borran sus registros.
+    // oficiales (0005) ni las posteriores (0006 y 0007, que tocan users): se deshacen y se borran sus registros.
     await resetDb(db);
     await db.execute(sql`DROP TABLE official_features, official_layers`);
     await db.execute(
-      sql`ALTER TABLE users DROP CONSTRAINT users_login_method, DROP COLUMN google_sub, ALTER COLUMN password_hash SET NOT NULL`,
+      sql`ALTER TABLE users DROP CONSTRAINT users_login_method, DROP COLUMN google_sub, DROP COLUMN sessions_valid_after, ALTER COLUMN password_hash SET NOT NULL`,
     );
     await db.execute(
       sql`DELETE FROM drizzle.__drizzle_migrations WHERE created_at >= ${OFFICIAL_MIGRATION_WHEN}`,

@@ -50,6 +50,13 @@
       "when": 1795698720862,
       "tag": "0006_dazzling_chamber",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795699697165,
+      "tag": "0007_wonderful_power_man",
+      "breakpoints": true
     }
   ]
 }

@@ -100,6 +100,30 @@ describe('POST /api/auth/google', () => {
     expect(pw.body.error).toBe('Email o contraseña incorrectos');
   });
 
+  it('al unir, las sesiones abiertas con la contraseña anterior dejan de valer y la de Google sí vale', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Intruso', email: 'ana@gmail.com', password: 'contraseña1' });
+    const oldToken = reg.body.token as string;
+    // Token emitido claramente antes de la unión (los iat de JWT van en segundos).
+    await new Promise((r) => setTimeout(r, 1100));
+    const res = await gLogin('ana');
+    expect(res.status).toBe(200);
+    const meOld = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${oldToken}`);
+    expect(meOld.status).toBe(401);
+    const meNew = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${res.body.token}`);
+    expect(meNew.status).toBe(200);
+    // Entrar otra vez con Google no invalida la sesión de Google ya abierta.
+    await new Promise((r) => setTimeout(r, 1100));
+    await gLogin('ana');
+    const meAgain = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${res.body.token}`);
+    expect(meAgain.status).toBe(200);
+  });
+
   it('email ya unido a otra cuenta de Google → 409 y no cambia nada', async () => {
     const first = await gLogin('ana');
     const res = await gLogin('otroSub');

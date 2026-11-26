@@ -34,6 +34,7 @@ describe('auth', () => {
       name: 'Ana',
       email: 'ana@mail.com',
       role: 'user',
+      loginMethods: ['password'],
     });
     expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|password_hash|\$2[aby]\$/);
   });

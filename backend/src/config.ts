@@ -16,6 +16,8 @@ export interface Config {
   geminiApiKey?: string;
   /** Modelos de Gemini en orden de preferencia: si uno está saturado se prueba el siguiente. */
   geminiModels: string[];
+  /** ID de cliente OAuth de Google (público). Sin él no hay acceso con Google. */
+  googleClientId?: string;
 }
 
 const DEFAULT_GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
@@ -57,6 +59,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     .filter(Boolean);
   const geminiModels = geminiModelList.length ? geminiModelList : DEFAULT_GEMINI_MODELS;
 
+  const googleClientId = env.GOOGLE_CLIENT_ID?.trim() || undefined;
+
   const port = Number(env.PORT ?? 3000);
   if (!Number.isInteger(port) || port <= 0) throw new Error('PORT debe ser un número de puerto');
 
@@ -84,5 +88,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     supabaseServiceRoleKey,
     geminiApiKey,
     geminiModels,
+    googleClientId,
   };
 }

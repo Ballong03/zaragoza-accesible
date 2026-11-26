@@ -9,6 +9,7 @@ import { adminReportTypesRoutes } from './modules/reports/report-types.admin.js'
 import { adminUsersRoutes } from './modules/admin/users.admin.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { createGoogleVerifier, type GoogleVerifier } from './modules/auth/google-verifier.js';
 import { createOrsClient, type OrsClient } from './modules/routing/ors-client.js';
 import { geocodeRoutes, routingRoutes } from './modules/routing/routing.routes.js';
 import { mobilityRoutes } from './modules/me/mobility.routes.js';
@@ -46,6 +47,8 @@ export interface AppDeps {
   assistantRateLimit?: number;
   /** fetch para descargar los datos del Ayuntamiento (se simula en las pruebas). */
   officialFetch?: typeof fetch;
+  /** Verificador de Google; null lo desactiva. Si no se pasa, se crea con GOOGLE_CLIENT_ID. */
+  google?: GoogleVerifier | null;
 }
 
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
@@ -61,6 +64,7 @@ export function createApp({
   ai = createAiProvider(config),
   assistantRateLimit = 10,
   officialFetch = fetch,
+  google = createGoogleVerifier(config.googleClientId),
 }: AppDeps): express.Express {
   const app = express();
   app.disable('x-powered-by');
@@ -79,8 +83,8 @@ export function createApp({
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api/health', healthRoutes(db));
-  app.use(['/api/auth/login', '/api/auth/register'], authLimiter);
-  app.use('/api/auth', authRoutes({ db, jwtSecret: config.jwtSecret }));
+  app.use(['/api/auth/login', '/api/auth/register', '/api/auth/google'], authLimiter);
+  app.use('/api/auth', authRoutes({ db, jwtSecret: config.jwtSecret, google }));
   app.use('/api/profiles', profilesRoutes(db));
   app.use('/api/report-types', reportTypesRoutes(db));
   app.use(

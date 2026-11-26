@@ -2,10 +2,15 @@ import { Router } from 'express';
 import type { Db } from '../../db/client.js';
 import { requireAuth } from '../../middleware/require-auth.js';
 import { parseBody } from '../../middleware/validate.js';
-import { loginSchema, registerSchema } from './auth.schemas.js';
-import { login, register } from './auth.service.js';
+import { googleLoginSchema, loginSchema, registerSchema } from './auth.schemas.js';
+import { login, loginWithGoogle, register } from './auth.service.js';
+import type { GoogleVerifier } from './google-verifier.js';
 
-export function authRoutes(deps: { db: Db; jwtSecret: string }): Router {
+export function authRoutes(deps: {
+  db: Db;
+  jwtSecret: string;
+  google: GoogleVerifier | null;
+}): Router {
   const router = Router();
 
   router.post('/register', async (req, res) => {
@@ -16,6 +21,17 @@ export function authRoutes(deps: { db: Db; jwtSecret: string }): Router {
   router.post('/login', async (req, res) => {
     const input = parseBody(loginSchema, req.body);
     res.json(await login(deps.db, input, deps.jwtSecret));
+  });
+
+  router.post('/google', async (req, res) => {
+    const { credential } = parseBody(googleLoginSchema, req.body);
+    const { created, ...session } = await loginWithGoogle(
+      deps.db,
+      deps.google,
+      credential,
+      deps.jwtSecret,
+    );
+    res.status(created ? 201 : 200).json(session);
   });
 
   router.get('/me', requireAuth(deps), (req, res) => {

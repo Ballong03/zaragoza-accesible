@@ -51,6 +51,13 @@ describe('loadConfig', () => {
   it('sin GEMINI_API_KEY la IA queda desactivada (geminiApiKey undefined)', () =>
     expect(loadConfig(base).geminiApiKey).toBeUndefined());
 
+  it('GOOGLE_CLIENT_ID es opcional y se lee recortado', () => {
+    expect(loadConfig(base).googleClientId).toBeUndefined();
+    expect(
+      loadConfig({ ...base, GOOGLE_CLIENT_ID: '  id.apps.googleusercontent.com ' }).googleClientId,
+    ).toBe('id.apps.googleusercontent.com');
+  });
+
   it('GEMINI_MODEL por defecto es gemini-3.5-flash-lite con gemini-3.5-flash de respaldo', () =>
     expect(loadConfig(base).geminiModels).toEqual(['gemini-3.5-flash-lite', 'gemini-3.5-flash']));
 

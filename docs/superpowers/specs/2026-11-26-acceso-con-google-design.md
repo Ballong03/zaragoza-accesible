@@ -9,19 +9,20 @@ Que cualquiera pueda **crear su cuenta con su cuenta de Google**, sin inventar u
 ## Decisiones de Diego
 
 1. Botón de Google para registrarse y para iniciar sesión.
-2. **Si ya existe una cuenta con email y contraseña con el mismo email, se unen.** La persona entra en su cuenta de siempre y desde entonces puede entrar de las dos maneras.
+2. **Si ya existe una cuenta con email y contraseña con el mismo email, se unen.** La persona entra en su cuenta de siempre, con sus avisos y su perfil.
+3. **Al unir, se borra la contraseña que tenía la cuenta.** Desde entonces se entra con Google. La app nunca ha comprobado los emails de las cuentas con contraseña: alguien podría haber registrado el email de otra persona con una contraseña suya, y así se corta esa trampa. Elegido por Diego frente a mantener la contraseña o pedirla antes de unir.
 
 ## Objetivos
 
 - **Botón oficial «Continuar con Google»** en «Iniciar sesión» y en «Crear cuenta», bajo el formulario y separado por «o».
   - El mismo botón crea la cuenta si no existe y, si ya existe, entra en ella.
 - **Sesión igual que hoy:** el servidor comprueba con Google que el inicio de sesión es auténtico y devuelve la misma sesión (JWT de 7 días). Todo lo demás funciona igual: avisos, perfil, bloqueo y roles.
-- **«Mi cuenta» dice cómo se entra:** «Email y contraseña», «Google» o «Google y email y contraseña».
+- **«Mi cuenta» dice cómo se entra:** «Email y contraseña» o «Google». Tras unir, solo queda Google (decisión 3).
 
 ## No objetivos
 
 - Otros proveedores (Apple, Facebook…).
-- Desvincular la cuenta de Google o poner contraseña a una cuenta creada con Google.
+- Desvincular la cuenta de Google o poner contraseña a una cuenta creada o unida con Google. Queda como posible mejora: hoy, quien tenía contraseña y une su cuenta entra solo con Google.
 - Guardar la foto u otros datos de Google.
 - Pedir permisos de Google más allá de identificarse (solo `openid email profile`).
 
@@ -68,7 +69,7 @@ La implementación real usa `OAuth2Client.verifyIdToken({ idToken, audience: GOO
 2. Token inválido, caducado o de otra aplicación → 401 «No se ha podido verificar tu cuenta de Google.».
 3. `emailVerified` falso → 401 «Tu cuenta de Google no tiene el email verificado.».
 4. Se busca primero **por `google_sub`**, luego **por email** (normalizado a minúsculas y sin espacios):
-   - si encuentra la cuenta por email, **se une**: se guarda su `google_sub` (decisión 2);
+   - si encuentra la cuenta por email, **se une**: se guarda su `google_sub` y se pone `password_hash = NULL` en la misma actualización (decisiones 2 y 3);
    - si la cuenta encontrada por email ya está unida a **otra** cuenta de Google (otro `google_sub`), se responde 409 «Este email ya está unido a otra cuenta de Google.» y no se cambia nada (decisión de Claude);
    - si no hay ninguna, **se crea** con:
      - rol `user`;
@@ -122,7 +123,8 @@ La implementación real usa `OAuth2Client.verifyIdToken({ idToken, audience: GOO
 **Servidor**, con un `GoogleVerifier` falso:
 - crear cuenta;
 - entrar con `sub` existente;
-- unir por email;
+- unir por email: la contraseña se borra y ya no sirve para entrar;
+- email ya unido a otra cuenta de Google → 409;
 - email no verificado;
 - token inválido;
 - bloqueada;

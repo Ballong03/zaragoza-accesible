@@ -1,10 +1,12 @@
-# Zaragoza Accesible
+<p align="center"><img src="frontend/public/brand/logo-completo.png" alt="Zaragoza a Paso · Navegación urbana inclusiva" width="320"></p>
 
-Mapa web de Zaragoza con rutas a pie adaptadas a personas con movilidad reducida o dificultades de visión, y avisos de incidencias (obras, ascensores averiados…) que valida un administrador.
+# Zaragoza a Paso
+
+**Navegación urbana inclusiva.** Mapa web de Zaragoza con rutas a pie adaptadas a personas con movilidad reducida o dificultades de visión, y avisos de incidencias (obras, ascensores averiados…) que valida un administrador.
 
 **En producción:** https://zaragoza-accesible.vercel.app · Back-Office: https://zaragoza-accesible.vercel.app/admin · API: https://zaragoza-accesible-api.onrender.com/api/health
 
-Práctica final del Máster Full-Stack JS. Diseño completo en [`docs/superpowers/specs`](docs/superpowers/specs/) y planes de trabajo en [`docs/superpowers/plans`](docs/superpowers/plans/).
+Práctica final del Máster Full-Stack JS. El proyecto empezó llamándose «Zaragoza Accesible»: por eso el repositorio y las direcciones web conservan ese nombre. Diseño completo en [`docs/superpowers/specs`](docs/superpowers/specs/) y planes de trabajo en [`docs/superpowers/plans`](docs/superpowers/plans/).
 
 | Parte | Tecnología |
 |---|---|

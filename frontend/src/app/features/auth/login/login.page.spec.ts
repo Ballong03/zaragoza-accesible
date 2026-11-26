@@ -98,6 +98,6 @@ describe('LoginPage', () => {
     const card = el.querySelector('.za-card')!;
     expect(card).not.toBeNull();
     expect(card.querySelector('form')).not.toBeNull();
-    expect(card.querySelector('app-logo svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(card.querySelector('app-logo img')?.getAttribute('alt')).toBe('');
   });
 });

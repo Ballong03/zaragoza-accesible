@@ -1,4 +1,5 @@
 import { Logo } from '../../../shared/logo/logo';
+import { GoogleButton } from '../../../shared/google-button/google-button';
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ type Field = 'name' | 'email' | 'password';
 
 @Component({
   selector: 'app-register-page',
-  imports: [ReactiveFormsModule, RouterLink, Logo],
+  imports: [GoogleButton, ReactiveFormsModule, RouterLink, Logo],
   templateUrl: './register.page.html',
 })
 export class RegisterPage {
@@ -32,7 +33,11 @@ export class RegisterPage {
   protected error(name: Field): string {
     const c = this.form.controls[name];
     if (c.hasError('required')) {
-      return { name: 'Introduce tu nombre.', email: 'Introduce tu email.', password: 'Introduce una contraseña.' }[name];
+      return {
+        name: 'Introduce tu nombre.',
+        email: 'Introduce tu email.',
+        password: 'Introduce una contraseña.',
+      }[name];
     }
     if (c.hasError('email')) return 'Introduce un email válido.';
     if (c.hasError('minlength')) {

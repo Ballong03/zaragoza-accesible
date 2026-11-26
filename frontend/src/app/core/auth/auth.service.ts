@@ -25,13 +25,26 @@ export class AuthService {
   }
 
   async login(email: string, password: string): Promise<void> {
-    this.save(await firstValueFrom(this.http.post<AuthResult>(`${this.api}/login`, { email, password })));
+    this.save(
+      await firstValueFrom(this.http.post<AuthResult>(`${this.api}/login`, { email, password })),
+    );
   }
 
   async register(name: string, email: string, password: string): Promise<void> {
     this.save(
-      await firstValueFrom(this.http.post<AuthResult>(`${this.api}/register`, { name, email, password })),
+      await firstValueFrom(
+        this.http.post<AuthResult>(`${this.api}/register`, { name, email, password }),
+      ),
     );
+  }
+
+  /** Entra (o crea la cuenta) con el ID token que da el botón de Google. */
+  async loginWithGoogle(credential: string): Promise<PublicUser> {
+    const result = await firstValueFrom(
+      this.http.post<AuthResult>(`${this.api}/google`, { credential }),
+    );
+    this.save(result);
+    return result.user;
   }
 
   logout(): void {

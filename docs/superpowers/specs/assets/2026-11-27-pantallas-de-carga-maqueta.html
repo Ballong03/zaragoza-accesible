@@ -1,0 +1,164 @@
+<title>Pantallas de carga</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: una app de ciudad, cálida y clara
+   IDEA tres versiones reales de la pantalla de arranque, funcionando, para elegir
+   PICTURE cada maqueta es la pantalla en marcha, en un marco de móvil
+   COLOUR tinta #1d2433, ebro #0b5f6e, oro #f2b632, ladrillo #9a3d1e, cierzo #f3f5f6 (estilo Mudéjar de la app)
+   TYPE Atkinson Hyperlegible Next, la de la app
+   LAYOUT tres marcos en fila en portátil, uno debajo de otro en móvil; esperas pequeñas debajo */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11151f);--ink:light-dark(#1d2433,#eef1f4);--soft:light-dark(#46505f,#b7bfca);--line:light-dark(#d9dee4,#2c3442);--ebro:#0b5f6e;--oro:#f2b632;--ladrillo:#9a3d1e;--cierzo:#f3f5f6;--tinta:#1d2433}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible Next",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:24px;margin:0 0 6px;letter-spacing:-.01em}
+.lead{color:var(--soft);max-width:62ch;margin:0}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px}
+@media(max-width:900px){.row{grid-template-columns:minmax(0,1fr)}}
+.opt{display:flex;flex-direction:column;gap:12px}
+.opt h3{margin:0;font-size:20px}.opt p{margin:0;color:var(--soft)}
+.phone{position:relative;aspect-ratio:9/16;max-height:620px;width:100%;border-radius:28px;overflow:hidden;border:8px solid var(--tinta);box-shadow:0 1px 0 var(--line)}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.msg{font-weight:600;font-size:17px;min-height:2.6em;transition:opacity .35s}
+.sub{font-size:14px;opacity:.8}
+.bar{width:78%;height:8px;border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:8px;transition:width .6s ease}
+.later{opacity:0;transform:translateY(6px);transition:.4s;border:2px solid currentColor;background:transparent;color:inherit;font:600 15px inherit;font-family:inherit;padding:10px 16px;border-radius:12px;cursor:pointer;min-height:44px}
+.later.on{opacity:1;transform:none}
+.pick{align-self:flex-start;font:600 15px inherit;font-family:inherit;padding:10px 18px;border-radius:12px;border:2px solid var(--ebro);background:transparent;color:var(--ink);cursor:pointer;min-height:44px}
+.pick[aria-pressed=true]{background:var(--ebro);color:#fff}
+/* A · Ruta por Zaragoza */
+.a{background:linear-gradient(#0b5f6e,#0a4652);color:#fff}
+.a svg{width:100%;height:auto;max-height:46%}
+.a .bar{background:#ffffff33}.a .bar i{background:var(--oro)}
+/* B · Logo que respira */
+.b{background:var(--cierzo);color:var(--tinta)}
+.ring{position:relative;width:170px;height:170px}
+.ring svg{position:absolute;inset:0}
+.ring img{position:absolute;left:50%;top:50%;width:104px;transform:translate(-50%,-50%);animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{transform:translate(-50%,-50%) scale(1.07)}}
+.b .bar{background:#d9dee4}.b .bar i{background:var(--ebro)}
+/* C · Mapa que se dibuja */
+.c{background:#fbf7ef;color:var(--tinta)}
+.c svg{width:100%;height:auto;max-height:52%}
+.c .card{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 0 0 1px #e6e0d3;width:88%}
+.c .bar{background:#efe7d6;margin:8px auto 0}.c .bar i{background:var(--ladrillo)}
+/* esperas pequeñas */
+.small{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:20px;margin-top:24px}
+.tile{border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.tile h3{margin:0;font-size:17px}.tile p{margin:0;color:var(--soft);font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--ebro);color:#fff;border-radius:12px;padding:12px 16px;font-weight:600}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid #ffffff55;border-top-color:#fff;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.dots{display:inline-flex;gap:6px;background:light-dark(#f3f5f6,#1c2230);padding:12px 14px;border-radius:16px 16px 16px 4px;align-self:flex-start}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--ebro);animation:hop 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes hop{30%{transform:translateY(-6px);opacity:.6}}
+.sk{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--line) 25%,light-dark(#eef1f4,#232a37) 50%,var(--line) 75%);background-size:300% 100%;animation:shine 1.4s linear infinite}
+@keyframes shine{to{background-position:-150% 0}}
+.walk{height:6px;border-radius:6px;background:light-dark(#e6ecef,#232a37);overflow:hidden;position:relative}
+.walk i{position:absolute;inset:0 auto 0 0;width:35%;border-radius:6px;background:var(--oro);animation:slide 1.3s ease-in-out infinite}
+@keyframes slide{from{left:-35%}to{left:100%}}
+.note{font-size:14px;color:var(--soft);margin-top:18px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Pantalla de arranque: elige una</h1>
+  <p class="lead">Las tres funcionan igual: solo aparecen si el servidor tarda más de un segundo, el mensaje cambia mientras esperas, la barra avanza y a los 10 segundos sale «Ver el mapa mientras tanto». Aquí el tiempo va más rápido para que lo veas entero.</p>
+  <div class="row">
+    <div class="opt">
+      <div class="phone"><div class="screen a">
+        <svg viewBox="0 0 300 200" aria-hidden="true">
+          <g fill="#ffffff22"><rect x="20" y="96" width="34" height="70"/><rect x="60" y="80" width="18" height="86"/><rect x="62" y="62" width="14" height="18"/><circle cx="69" cy="58" r="7"/><rect x="88" y="104" width="120" height="62"/><path d="M118 104a30 30 0 0 1 60 0z"/><rect x="216" y="80" width="18" height="86"/><rect x="218" y="62" width="14" height="18"/><circle cx="225" cy="58" r="7"/><rect x="244" y="100" width="40" height="66"/></g>
+          <path id="rutaA" d="M18 182 C80 150 120 196 170 170 S250 150 284 178" fill="none" stroke="#f2b632" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 10"/>
+          <circle r="9" fill="#f2b632"><animateMotion dur="3.6s" repeatCount="indefinite" rotate="0"><mpath href="#rutaA"/></animateMotion></circle>
+          <circle cx="284" cy="178" r="6" fill="#fff"/>
+        </svg>
+        <div class="msg" data-m>Despertando el servidor…</div>
+        <div class="bar"><i data-b></i></div>
+        <div class="sub">La primera visita puede tardar hasta un minuto</div>
+        <button class="later" type="button" data-l>Ver el mapa mientras tanto</button>
+      </div></div>
+      <h3>A · Ruta por Zaragoza</h3>
+      <p>Silueta del Pilar con una ruta dorada que se recorre una y otra vez, sobre el azul Ebro de la app.</p>
+      <button class="pick" type="button" data-pick="A" aria-pressed="false">Me quedo con la A</button>
+    </div>
+
+    <div class="opt">
+      <div class="phone"><div class="screen b">
+        <div class="ring">
+          <svg viewBox="0 0 170 170" aria-hidden="true"><circle cx="85" cy="85" r="76" fill="none" stroke="#d9dee4" stroke-width="8"/><circle data-r cx="85" cy="85" r="76" fill="none" stroke="#0b5f6e" stroke-width="8" stroke-linecap="round" stroke-dasharray="477.5" stroke-dashoffset="477.5" transform="rotate(-90 85 85)" style="transition:stroke-dashoffset .6s"/></svg>
+          <img src="__LOGO__" alt="">
+        </div>
+        <div><strong style="font-size:22px">Zaragoza a Paso</strong><div class="sub">Navegación urbana inclusiva</div></div>
+        <div class="msg" data-m>Despertando el servidor…</div>
+        <button class="later" type="button" data-l>Ver el mapa mientras tanto</button>
+      </div></div>
+      <h3>B · El logotipo respira</h3>
+      <p>Vuestro logotipo en el centro, latiendo despacio, con un anillo que se va cerrando. La más sobria y de marca.</p>
+      <button class="pick" type="button" data-pick="B" aria-pressed="false">Me quedo con la B</button>
+    </div>
+
+    <div class="opt">
+      <div class="phone"><div class="screen c">
+        <svg viewBox="0 0 300 220" aria-hidden="true">
+          <g stroke="#e6dcc7" stroke-width="10" stroke-linecap="round" fill="none"><path d="M10 60H290M10 150H290M80 10V210M210 10V210"/><path d="M10 205 L290 20" stroke="#b9d7dc" stroke-width="16"/></g>
+          <path d="M40 180 L80 150 L80 60 L210 60 L250 30" fill="none" stroke="#0b5f6e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="420" stroke-dashoffset="420"><animate attributeName="stroke-dashoffset" values="420;0;0" keyTimes="0;.7;1" dur="3s" repeatCount="indefinite"/></path>
+          <g><circle cx="40" cy="180" r="9" fill="#0b5f6e"/><path d="M250 30c-11 0-18 8-18 17 0 12 18 27 18 27s18-15 18-27c0-9-7-17-18-17z" fill="#9a3d1e"><animateTransform attributeName="transform" type="translate" values="0 -14;0 0;0 0" keyTimes="0;.15;1" dur="3s" repeatCount="indefinite"/></path></g>
+        </svg>
+        <div class="card"><div class="msg" data-m>Despertando el servidor…</div><div class="bar"><i data-b></i></div></div>
+        <div class="sub">La primera visita puede tardar hasta un minuto</div>
+        <button class="later" type="button" data-l>Ver el mapa mientras tanto</button>
+      </div></div>
+      <h3>C · El mapa se dibuja</h3>
+      <p>Un plano de calles claro donde se traza la ruta y cae la chincheta de destino. Recuerda al mapa que viene después.</p>
+      <button class="pick" type="button" data-pick="C" aria-pressed="false">Me quedo con la C</button>
+    </div>
+  </div>
+  <p class="note" id="eleccion">Pulsa la que más te guste y dímelo en el chat (esta página no me lo envía).</p>
+</div></section>
+
+<section class="band" style="background:light-dark(#f3f5f6,#161b26)"><div class="wrap">
+  <h2>Y las esperas pequeñas, dentro de la app</h2>
+  <p class="lead">Con los mismos colores que la pantalla que elijas.</p>
+  <div class="small">
+    <div class="tile"><h3>Calcular ruta, entrar, crear cuenta</h3><span class="btn"><span class="spin" aria-hidden="true"></span>Calculando ruta…</span><p>El botón gira y dice qué está haciendo.</p></div>
+    <div class="tile"><h3>Asistente</h3><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><p>Tres puntos saltando mientras «piensa», como en un chat.</p></div>
+    <div class="tile"><h3>Listas: Mis avisos y Back-Office</h3><div class="sk" style="width:80%"></div><div class="sk"></div><div class="sk" style="width:60%"></div><p>Filas de esqueleto con brillo en lugar de «Cargando…».</p></div>
+    <div class="tile"><h3>Avisos y obras del mapa</h3><div class="walk"><i></i></div><p>Una franja fina dorada bajo la cabecera mientras llegan los avisos.</p></div>
+  </div>
+  <p class="note">Si la persona tiene activado «reducir movimiento», las animaciones se paran y se queda solo el texto y la barra.</p>
+</div></section>
+
+<script>
+{
+  const msgs=['Despertando el servidor…','Preparando el mapa de Zaragoza…','Cargando avisos y obras…','Ya casi está…'];
+  const screens=[...document.querySelectorAll('.screen')];
+  let t=0;
+  const tick=()=>{
+    t=(t+1)%16;
+    const p=Math.min(1,t/12);
+    screens.forEach(s=>{
+      const m=s.querySelector('[data-m]'),b=s.querySelector('[data-b]'),r=s.querySelector('[data-r]'),l=s.querySelector('[data-l]');
+      const txt=msgs[Math.min(msgs.length-1,Math.floor(t/4))];
+      if(m.textContent!==txt){m.style.opacity=0;setTimeout(()=>{m.textContent=txt;m.style.opacity=1},300)}
+      if(b)b.style.width=(8+p*80)+'%';
+      if(r)r.setAttribute('stroke-dashoffset',String(477.5*(1-(.08+p*.8))));
+      l.classList.toggle('on',t>=8);
+    });
+  };
+  tick();setInterval(tick,700);
+  const note=document.getElementById('eleccion');
+  document.querySelectorAll('[data-pick]').forEach(btn=>btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed','false'));
+    btn.setAttribute('aria-pressed','true');
+    note.textContent='Has elegido la '+btn.dataset.pick+'. Dímelo en el chat para que la prepare.';
+  }));
+}
+</script>

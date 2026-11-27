@@ -1,3 +1,4 @@
+import { SkeletonList } from '../../../shared/skeleton-list/skeleton-list';
 import { Spinner } from '../../../shared/spinner/spinner';
 import {
   afterNextRender,
@@ -36,7 +37,7 @@ type BusyAction = 'accept' | 'reject' | 'resolve' | 'remove' | 'analyze';
 
 @Component({
   selector: 'app-admin-reports-page',
-  imports: [Spinner, RouterLink],
+  imports: [SkeletonList, Spinner, RouterLink],
   templateUrl: './admin-reports.page.html',
 })
 export class AdminReportsPage implements OnInit, OnDestroy {

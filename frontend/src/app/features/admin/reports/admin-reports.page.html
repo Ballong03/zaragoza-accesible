@@ -29,7 +29,7 @@
 }
 
 @if (reports() === null) {
-  <p class="text-body-secondary">Cargando…</p>
+  <app-skeleton-list />
 } @else if (reports()!.length === 0) {
   <p>No hay avisos en esta lista.</p>
 } @else {

@@ -304,3 +304,59 @@
     animation: none;
   }
 }
+
+// Esperas pequeñas: círculo que gira en botones y puntos del asistente.
+.za-spin-host {
+  display: inline-flex;
+  vertical-align: -0.15em;
+  margin-right: 0.5em;
+}
+.za-spin {
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  border: 0.15em solid currentColor;
+  border-top-color: transparent;
+  animation: za-rot 0.8s linear infinite;
+}
+@keyframes za-rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.za-typing {
+  display: inline-flex;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--za-cierzo);
+  i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--za-ebro);
+    animation: za-hop 1.2s infinite;
+  }
+  i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+@keyframes za-hop {
+  30% {
+    transform: translateY(-6px);
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .za-spin {
+    animation: none;
+    border-top-color: currentColor;
+    opacity: 0.6;
+  }
+  .za-typing i {
+    animation: none;
+  }
+}

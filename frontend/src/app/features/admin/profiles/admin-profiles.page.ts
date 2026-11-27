@@ -1,3 +1,4 @@
+import { Spinner } from '../../../shared/spinner/spinner';
 import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { AdminApiService } from '../../../core/admin/admin-api.service';
 import type { AdminProfile, ProfileInput } from '../../../core/admin/admin.models';
@@ -7,7 +8,7 @@ import type { ProfileSettings } from '../../../core/routing/routing.models';
 
 @Component({
   selector: 'app-admin-profiles-page',
-  imports: [],
+  imports: [Spinner],
   templateUrl: './admin-profiles.page.html',
 })
 export class AdminProfilesPage implements OnInit {

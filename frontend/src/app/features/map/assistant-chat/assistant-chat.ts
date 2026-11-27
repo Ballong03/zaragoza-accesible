@@ -1,3 +1,4 @@
+import { Spinner } from '../../../shared/spinner/spinner';
 import { Component, inject, input, OnDestroy, output, signal } from '@angular/core';
 import { AssistantApiService } from '../../../core/assistant/assistant-api.service';
 import type { ChatTurn } from '../../../core/assistant/assistant.models';
@@ -48,6 +49,7 @@ const DICTATION_ERRORS: Record<string, string> = {
 /** Pestaña «Pregúntame» (§7.2): conversación con el asistente de rutas, con dictado y lectura en voz alta. */
 @Component({
   selector: 'app-assistant-chat',
+  imports: [Spinner],
   templateUrl: './assistant-chat.html',
   styleUrl: './assistant-chat.scss',
 })

@@ -66,8 +66,9 @@
       @if (error(); as msg) {
         <div class="alert alert-danger" role="alert">{{ msg }}</div>
       }
-      <button type="submit" class="btn btn-primary w-100" [disabled]="saving()">
-        {{ saving() ? 'Enviando…' : 'Enviar aviso' }}
+      <button type="submit" class="btn btn-primary w-100" [disabled]="saving()"
+              [attr.aria-busy]="saving() ? 'true' : null">
+        @if (saving()) { <app-spinner /> }{{ saving() ? 'Enviando…' : 'Enviar aviso' }}
       </button>
     </form>
    </div>

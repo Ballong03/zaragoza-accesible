@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import type { OfficialFeature, OfficialLayer, OfficialSlug } from './official.models';
+import { ownLoader } from '../api/loading';
 
 @Injectable({ providedIn: 'root' })
 export class OfficialLayersService {
@@ -19,7 +20,9 @@ export class OfficialLayersService {
     let p = this.cache.get(slug);
     if (!p) {
       p = firstValueFrom(
-        this.http.get<{ features: OfficialFeature[] }>(`${this.api}/official-layers/${slug}/features`),
+        this.http.get<{ features: OfficialFeature[] }>(`${this.api}/official-layers/${slug}/features`, {
+          context: ownLoader(),
+        }),
       ).then((r) => r.features);
       p.catch(() => this.cache.delete(slug));
       this.cache.set(slug, p);

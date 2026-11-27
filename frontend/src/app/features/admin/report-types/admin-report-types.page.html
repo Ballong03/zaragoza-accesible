@@ -105,7 +105,9 @@
     }
     <div class="d-flex gap-2 justify-content-end">
       <button type="button" class="btn btn-outline-secondary" (click)="closeForm()">Cancelar</button>
-      <button type="submit" class="btn btn-primary" [disabled]="saving()">Guardar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">
+        @if (saving()) { <app-spinner /> }Guardar
+      </button>
     </div>
   </form>
 </dialog>

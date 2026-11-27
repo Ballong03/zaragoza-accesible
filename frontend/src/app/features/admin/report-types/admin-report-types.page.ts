@@ -1,3 +1,4 @@
+import { SkeletonList } from '../../../shared/skeleton-list/skeleton-list';
 import { Spinner } from '../../../shared/spinner/spinner';
 import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { AdminApiService } from '../../../core/admin/admin-api.service';
@@ -7,7 +8,7 @@ import { closeDialog, openDialog } from '../../../core/dialog';
 
 @Component({
   selector: 'app-admin-report-types-page',
-  imports: [Spinner],
+  imports: [SkeletonList, Spinner],
   templateUrl: './admin-report-types.page.html',
 })
 export class AdminReportTypesPage implements OnInit {

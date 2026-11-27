@@ -360,3 +360,33 @@
     animation: none;
   }
 }
+
+// Esqueletos de lista: filas grises con un brillo que pasa.
+.za-skeleton__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-block: 0.85rem;
+  border-bottom: 1px solid var(--za-linea);
+}
+.za-skeleton__bar {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #e6e9ed 25%, #f4f6f8 50%, #e6e9ed 75%);
+  background-size: 300% 100%;
+  animation: za-shine 1.4s linear infinite;
+}
+.za-skeleton__bar--thin {
+  height: 10px;
+}
+@keyframes za-shine {
+  to {
+    background-position: -150% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .za-skeleton__bar {
+    animation: none;
+  }
+}

@@ -84,3 +84,15 @@ test('si el servidor no responde se ofrece reintentar', async ({ page }) => {
   await page.getByRole('button', { name: 'Reintentar' }).click();
   await expect(screen(page)).toHaveCount(0);
 });
+
+test('en una pantalla baja (móvil en horizontal) los botones se pueden alcanzar', async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.route('**/api/health', (route) => route.abort('connectionfailed'));
+  await page.goto('/');
+  const skip = screen(page).getByRole('button', { name: 'Ver el mapa mientras tanto' });
+  await expect(skip).toBeVisible();
+  await skip.scrollIntoViewIfNeeded();
+  const b = (await skip.boundingBox())!;
+  expect(b.y).toBeGreaterThanOrEqual(0);
+  expect(b.y + b.height).toBeLessThanOrEqual(360);
+});

@@ -168,8 +168,9 @@
   inset: 0;
   z-index: 2000;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  // En pantallas bajas se puede desplazar: los botones siempre se alcanzan.
+  overflow-y: auto;
   padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
   background: linear-gradient(#0b5f6e, #0a4652);
   color: #fff;
@@ -180,6 +181,7 @@
   opacity: 0;
 }
 .za-startup__inner {
+  margin: auto;
   width: min(100%, 440px);
   display: flex;
   flex-direction: column;
@@ -189,6 +191,7 @@
 .za-startup__scene {
   width: min(100%, 420px);
   height: auto;
+  max-height: 35vh;
 }
 .za-startup__msg {
   margin: 0;

@@ -57,13 +57,25 @@ describe('AdminApiService', () => {
     expect(calls).toHaveLength(9);
   });
 
+  it('usuarios y borrar tipo o perfil no tienen animación propia: no llevan OWN_LOADER', () => {
+    void api.users({});
+    void api.updateUser('u9', { blocked: true });
+    void api.deleteType(3);
+    void api.deleteProfile(4);
+    for (const url of [`${A}/admin/users`, `${A}/admin/users/u9`, `${A}/admin/report-types/3`, `${A}/admin/profiles/4`]) {
+      const r = http.expectOne(url);
+      expect(r.request.context.get(OWN_LOADER)).toBe(false);
+      r.flush({});
+    }
+  });
+
   it('las llamadas del Back-Office con animación propia llevan OWN_LOADER; stats no', () => {
     void api.stats();
     const st = http.expectOne(`${A}/admin/stats`);
     expect(st.request.context.get(OWN_LOADER)).toBe(false);
     st.flush({});
-    void api.updateUser('u1', { blocked: true });
-    const r = http.expectOne(`${A}/admin/users/u1`);
+    void api.createType({ name: 'x' } as never);
+    const r = http.expectOne(`${A}/admin/report-types`);
     expect(r.request.context.get(OWN_LOADER)).toBe(true);
     r.flush({});
   });

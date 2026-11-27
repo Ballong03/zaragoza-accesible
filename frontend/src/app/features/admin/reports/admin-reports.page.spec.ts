@@ -140,6 +140,16 @@ describe('AdminReportsPage', () => {
     expect(el.textContent).not.toContain('Valla de obras en el Coso');
   });
 
+  it('en la cola, solo la fila en curso muestra el círculo', async () => {
+    setup({ accept: vi.fn(() => new Promise(() => undefined)) });
+    const { el, f } = await render();
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Aceptar')!.click();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    f.detectChanges();
+    expect(el.querySelectorAll('.za-spin').length).toBe(1);
+    expect(el.querySelector('[aria-busy="true"]')?.textContent).toContain('Aceptar');
+  });
+
   it('Rechazar pide confirmación; Cancelar no llama al API; Confirmar sí', async () => {
     const api = setup();
     const { el, click } = await render();

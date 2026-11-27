@@ -1,3 +1,4 @@
+import { SkeletonList } from '../../../shared/skeleton-list/skeleton-list';
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api/api-error';
@@ -7,14 +8,14 @@ import { STATUS_LABEL, type PublicReport } from '../../../core/reports/reports.m
 
 @Component({
   selector: 'app-my-reports',
-  imports: [RouterLink],
+  imports: [SkeletonList, RouterLink],
   template: `
     <section class="za-card p-3 p-md-4 mt-4" aria-labelledby="mis-avisos">
       <h2 id="mis-avisos" class="h4">Mis avisos</h2>
       @if (error(); as msg) {
         <div class="alert alert-danger" role="alert">{{ msg }}</div>
       } @else if (reports() === null) {
-        <p class="text-body-secondary">Cargando…</p>
+        <app-skeleton-list />
       } @else if (reports()!.length === 0) {
         <p class="mb-2">Todavía no has enviado ningún aviso.</p>
         <a class="btn btn-primary" routerLink="/avisar">Avisar de un problema</a>

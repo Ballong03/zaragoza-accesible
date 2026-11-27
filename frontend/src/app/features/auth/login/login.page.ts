@@ -1,3 +1,4 @@
+import { Spinner } from '../../../shared/spinner/spinner';
 import { Logo } from '../../../shared/logo/logo';
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,7 +10,7 @@ import { safeReturnUrl } from '../return-url';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, RouterLink, Logo, GoogleButton],
+  imports: [Spinner, ReactiveFormsModule, RouterLink, Logo, GoogleButton],
   templateUrl: './login.page.html',
 })
 export class LoginPage {

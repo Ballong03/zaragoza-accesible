@@ -143,6 +143,7 @@ describe('OfficialLayersPanel', () => {
     f.detectChanges();
     expect(box.disabled).toBe(false);
     expect(box.getAttribute('aria-busy')).toBe('true');
+    expect(box.closest('.za-official__item')?.querySelector('.za-spin')).not.toBeNull();
     expect(document.activeElement).toBe(box);
     // Un segundo clic mientras carga no hace nada.
     box.click();
@@ -152,5 +153,6 @@ describe('OfficialLayersPanel', () => {
     await settle(f);
     expect(box.checked).toBe(true);
     expect(box.getAttribute('aria-busy')).toBeNull();
+    expect(box.closest('.za-official__item')?.querySelector('.za-spin')).toBeNull();
   });
 });

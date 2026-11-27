@@ -1,3 +1,4 @@
+import { Spinner } from '../../../shared/spinner/spinner';
 import { ChoiceGroup, type ChoiceOption } from '../../../shared/choice-group/choice-group';
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -15,7 +16,7 @@ const MAX_PHOTO = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-new-report-page',
-  imports: [PlaceAutocomplete, MapView, RouterLink, ChoiceGroup],
+  imports: [Spinner, PlaceAutocomplete, MapView, RouterLink, ChoiceGroup],
   templateUrl: './new-report.page.html',
 })
 export class NewReportPage implements OnInit {

@@ -156,6 +156,19 @@ describe('NewReportPage', () => {
     expect(el.querySelector<HTMLTextAreaElement>('#descripcion')!.value).toBe('');
   });
 
+  it('mientras envía, el botón muestra el círculo y aria-busy', async () => {
+    setup(() => new Promise(() => undefined));
+    const { f, el, page, set, submit } = await render();
+    page.place.set(coso);
+    set('#descripcion', 'Valla de obras en la acera');
+    void submit();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    f.detectChanges();
+    const btn = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(btn.querySelector('.za-spin')).not.toBeNull();
+    expect(btn.getAttribute('aria-busy')).toBe('true');
+  });
+
   it('un 400 del API se muestra en role=alert y el botón se rehabilita', async () => {
     setup(async () => {
       throw new HttpErrorResponse({ status: 400, error: { error: 'El aviso debe estar dentro de Zaragoza.' } });

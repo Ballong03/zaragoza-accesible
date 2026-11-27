@@ -46,6 +46,21 @@ describe('MyReports', () => {
     expect(pills[2]).toContain('za-pill--verde');
   });
 
+  it('mientras carga muestra el esqueleto y no «Cargando…» visible', () => {
+    TestBed.configureTestingModule({
+      imports: [MyReports],
+      providers: [
+        provideRouter([]),
+        { provide: ReportsApiService, useValue: { mine: vi.fn(() => new Promise(() => undefined)) } },
+      ],
+    });
+    const f = TestBed.createComponent(MyReports);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('app-skeleton-list')).not.toBeNull();
+    expect(el.querySelector('p.text-body-secondary')).toBeNull();
+  });
+
   it('sin avisos muestra el texto y el enlace a /avisar', async () => {
     setup([]);
     const el = await render();

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
+import { OWN_LOADER } from '../api/loading';
 import { AuthService, TOKEN_KEY } from './auth.service';
 
 const user = { id: '1', name: 'Ana', email: 'ana@mail.com', role: 'user' as const };
@@ -85,5 +86,17 @@ describe('AuthService', () => {
     service.logout();
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
     expect(service.user()).toBeNull();
+  });
+
+  it('login, register y google llevan OWN_LOADER; me no', () => {
+    const A = environment.apiUrl;
+    void service.login('a@b.c', 'x').catch(() => undefined);
+    void service.register('A', 'a@b.c', 'x').catch(() => undefined);
+    void service.loginWithGoogle('tok').catch(() => undefined);
+    for (const p of ['/auth/login', '/auth/register', '/auth/google']) {
+      const r = http.expectOne(`${A}${p}`);
+      expect(r.request.context.get(OWN_LOADER)).toBe(true);
+      r.flush({ token: 't', user: {} });
+    }
   });
 });

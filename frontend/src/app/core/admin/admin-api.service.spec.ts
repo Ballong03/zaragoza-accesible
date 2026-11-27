@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
+import { OWN_LOADER } from '../api/loading';
 import { AdminApiService } from './admin-api.service';
 
 describe('AdminApiService', () => {
@@ -54,5 +55,28 @@ describe('AdminApiService', () => {
     await run(api.updateProfile(4, { active: false }), 'PATCH', `${A}/admin/profiles/4`);
     await run(api.deleteProfile(4), 'DELETE', `${A}/admin/profiles/4`, null);
     expect(calls).toHaveLength(9);
+  });
+
+  it('usuarios y borrar tipo o perfil no tienen animación propia: no llevan OWN_LOADER', () => {
+    void api.users({});
+    void api.updateUser('u9', { blocked: true });
+    void api.deleteType(3);
+    void api.deleteProfile(4);
+    for (const url of [`${A}/admin/users`, `${A}/admin/users/u9`, `${A}/admin/report-types/3`, `${A}/admin/profiles/4`]) {
+      const r = http.expectOne(url);
+      expect(r.request.context.get(OWN_LOADER)).toBe(false);
+      r.flush({});
+    }
+  });
+
+  it('las llamadas del Back-Office con animación propia llevan OWN_LOADER; stats no', () => {
+    void api.stats();
+    const st = http.expectOne(`${A}/admin/stats`);
+    expect(st.request.context.get(OWN_LOADER)).toBe(false);
+    st.flush({});
+    void api.createType({ name: 'x' } as never);
+    const r = http.expectOne(`${A}/admin/report-types`);
+    expect(r.request.context.get(OWN_LOADER)).toBe(true);
+    r.flush({});
   });
 });

@@ -3,6 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import type { AuthResult, PublicUser } from './auth.models';
+import { ownLoader } from '../api/loading';
 
 export const TOKEN_KEY = 'za_token';
 
@@ -26,14 +27,14 @@ export class AuthService {
 
   async login(email: string, password: string): Promise<void> {
     this.save(
-      await firstValueFrom(this.http.post<AuthResult>(`${this.api}/login`, { email, password })),
+      await firstValueFrom(this.http.post<AuthResult>(`${this.api}/login`, { email, password }, { context: ownLoader() })),
     );
   }
 
   async register(name: string, email: string, password: string): Promise<void> {
     this.save(
       await firstValueFrom(
-        this.http.post<AuthResult>(`${this.api}/register`, { name, email, password }),
+        this.http.post<AuthResult>(`${this.api}/register`, { name, email, password }, { context: ownLoader() }),
       ),
     );
   }
@@ -41,7 +42,7 @@ export class AuthService {
   /** Entra (o crea la cuenta) con el ID token que da el botón de Google. */
   async loginWithGoogle(credential: string): Promise<PublicUser> {
     const result = await firstValueFrom(
-      this.http.post<AuthResult>(`${this.api}/google`, { credential }),
+      this.http.post<AuthResult>(`${this.api}/google`, { credential }, { context: ownLoader() }),
     );
     this.save(result);
     return result.user;

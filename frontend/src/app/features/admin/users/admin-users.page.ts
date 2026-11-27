@@ -1,3 +1,4 @@
+import { SkeletonList } from '../../../shared/skeleton-list/skeleton-list';
 import {
   Component,
   computed,
@@ -18,7 +19,7 @@ import { formatDate } from '../../../core/reports/report-format';
 
 @Component({
   selector: 'app-admin-users-page',
-  imports: [],
+  imports: [SkeletonList],
   templateUrl: './admin-users.page.html',
 })
 export class AdminUsersPage implements OnInit {

@@ -1,3 +1,4 @@
+import { Spinner } from '../../../shared/spinner/spinner';
 import { Logo } from '../../../shared/logo/logo';
 import { GoogleButton } from '../../../shared/google-button/google-button';
 import { Component, inject, signal } from '@angular/core';
@@ -10,7 +11,7 @@ type Field = 'name' | 'email' | 'password';
 
 @Component({
   selector: 'app-register-page',
-  imports: [GoogleButton, ReactiveFormsModule, RouterLink, Logo],
+  imports: [Spinner, GoogleButton, ReactiveFormsModule, RouterLink, Logo],
   templateUrl: './register.page.html',
 })
 export class RegisterPage {

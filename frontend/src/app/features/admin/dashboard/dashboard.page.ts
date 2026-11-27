@@ -1,3 +1,4 @@
+import { Spinner } from '../../../shared/spinner/spinner';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AdminApiService } from '../../../core/admin/admin-api.service';
@@ -16,7 +17,7 @@ interface Card {
 
 @Component({
   selector: 'app-admin-dashboard-page',
-  imports: [RouterLink],
+  imports: [Spinner, RouterLink],
   template: `
     <h1 class="mb-4">Panel de administración</h1>
     @if (error(); as msg) {
@@ -52,8 +53,9 @@ interface Card {
           </li>
         }
       </ul>
-      <button type="button" class="btn btn-outline-primary" [disabled]="syncing()" (click)="syncOfficial()">
-        {{ syncing() ? 'Actualizando…' : 'Actualizar ahora' }}
+      <button type="button" class="btn btn-outline-primary" [disabled]="syncing()"
+              [attr.aria-busy]="syncing() ? 'true' : null" (click)="syncOfficial()">
+        @if (syncing()) { <app-spinner /> }{{ syncing() ? 'Actualizando…' : 'Actualizar ahora' }}
       </button>
       <p class="small mt-2 mb-0" role="status">{{ syncMessage() }}</p>
       @if (syncError(); as msg) {

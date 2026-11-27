@@ -1,3 +1,5 @@
+import { SkeletonList } from '../../../shared/skeleton-list/skeleton-list';
+import { Spinner } from '../../../shared/spinner/spinner';
 import {
   afterNextRender,
   Component,
@@ -31,9 +33,11 @@ const TABS: { id: AdminStatusFilter; label: string }[] = [
   { id: 'resuelto', label: 'Resueltos' },
 ];
 
+type BusyAction = 'accept' | 'reject' | 'resolve' | 'remove' | 'analyze';
+
 @Component({
   selector: 'app-admin-reports-page',
-  imports: [RouterLink],
+  imports: [SkeletonList, Spinner, RouterLink],
   templateUrl: './admin-reports.page.html',
 })
 export class AdminReportsPage implements OnInit, OnDestroy {
@@ -51,6 +55,8 @@ export class AdminReportsPage implements OnInit, OnDestroy {
   protected readonly endDates = signal<Record<string, string>>({});
   protected readonly photos = signal<Record<string, string>>({});
   protected readonly busy = signal<string | null>(null);
+  /** Qué botón de la fila en curso espera al servidor (para su círculo de carga). */
+  protected readonly busyAction = signal<BusyAction | null>(null);
   /** Error al reanalizar, por aviso: se muestra dentro de su tarjeta. */
   protected readonly aiErrors = signal<Record<string, string>>({});
   protected readonly status = signal('');
@@ -113,12 +119,17 @@ export class AdminReportsPage implements OnInit, OnDestroy {
     this.editing.set(null);
   }
 
+  protected spinning(r: AdminReport, kind: BusyAction): boolean {
+    return this.busy() === r.id && this.busyAction() === kind;
+  }
+
   protected editValue(e: Event): string {
     return (e.target as HTMLInputElement).value;
   }
 
   protected async reanalyze(r: AdminReport): Promise<void> {
     this.busy.set(r.id);
+    this.busyAction.set('analyze');
     this.aiErrors.update((e) => Object.fromEntries(Object.entries(e).filter(([id]) => id !== r.id)));
     try {
       const updated = await this.api.analyze(r.id);
@@ -127,6 +138,7 @@ export class AdminReportsPage implements OnInit, OnDestroy {
       this.aiErrors.update((e) => ({ ...e, [r.id]: apiErrorMessage(err) }));
     } finally {
       this.busy.set(null);
+      this.busyAction.set(null);
     }
   }
 
@@ -196,11 +208,12 @@ export class AdminReportsPage implements OnInit, OnDestroy {
       r,
       () => this.api.accept(r.id, this.endDates()[r.id] || null),
       'Aviso aceptado.',
+      'accept',
     );
   }
 
   protected resolve(r: AdminReport): Promise<void> {
-    return this.run(r, () => this.api.resolve(r.id), 'Aviso marcado como resuelto.');
+    return this.run(r, () => this.api.resolve(r.id), 'Aviso marcado como resuelto.', 'resolve');
   }
 
   protected askConfirm(kind: Confirm['kind'], report: AdminReport): void {
@@ -222,13 +235,19 @@ export class AdminReportsPage implements OnInit, OnDestroy {
     this.closeConfirm();
     if (!c) return;
     if (c.kind === 'reject')
-      await this.run(c.report, () => this.api.reject(c.report.id), 'Aviso rechazado y borrado.');
-    else await this.run(c.report, () => this.api.remove(c.report.id), 'Aviso eliminado.');
+      await this.run(c.report, () => this.api.reject(c.report.id), 'Aviso rechazado y borrado.', 'reject');
+    else await this.run(c.report, () => this.api.remove(c.report.id), 'Aviso eliminado.', 'remove');
   }
 
   /** Ejecuta una acción: quita el aviso de la lista y lo anuncia; un error (p. ej. 409) se muestra y recarga. */
-  private async run(r: AdminReport, action: () => Promise<unknown>, done: string): Promise<void> {
+  private async run(
+    r: AdminReport,
+    action: () => Promise<unknown>,
+    done: string,
+    kind: BusyAction,
+  ): Promise<void> {
     this.busy.set(r.id);
+    this.busyAction.set(kind);
     this.status.set('');
     this.error.set(null);
     try {
@@ -243,6 +262,7 @@ export class AdminReportsPage implements OnInit, OnDestroy {
       await this.load();
     } finally {
       this.busy.set(null);
+      this.busyAction.set(null);
     }
   }
 

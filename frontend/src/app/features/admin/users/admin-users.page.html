@@ -93,7 +93,7 @@
     <button type="button" class="btn btn-outline-secondary" [disabled]="page() >= pages()" (click)="load(page() + 1)">Siguiente</button>
   </nav>
 } @else {
-  <p class="text-body-secondary">Cargando…</p>
+  <app-skeleton-list />
 }
 
 <dialog #confirmDialog class="za-dialog" aria-labelledby="bloquear-titulo" (cancel)="toBlock.set(null)">

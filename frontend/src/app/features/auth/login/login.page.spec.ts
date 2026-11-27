@@ -77,6 +77,8 @@ describe('LoginPage', () => {
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     f.detectChanges();
     expect(el.querySelector('button[type="submit"]')?.textContent).toContain('Entrando…');
+    expect(el.querySelector('button[type="submit"] .za-spin')).not.toBeNull();
+    expect(el.querySelector('button[type="submit"]')?.getAttribute('aria-busy')).toBe('true');
     await f.whenStable();
     f.detectChanges();
     expect(el.querySelector('[role="alert"]')?.textContent).toContain(

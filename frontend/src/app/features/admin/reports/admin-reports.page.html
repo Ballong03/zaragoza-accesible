@@ -29,7 +29,7 @@
 }
 
 @if (reports() === null) {
-  <p class="text-body-secondary">Cargando…</p>
+  <app-skeleton-list />
 } @else if (reports()!.length === 0) {
   <p>No hay avisos en esta lista.</p>
 } @else {
@@ -78,7 +78,8 @@
                   @default {
                     <p class="mb-2 text-body-secondary">Sin análisis</p>
                     <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="busy() === r.id"
-                            (click)="reanalyze(r)">Volver a analizar</button>
+                            [attr.aria-busy]="spinning(r, 'analyze') ? 'true' : null"
+                            (click)="reanalyze(r)">@if (spinning(r, 'analyze')) { <app-spinner /> }Volver a analizar</button>
                   }
                 }
                 @if (r.ai.duplicates.length) {
@@ -112,17 +113,23 @@
                   <input type="date" class="form-control form-control-sm" [id]="'fin-' + r.id" [min]="today"
                          [value]="endDates()[r.id] ?? ''" (input)="setEndDate(r.id, $event)" />
                 </div>
-                <button type="button" class="btn btn-success" [disabled]="busy() === r.id" (click)="accept(r)">Aceptar</button>
+                <button type="button" class="btn btn-success" [disabled]="busy() === r.id"
+                        [attr.aria-busy]="spinning(r, 'accept') ? 'true' : null"
+                        (click)="accept(r)">@if (spinning(r, 'accept')) { <app-spinner /> }Aceptar</button>
                 <button type="button" class="btn btn-outline-primary" [disabled]="busy() === r.id" (click)="startEdit(r)">Editar</button>
                 <button type="button" class="btn btn-outline-danger" [disabled]="busy() === r.id"
-                        (click)="askConfirm('reject', r)">Rechazar</button>
+                        [attr.aria-busy]="spinning(r, 'reject') ? 'true' : null"
+                        (click)="askConfirm('reject', r)">@if (spinning(r, 'reject')) { <app-spinner /> }Rechazar</button>
               </div>
             } @else if (r.status === 'aceptado') {
               <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-primary" [disabled]="busy() === r.id" (click)="resolve(r)">Marcar como resuelto</button>
+                <button type="button" class="btn btn-primary" [disabled]="busy() === r.id"
+                        [attr.aria-busy]="spinning(r, 'resolve') ? 'true' : null"
+                        (click)="resolve(r)">@if (spinning(r, 'resolve')) { <app-spinner /> }Marcar como resuelto</button>
                 <button type="button" class="btn btn-outline-primary" [disabled]="busy() === r.id" (click)="startEdit(r)">Editar</button>
                 <button type="button" class="btn btn-outline-danger" [disabled]="busy() === r.id"
-                        (click)="askConfirm('remove', r)">Eliminar</button>
+                        [attr.aria-busy]="spinning(r, 'remove') ? 'true' : null"
+                        (click)="askConfirm('remove', r)">@if (spinning(r, 'remove')) { <app-spinner /> }Eliminar</button>
               </div>
             }
           </div>
@@ -180,7 +187,9 @@
     }
     <div class="d-flex gap-2 justify-content-end">
       <button type="button" class="btn btn-outline-secondary" (click)="cancelEdit()">Cancelar</button>
-      <button type="submit" class="btn btn-primary" [disabled]="editSaving()">Guardar cambios</button>
+      <button type="submit" class="btn btn-primary" [disabled]="editSaving()" [attr.aria-busy]="editSaving() ? 'true' : null">
+        @if (editSaving()) { <app-spinner /> }Guardar cambios
+      </button>
     </div>
   </form>
 </dialog>

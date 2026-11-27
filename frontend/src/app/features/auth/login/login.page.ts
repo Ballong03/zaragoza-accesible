@@ -4,11 +4,12 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { GoogleButton } from '../../../shared/google-button/google-button';
 import { safeReturnUrl } from '../return-url';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, RouterLink, Logo],
+  imports: [ReactiveFormsModule, RouterLink, Logo, GoogleButton],
   templateUrl: './login.page.html',
 })
 export class LoginPage {
@@ -20,6 +21,7 @@ export class LoginPage {
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
   });
+  protected readonly returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('volver'));
   protected readonly submitted = signal(false);
   protected readonly loading = signal(false);
   protected readonly serverError = signal<string | null>(null);
@@ -36,7 +38,7 @@ export class LoginPage {
     try {
       const { email, password } = this.form.getRawValue();
       await this.auth.login(email, password);
-      await this.router.navigateByUrl(safeReturnUrl(this.route.snapshot.queryParamMap.get('volver')));
+      await this.router.navigateByUrl(this.returnUrl);
     } catch (err) {
       this.serverError.set(apiErrorMessage(err));
     } finally {

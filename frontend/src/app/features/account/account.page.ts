@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import type { PublicUser } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { MobilitySettingsForm } from './mobility-settings/mobility-settings';
 import { MyReports } from './my-reports/my-reports';
@@ -17,7 +18,9 @@ import { MyReports } from './my-reports/my-reports';
           <dt class="col-sm-3">Email</dt>
           <dd class="col-sm-9">{{ u.email }}</dd>
           <dt class="col-sm-3">Tipo de cuenta</dt>
-          <dd class="col-sm-9 mb-0">{{ u.role === 'admin' ? 'Administrador' : 'Usuario' }}</dd>
+          <dd class="col-sm-9">{{ u.role === 'admin' ? 'Administrador' : 'Usuario' }}</dd>
+          <dt class="col-sm-3">Inicias sesión con</dt>
+          <dd class="col-sm-9 mb-0">{{ methods(u.loginMethods) }}</dd>
         </dl>
       </div>
       <app-mobility-settings />
@@ -27,4 +30,9 @@ import { MyReports } from './my-reports/my-reports';
 })
 export class AccountPage {
   protected readonly auth = inject(AuthService);
+
+  protected methods(m: PublicUser['loginMethods']): string {
+    const list = m?.length ? m : ['password'];
+    return list.map((x) => (x === 'google' ? 'Google' : 'Email y contraseña')).join(', ');
+  }
 }

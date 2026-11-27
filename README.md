@@ -52,6 +52,13 @@ Dos funciones con Gemini detrás de una interfaz intercambiable (`AiProvider`, e
 - **Nunca** se envían fotos, nombres, emails ni identificadores de usuario.
 - La capa gratuita de Gemini puede usar los datos enviados para mejorar los productos de Google. Para una aplicación real habría que pasar a la capa de pago o cambiar de proveedor implementando otro `AiProvider`.
 
+## Acceso con Google
+
+- En «Iniciar sesión» y «Crear cuenta» está el botón «Continuar con Google». El mismo botón crea la cuenta si no existe y, si ya existe, entra en ella.
+- El servidor comprueba el token de Google (firma, emisor, caducidad y que sea para nuestra app) con `google-auth-library` y da la misma sesión que el login normal.
+- **Si ya hay una cuenta con contraseña con el mismo email, se une y su contraseña se borra:** desde entonces se entra con Google. Solo se une si Google confirma que el email está verificado.
+- **Privacidad:** de Google solo se guardan el identificador fijo de la cuenta (`sub`), el email y el nombre. No se guarda la foto ni el token.
+
 ## Datos abiertos del Ayuntamiento
 
 | Dato | Cómo se usa | Fuente (API del Ayuntamiento de Zaragoza) |
@@ -138,6 +145,7 @@ GitHub Actions ejecuta todo esto en cada push (`.github/workflows/ci.yml`).
 | `CORS_ORIGINS` | URLs del front permitidas, separadas por comas |
 | `ORS_API_KEY` | Clave gratuita de OpenRouteService (HeiGIT), para calcular rutas y buscar direcciones. El back no arranca sin ella |
 | `GEMINI_API_KEY` | Clave gratuita de Gemini (Google AI Studio) para el asistente y la ayuda de moderación. Opcional: sin ella la IA queda desactivada y el resto funciona |
+| `GOOGLE_CLIENT_ID` | ID de cliente OAuth de Google (`….apps.googleusercontent.com`, no es secreto) para «Continuar con Google». Opcional: sin él no hay acceso con Google y el resto funciona. Es el mismo valor que `googleClientId` en `frontend/src/environments/environment.ts` |
 | `GEMINI_MODEL` | Modelos de Gemini en orden de preferencia, separados por comas. Por defecto `gemini-3.5-flash-lite,gemini-3.5-flash` |
 | `ORS_BASE_URL` | Opcional. Por defecto `https://api.heigit.org` |
 | `PHOTO_STORAGE` | Dónde se guardan las fotos de los avisos: `local` (disco, por defecto) o `supabase` (producción) |

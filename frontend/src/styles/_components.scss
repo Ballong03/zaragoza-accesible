@@ -76,6 +76,25 @@
 .za-auth__logo {
   margin-bottom: 1rem;
 }
+// Separador «o» entre el formulario y el botón de Google.
+.za-or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1.25rem;
+  color: var(--za-texto-suave);
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--za-linea);
+  }
+}
+.za-google-slot {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
 
 // Back-Office
 .za-stat {

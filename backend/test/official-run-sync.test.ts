@@ -27,12 +27,20 @@ const downFetch = vi.fn(
   async () => new Response('caído', { status: 503 }),
 ) as unknown as typeof fetch;
 
+/** `when` de 0005_last_the_leader en meta/_journal.json. */
+const OFFICIAL_MIGRATION_WHEN = 1795607776809;
+
 describe('runSync', () => {
   it('runSync aplica las migraciones y sincroniza aunque falten las tablas oficiales', async () => {
-    // Simula una base de datos en la que aún no se ha aplicado la migración de esta fase.
+    // Simula una base de datos en la que aún no se ha aplicado la migración de los datos
+    // oficiales (0005) ni las posteriores (0006 y 0007, que tocan users): se deshacen y se borran sus registros.
+    await resetDb(db);
     await db.execute(sql`DROP TABLE official_features, official_layers`);
     await db.execute(
-      sql`DELETE FROM drizzle.__drizzle_migrations WHERE created_at = (SELECT max(created_at) FROM drizzle.__drizzle_migrations)`,
+      sql`ALTER TABLE users DROP CONSTRAINT users_login_method, DROP COLUMN google_sub, DROP COLUMN sessions_valid_after, ALTER COLUMN password_hash SET NOT NULL`,
+    );
+    await db.execute(
+      sql`DELETE FROM drizzle.__drizzle_migrations WHERE created_at >= ${OFFICIAL_MIGRATION_WHEN}`,
     );
     const lines: string[] = [];
     const code = await runSync(db, okFetch, (l) => lines.push(l));

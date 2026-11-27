@@ -1,4 +1,4 @@
-@if (messages().length) {
+@if (messages().length || sending()) {
   <ol class="za-chat" role="list" aria-label="Conversación con el asistente">
     @for (m of messages(); track $index) {
       <li class="za-chat__msg" [class.za-chat__msg--user]="m.role === 'user'">
@@ -52,6 +52,12 @@
         }
       </li>
     }
+    @if (sending()) {
+      <li class="za-chat__msg">
+        <span class="za-typing" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="visually-hidden">El asistente está pensando…</span>
+      </li>
+    }
   </ol>
 }
 
@@ -80,7 +86,9 @@
   }
 
   <div class="d-flex flex-wrap gap-2 mt-2">
-    <button type="submit" class="btn btn-primary" [disabled]="sending()">{{ sending() ? 'Pensando…' : 'Enviar' }}</button>
+    <button type="submit" class="btn btn-primary" [disabled]="sending()" [attr.aria-busy]="sending() ? 'true' : null">
+      @if (sending()) { <app-spinner /> }{{ sending() ? 'Pensando…' : 'Enviar' }}
+    </button>
     @if (canDictate) {
       <button type="button" class="btn btn-outline-secondary" [attr.aria-pressed]="listening()"
               (click)="toggleDictation()">Dictar</button>

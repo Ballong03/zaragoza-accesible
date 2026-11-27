@@ -146,6 +146,20 @@ describe('MapPage', () => {
     expect(api.route).not.toHaveBeenCalled();
   });
 
+  it('mientras calcula, el botón muestra el círculo y aria-busy', async () => {
+    setup({ route: () => new Promise(() => undefined) });
+    const { f, el, page, submit } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    void submit();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    f.detectChanges();
+    const btn = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(btn.textContent).toContain('Calculando…');
+    expect(btn.querySelector('.za-spin')).not.toBeNull();
+    expect(btn.getAttribute('aria-busy')).toBe('true');
+  });
+
   it('error 502 del API se muestra en role=alert y el botón vuelve a "Calcular ruta"', async () => {
     setup({
       route: async () => {

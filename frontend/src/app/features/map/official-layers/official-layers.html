@@ -10,6 +10,7 @@
         <label class="form-check-label" [for]="'capa-' + l.slug">
           <span aria-hidden="true">{{ icon[l.slug] }}</span> {{ l.name }} {{ l.syncedAt ? '(' + l.count + ')' : '(sin datos todavía)' }}
         </label>
+        @if (loading() === l.slug) { <app-spinner class="ms-2" /> }
         <div class="za-official__source" [id]="'capa-' + l.slug + '-fuente'">
           @if (l.syncedAt) {
             Datos del Ayuntamiento de Zaragoza · copiados el {{ formatDate(l.syncedAt) }}

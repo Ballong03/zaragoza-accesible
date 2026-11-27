@@ -89,6 +89,19 @@ describe('AssistantChat', () => {
     expect(el.querySelector<HTMLTextAreaElement>('#pregunta')!.value).toBe('');
   });
 
+  it('mientras piensa, el asistente muestra la burbuja de puntos con «El asistente está pensando…»', async () => {
+    setup(() => new Promise(() => undefined));
+    const { f, el, type, button } = await render();
+    type('Quiero ir al Pilar');
+    button('Enviar')!.click();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    f.detectChanges();
+    const dots = el.querySelector('.za-typing');
+    expect(dots).not.toBeNull();
+    expect(dots!.closest('li')!.textContent).toContain('El asistente está pensando…');
+    expect(el.querySelector('button[type="submit"] .za-spin')).not.toBeNull();
+  });
+
   it('el segundo mensaje envía el historial de la conversación', async () => {
     const api = setup(async () => ({ kind: 'question', text: '¿Desde dónde sales?' }));
     const { type, send } = await render();

@@ -1,3 +1,4 @@
+import { Spinner } from '../../../shared/spinner/spinner';
 import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { officialDetails } from '../../../core/official/official-format';
 import { OfficialLayersService } from '../../../core/official/official-layers.service';
@@ -15,6 +16,7 @@ const PARKING_LIST_MAX = 50;
 /** «Datos del Ayuntamiento» (§8.3): interruptores de las capas oficiales y su alternativa en texto. */
 @Component({
   selector: 'app-official-layers',
+  imports: [Spinner],
   templateUrl: './official-layers.html',
   styleUrl: './official-layers.scss',
 })

@@ -1,3 +1,4 @@
+import { Spinner } from '../../shared/spinner/spinner';
 import {
   afterNextRender,
   Component,
@@ -39,7 +40,7 @@ const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe la dirección 
 
 @Component({
   selector: 'app-map-page',
-  imports: [FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ActiveReportsList, ChoiceGroup, AssistantChat, OfficialLayersPanel],
+  imports: [Spinner, FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ActiveReportsList, ChoiceGroup, AssistantChat, OfficialLayersPanel],
   templateUrl: './map.page.html',
   styleUrl: './map.page.scss',
 })

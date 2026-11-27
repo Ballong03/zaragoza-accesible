@@ -31,8 +31,9 @@
         }
       </div>
 
-      <button type="submit" class="btn btn-primary w-100" [disabled]="loading()">
-        {{ loading() ? 'Entrando…' : 'Entrar' }}
+      <button type="submit" class="btn btn-primary w-100" [disabled]="loading()"
+              [attr.aria-busy]="loading() ? 'true' : null">
+        @if (loading()) { <app-spinner /> }{{ loading() ? 'Entrando…' : 'Entrar' }}
       </button>
     </form>
 

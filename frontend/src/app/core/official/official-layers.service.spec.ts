@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
+import { OWN_LOADER } from '../api/loading';
 import { officialDetails } from './official-format';
 import { OfficialLayersService } from './official-layers.service';
 import type { OfficialFeature } from './official.models';
@@ -38,6 +39,12 @@ describe('OfficialLayersService', () => {
     const b = api.features('obras');
     http.expectOne(`${environment.apiUrl}/official-layers/obras/features`).flush({ features: [] });
     expect(await b).toEqual([]);
+  });
+  it('features() lleva OWN_LOADER (la casilla muestra su círculo)', () => {
+    void api.features('aseos');
+    const r = http.expectOne(`${environment.apiUrl}/official-layers/aseos/features`);
+    expect(r.request.context.get(OWN_LOADER)).toBe(true);
+    r.flush({ features: [] });
   });
 });
 

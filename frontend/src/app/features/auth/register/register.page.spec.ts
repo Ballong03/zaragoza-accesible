@@ -65,6 +65,20 @@ describe('RegisterPage', () => {
     expect(register).not.toHaveBeenCalled();
   });
 
+  it('mientras crea la cuenta, el botón muestra el círculo y aria-busy', () => {
+    register.mockReturnValue(new Promise(() => undefined));
+    const { f, el } = render();
+    set(el, 'name', 'Ana');
+    set(el, 'email', 'ana@mail.com');
+    set(el, 'password', 'contraseña1');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    f.detectChanges();
+    const btn = el.querySelector('button[type="submit"]')!;
+    expect(btn.textContent).toContain('Creando cuenta…');
+    expect(btn.querySelector('.za-spin')).not.toBeNull();
+    expect(btn.getAttribute('aria-busy')).toBe('true');
+  });
+
   it('muestra el 409 del servidor en role="alert" y rehabilita el botón', async () => {
     register.mockRejectedValue(
       new HttpErrorResponse({

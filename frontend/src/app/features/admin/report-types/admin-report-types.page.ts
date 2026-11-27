@@ -1,3 +1,4 @@
+import { Spinner } from '../../../shared/spinner/spinner';
 import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { AdminApiService } from '../../../core/admin/admin-api.service';
 import type { AdminReportType, ReportTypeInput } from '../../../core/admin/admin.models';
@@ -6,7 +7,7 @@ import { closeDialog, openDialog } from '../../../core/dialog';
 
 @Component({
   selector: 'app-admin-report-types-page',
-  imports: [],
+  imports: [Spinner],
   templateUrl: './admin-report-types.page.html',
 })
 export class AdminReportTypesPage implements OnInit {

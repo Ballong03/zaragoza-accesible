@@ -5,11 +5,12 @@ import { filter, skip, tap } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { StartupService } from './core/startup/startup.service';
 import { StartupScreen } from './shared/startup-screen/startup-screen';
+import { LoadingBar } from './shared/loading-bar/loading-bar';
 import { Logo } from './shared/logo/logo';
 import { ServerStatusBanner } from './shared/server-status-banner/server-status-banner';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ServerStatusBanner, Logo, StartupScreen],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ServerStatusBanner, Logo, StartupScreen, LoadingBar],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

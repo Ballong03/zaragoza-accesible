@@ -42,14 +42,15 @@ export class AdminApiService {
     return firstValueFrom(this.http.get<AdminStats>(`${this.api}/stats`));
   }
 
+  // Usuarios y borrados de tipos y perfiles no tienen animación propia: usan la barra global.
   users(query: UserQuery): Promise<Paged<AdminUser>> {
     const params: Record<string, string> = {};
     for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== '') params[k] = String(v);
-    return firstValueFrom(this.http.get<Paged<AdminUser>>(`${this.api}/users`, { params, context: ownLoader() }));
+    return firstValueFrom(this.http.get<Paged<AdminUser>>(`${this.api}/users`, { params }));
   }
 
   updateUser(id: string, patch: { blocked?: boolean; role?: 'user' | 'admin' }): Promise<AdminUser> {
-    return firstValueFrom(this.http.patch<AdminUser>(`${this.api}/users/${id}`, patch, { context: ownLoader() }));
+    return firstValueFrom(this.http.patch<AdminUser>(`${this.api}/users/${id}`, patch));
   }
 
   async reportTypes(): Promise<AdminReportType[]> {
@@ -65,7 +66,7 @@ export class AdminApiService {
   }
 
   async deleteType(id: number): Promise<void> {
-    await firstValueFrom(this.http.delete(`${this.api}/report-types/${id}`, { context: ownLoader() }));
+    await firstValueFrom(this.http.delete(`${this.api}/report-types/${id}`));
   }
 
   async profiles(): Promise<AdminProfile[]> {
@@ -81,6 +82,6 @@ export class AdminApiService {
   }
 
   async deleteProfile(id: number): Promise<void> {
-    await firstValueFrom(this.http.delete(`${this.api}/profiles/${id}`, { context: ownLoader() }));
+    await firstValueFrom(this.http.delete(`${this.api}/profiles/${id}`));
   }
 }

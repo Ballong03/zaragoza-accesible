@@ -161,3 +161,110 @@
     margin-top: 0.35rem;
   }
 }
+
+// Pantalla de arranque «Ruta por Zaragoza» (servidor despertando).
+.za-startup {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  background: linear-gradient(#0b5f6e, #0a4652);
+  color: #fff;
+  text-align: center;
+  transition: opacity 0.4s ease;
+}
+.za-startup--leaving {
+  opacity: 0;
+}
+.za-startup__inner {
+  width: min(100%, 440px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+.za-startup__scene {
+  width: min(100%, 420px);
+  height: auto;
+}
+.za-startup__msg {
+  margin: 0;
+  min-height: 2.6em;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.za-startup__fade {
+  display: inline-block;
+  animation: za-startup-fade 0.35s ease;
+}
+@keyframes za-startup-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.za-startup__sub {
+  margin: 0;
+  font-size: 0.95rem;
+  opacity: 0.9;
+}
+.za-startup__bar {
+  width: 80%;
+  height: 8px;
+  border-radius: 8px;
+  background: #ffffff33;
+  overflow: hidden;
+  i {
+    display: block;
+    height: 100%;
+    border-radius: 8px;
+    background: #f2b632;
+    transition: width 0.3s linear;
+  }
+}
+.za-startup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+.za-startup__btn {
+  min-height: 44px;
+  padding: 0.6rem 1.1rem;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  animation: za-startup-fade 0.35s ease;
+  &:hover {
+    background: #ffffff1f;
+  }
+  &:focus-visible {
+    outline: 3px solid #f2b632;
+    outline-offset: 3px;
+  }
+}
+.za-startup__btn--main {
+  background: #f2b632;
+  border-color: #f2b632;
+  color: #1d2433;
+  &:hover {
+    background: #f5c45a;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .za-startup,
+  .za-startup__bar i {
+    transition: none;
+  }
+  .za-startup__fade,
+  .za-startup__btn {
+    animation: none;
+  }
+}

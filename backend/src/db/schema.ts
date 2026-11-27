@@ -24,13 +24,20 @@ export const users = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     name: text('name').notNull(),
     email: text('email').notNull().unique(),
-    passwordHash: text('password_hash').notNull(),
+    passwordHash: text('password_hash'),
+    /** Identificador fijo de la cuenta de Google (`sub`), si la persona entra con Google. */
+    googleSub: text('google_sub').unique(),
+    /** Las sesiones (JWT) emitidas antes de este instante ya no valen. Se fija al unir con Google. */
+    sessionsValidAfter: timestamp('sessions_valid_after', { withTimezone: true }),
     role: userRole('role').notNull().default('user'),
     blocked: boolean('blocked').notNull().default(false),
     rejectedReports: integer('rejected_reports').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [check('users_email_normalized', sql`${t.email} = lower(btrim(${t.email}))`)],
+  (t) => [
+    check('users_email_normalized', sql`${t.email} = lower(btrim(${t.email}))`),
+    check('users_login_method', sql`${t.passwordHash} IS NOT NULL OR ${t.googleSub} IS NOT NULL`),
+  ],
 );
 
 export type User = typeof users.$inferSelect;

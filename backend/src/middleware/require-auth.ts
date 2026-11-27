@@ -3,6 +3,7 @@ import type { Db } from '../db/client.js';
 import {
   BLOCKED_MESSAGE,
   findUserById,
+  sessionRevoked,
   toPublicUser,
   type PublicUser,
 } from '../modules/auth/auth.service.js';
@@ -23,15 +24,16 @@ export function requireAuth(deps: { db: Db; jwtSecret: string }): RequestHandler
     if (!match) return next(new HttpError(401, 'No autenticado'));
 
     let sub: string;
+    let iat: number;
     try {
-      ({ sub } = verifyToken(match[1]!, deps.jwtSecret));
+      ({ sub, iat } = verifyToken(match[1]!, deps.jwtSecret));
     } catch {
       return next(new HttpError(401, 'No autenticado'));
     }
 
     try {
       const user = await findUserById(deps.db, sub);
-      if (!user) return next(new HttpError(401, 'No autenticado'));
+      if (!user || sessionRevoked(user, iat)) return next(new HttpError(401, 'No autenticado'));
       if (user.blocked) return next(new HttpError(403, BLOCKED_MESSAGE));
       req.user = toPublicUser(user);
       next();
@@ -47,9 +49,9 @@ export function optionalAuth(deps: { db: Db; jwtSecret: string }): RequestHandle
     const match = /^Bearer\s+(.+)$/i.exec(req.get('authorization') ?? '');
     if (!match) return next();
     try {
-      const { sub } = verifyToken(match[1]!, deps.jwtSecret);
+      const { sub, iat } = verifyToken(match[1]!, deps.jwtSecret);
       const user = await findUserById(deps.db, sub);
-      if (user && !user.blocked) req.user = toPublicUser(user);
+      if (user && !user.blocked && !sessionRevoked(user, iat)) req.user = toPublicUser(user);
     } catch {
       /* token no válido: anónimo */
     }

@@ -3,6 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { LoginPage } from './login.page';
+import { By } from '@angular/platform-browser';
+import { GOOGLE_CLIENT_ID, GOOGLE_IDENTITY_LOADER } from '../../../core/auth/google-script';
+import { GoogleButton } from '../../../shared/google-button/google-button';
 
 describe('LoginPage', () => {
   let login: ReturnType<typeof vi.fn>;
@@ -11,7 +14,12 @@ describe('LoginPage', () => {
     login = vi.fn();
     TestBed.configureTestingModule({
       imports: [LoginPage],
-      providers: [provideRouter([]), { provide: AuthService, useValue: { login } }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { login } },
+        { provide: GOOGLE_CLIENT_ID, useValue: 'cid' },
+        { provide: GOOGLE_IDENTITY_LOADER, useValue: () => new Promise(() => undefined) },
+      ],
     });
   });
 
@@ -28,6 +36,14 @@ describe('LoginPage', () => {
     p.value = password;
     p.dispatchEvent(new Event('input'));
   }
+
+  it('muestra el separador «o» y app-google-button con el returnUrl', async () => {
+    await TestBed.inject(Router).navigateByUrl('/?volver=%2Favisar');
+    const { f, el } = render();
+    expect(el.querySelector('.za-or')?.textContent?.trim()).toBe('o');
+    const btn = f.debugElement.query(By.directive(GoogleButton)).componentInstance as GoogleButton;
+    expect(btn.returnUrl()).toBe('/avisar');
+  });
 
   it('cada input tiene un <label> asociado y su autocomplete', () => {
     const { el } = render();
@@ -63,7 +79,9 @@ describe('LoginPage', () => {
     expect(el.querySelector('button[type="submit"]')?.textContent).toContain('Entrando…');
     await f.whenStable();
     f.detectChanges();
-    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Email o contraseña incorrectos');
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain(
+      'Email o contraseña incorrectos',
+    );
     const btn = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     expect(btn.disabled).toBe(false);
     expect(btn.textContent).toContain('Entrar');

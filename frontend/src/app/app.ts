@@ -3,11 +3,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, skip, tap } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
+import { StartupService } from './core/startup/startup.service';
+import { StartupScreen } from './shared/startup-screen/startup-screen';
 import { Logo } from './shared/logo/logo';
 import { ServerStatusBanner } from './shared/server-status-banner/server-status-banner';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ServerStatusBanner, Logo],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ServerStatusBanner, Logo, StartupScreen],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -15,6 +17,7 @@ import { ServerStatusBanner } from './shared/server-status-banner/server-status-
 })
 export class App {
   protected readonly auth = inject(AuthService);
+  protected readonly startup = inject(StartupService);
   private readonly router = inject(Router);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   /** Menú plegable en pantallas estrechas. */

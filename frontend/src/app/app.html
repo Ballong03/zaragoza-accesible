@@ -1,8 +1,11 @@
-<a class="skip-link" href="#contenido" (click)="skipToContent($event)">Saltar al contenido</a>
+<app-startup-screen />
+<div class="visually-hidden" role="status" aria-live="polite">{{ startup.announcement() }}</div>
 
-<app-server-status-banner />
+<a class="skip-link" href="#contenido" (click)="skipToContent($event)" [inert]="startup.visible()">Saltar al contenido</a>
 
-<header class="za-header">
+<app-server-status-banner [inert]="startup.visible()" />
+
+<header class="za-header" [inert]="startup.visible()">
   <div class="container-fluid za-header__bar">
     <a class="za-brand" routerLink="/">
       <app-logo [size]="36" />
@@ -48,11 +51,11 @@
   </div>
 </header>
 
-<main id="contenido" tabindex="-1" #main [class]="fullLayout() ? 'za-main--full' : 'container py-4'">
+<main id="contenido" tabindex="-1" #main [inert]="startup.visible()" [class]="fullLayout() ? 'za-main--full' : 'container py-4'">
   <router-outlet />
 </main>
 
-<footer class="za-footer py-3 mt-auto" [class.za-footer--full]="fullLayout()">
+<footer class="za-footer py-3 mt-auto" [inert]="startup.visible()" [class.za-footer--full]="fullLayout()">
   <div class="container small">
     Zaragoza a Paso · Navegación urbana inclusiva · Práctica final del Máster Full-Stack JS ·
     <a routerLink="/privacidad">Política de privacidad</a>

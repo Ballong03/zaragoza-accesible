@@ -10,6 +10,7 @@ import { routes } from './app.routes';
 import { serverStatusInterceptor } from './core/api/server-status.service';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { AuthService } from './core/auth/auth.service';
+import { StartupService } from './core/startup/startup.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -21,5 +22,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       void inject(AuthService).restoreSession();
     }),
+    // Pantalla de arranque solo si el servidor tarda en despertar (no bloquea el arranque).
+    provideAppInitializer(() => inject(StartupService).start()),
   ],
 };

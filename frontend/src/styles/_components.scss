@@ -150,3 +150,14 @@
 .za-ai__list {
   padding-left: 1.1rem;
 }
+
+// Texto largo (política de privacidad).
+.za-prose {
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 1.75rem;
+  }
+  li + li {
+    margin-top: 0.35rem;
+  }
+}

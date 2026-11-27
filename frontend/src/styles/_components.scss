@@ -268,3 +268,39 @@
     animation: none;
   }
 }
+
+// Barra de carga global: un tramo azul Ebro recorre la línea de oro bajo la cabecera.
+.za-loading-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 6px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+  i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -35%;
+    width: 35%;
+    border-radius: 3px;
+    background: var(--za-ebro);
+    animation: za-slide 1.3s ease-in-out infinite;
+  }
+}
+@keyframes za-slide {
+  to {
+    left: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .za-loading-bar i {
+    left: 0;
+    width: 100%;
+    background: var(--za-ebro);
+    opacity: 0.5;
+    animation: none;
+  }
+}

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
+import { OWN_LOADER } from '../api/loading';
 import { AdminApiService } from './admin-api.service';
 
 describe('AdminApiService', () => {
@@ -54,5 +55,16 @@ describe('AdminApiService', () => {
     await run(api.updateProfile(4, { active: false }), 'PATCH', `${A}/admin/profiles/4`);
     await run(api.deleteProfile(4), 'DELETE', `${A}/admin/profiles/4`, null);
     expect(calls).toHaveLength(9);
+  });
+
+  it('las llamadas del Back-Office con animación propia llevan OWN_LOADER; stats no', () => {
+    void api.stats();
+    const st = http.expectOne(`${A}/admin/stats`);
+    expect(st.request.context.get(OWN_LOADER)).toBe(false);
+    st.flush({});
+    void api.updateUser('u1', { blocked: true });
+    const r = http.expectOne(`${A}/admin/users/u1`);
+    expect(r.request.context.get(OWN_LOADER)).toBe(true);
+    r.flush({});
   });
 });

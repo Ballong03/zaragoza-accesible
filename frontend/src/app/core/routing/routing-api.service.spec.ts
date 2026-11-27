@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
+import { OWN_LOADER } from '../api/loading';
 import { RoutingApiService } from './routing-api.service';
 
 describe('RoutingApiService', () => {
@@ -52,5 +53,16 @@ describe('RoutingApiService', () => {
     expect(put.request.method).toBe('PUT');
     put.flush({ profile: 'carrito', overrides: {} });
     await s;
+  });
+
+  it('route lleva OWN_LOADER (el botón ya tiene su animación) y profiles no', () => {
+    void api.route({ from: { lon: 0, lat: 0 }, to: { lon: 0, lat: 0 }, profile: 'carrito' });
+    const r = http.expectOne(`${environment.apiUrl}/routes`);
+    expect(r.request.context.get(OWN_LOADER)).toBe(true);
+    r.flush({ status: 'ok' });
+    void api.profiles();
+    const p = http.expectOne(`${environment.apiUrl}/profiles`);
+    expect(p.request.context.get(OWN_LOADER)).toBe(false);
+    p.flush({ profiles: [] });
   });
 });

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
+import { OWN_LOADER } from '../api/loading';
 import { ReportsApiService } from './reports-api.service';
 
 describe('ReportsApiService', () => {
@@ -72,5 +73,25 @@ describe('ReportsApiService', () => {
     r.flush(new Blob(['x'], { type: 'image/webp' }));
     expect(await p).toBe('blob:foto');
     create.mockRestore();
+  });
+
+  it('create, mine y las acciones de moderación llevan OWN_LOADER; active no', () => {
+    const A = environment.apiUrl;
+    void api.create(new FormData());
+    void api.mine();
+    void api.adminList('pendiente');
+    void api.accept('r1');
+    void api.active();
+    for (const [url, own] of [
+      [`${A}/reports`, true],
+      [`${A}/reports/mine`, true],
+      [`${A}/admin/reports?status=pendiente`, true],
+      [`${A}/admin/reports/r1/accept`, true],
+      [`${A}/reports/active`, false],
+    ] as const) {
+      const r = http.expectOne(url);
+      expect(r.request.context.get(OWN_LOADER)).toBe(own);
+      r.flush({ reports: [] });
+    }
   });
 });

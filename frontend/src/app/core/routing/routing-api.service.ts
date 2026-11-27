@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom, map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ownLoader } from '../api/loading';
 import type {
   LonLat,
   MobilitySettings,
@@ -22,7 +23,7 @@ export class RoutingApiService {
   }
 
   route(req: RouteRequest): Promise<RouteResult> {
-    return firstValueFrom(this.http.post<RouteResult>(`${this.api}/routes`, req));
+    return firstValueFrom(this.http.post<RouteResult>(`${this.api}/routes`, req, { context: ownLoader() }));
   }
 
   geocode(q: string): Observable<Place[]> {

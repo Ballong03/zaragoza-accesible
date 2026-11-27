@@ -6,6 +6,7 @@ import { RegisterPage } from './features/auth/register/register.page';
 import { MapPage } from './features/map/map.page';
 import { NewReportPage } from './features/reports/new-report/new-report.page';
 import { NotFoundPage } from './features/not-found/not-found.page';
+import { PrivacyPage } from './features/privacy/privacy.page';
 
 export const routes: Routes = [
   { path: '', component: MapPage, title: 'Zaragoza a Paso', data: { layout: 'full' } },
@@ -28,5 +29,6 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
+  { path: 'privacidad', component: PrivacyPage, title: 'Política de privacidad · Zaragoza a Paso' },
   { path: '**', component: NotFoundPage, title: 'Página no encontrada · Zaragoza a Paso' },
 ];

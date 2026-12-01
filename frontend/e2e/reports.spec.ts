@@ -68,9 +68,10 @@ test('flujo completo: aviso con foto → admin acepta → aparece en el mapa y e
   await card.getByRole('button', { name: 'Aceptar' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Aviso aceptado.' })).toBeVisible();
 
-  await page.goto('/');
-  // La lista de avisos activos está abierta por defecto.
+  // El aviso aceptado sale en la página «Avisos».
+  await page.goto('/avisos');
   await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible();
+  await page.goto('/');
 
   // La ruta (simulada) devuelve el aviso como cercano.
   const reports = await (await page.request.get('http://localhost:3000/api/reports/active')).json();
@@ -145,7 +146,7 @@ test('sin violaciones serias de axe en /avisar, /cuenta con avisos y /admin/avis
 
 test('"Ver en el mapa" (?lon=&lat=) marca el punto y la marca sigue tras cargar los avisos', async ({ page }) => {
   await page.goto('/?lon=-0.8781&lat=41.6566');
-  await expect(page.getByText(/Avisos activos en el mapa/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /Ver la lista de avisos \(\d+\)/ })).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.locator('app-map-view path.leaflet-interactive')).toHaveCount(1);
 });

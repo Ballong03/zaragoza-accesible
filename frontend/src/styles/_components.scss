@@ -393,3 +393,16 @@
     animation: none;
   }
 }
+
+// Página «Avisos»: lista de tarjetas.
+.za-alerts__item {
+  padding-block: 0.85rem;
+  border-bottom: 1px solid var(--za-linea);
+  &:first-child {
+    padding-top: 0;
+  }
+  &:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+}

@@ -22,6 +22,9 @@
           <a class="nav-link" routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page"
              [routerLinkActiveOptions]="{ exact: true }">Mapa</a>
         </li>
+        <li>
+          <a class="nav-link" routerLink="/avisos" routerLinkActive="active" ariaCurrentWhenActive="page">Avisos</a>
+        </li>
         @if (auth.user()) {
           <li>
             <a class="nav-link" routerLink="/cuenta" routerLinkActive="active" ariaCurrentWhenActive="page">Mi cuenta</a>

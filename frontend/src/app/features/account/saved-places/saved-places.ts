@@ -15,7 +15,7 @@ const MAX = 10;
   imports: [PlaceAutocomplete, SkeletonList, Spinner],
   template: `
     <section class="za-card p-3 p-md-4 mt-4" aria-labelledby="mis-lugares">
-      <h2 id="mis-lugares" class="h4">Mis lugares</h2>
+      <h2 id="mis-lugares" class="h4" tabindex="-1" #heading>Mis lugares</h2>
       <p class="visually-hidden" role="status">{{ status() }}</p>
 
       @if (!svc.loaded()) {
@@ -94,6 +94,8 @@ const MAX = 10;
 export class MySavedPlaces {
   protected readonly svc = inject(SavedPlacesService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   protected readonly max = MAX;
 
   protected readonly name = signal('');
@@ -111,6 +113,8 @@ export class MySavedPlaces {
     this.place.set({ label: p.label, lon: p.lon, lat: p.lat });
     this.submitted.set(false);
     this.error.set(null);
+    // El formulario está más abajo: el foco va a su primer campo.
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLInputElement>('#lugar-nombre')?.focus());
   }
 
   protected reset(): void {
@@ -159,6 +163,8 @@ export class MySavedPlaces {
       await this.svc.remove(p.id);
       if (this.editing()?.id === p.id) this.reset();
       this.status.set('Lugar borrado.');
+      // El botón «Borrar» ya no existe: el foco vuelve al título de la sección.
+      this.heading().nativeElement.focus();
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     }

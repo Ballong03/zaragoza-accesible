@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, model, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, map, of, Subject, switchMap } from 'rxjs';
 import { RoutingApiService } from '../../../core/routing/routing-api.service';
@@ -27,6 +27,8 @@ export class PlaceAutocomplete {
   private readonly queries = new Subject<string>();
 
   protected readonly text = signal('');
+  /** Texto del último lugar elegido que se ha mostrado en el campo. */
+  private shownLabel: string | null = null;
   /** null = lista cerrada; [] = búsqueda sin resultados. */
   protected readonly results = signal<Place[] | null>(null);
   protected readonly activeIndex = signal(-1);
@@ -62,9 +64,17 @@ export class PlaceAutocomplete {
       });
 
     // Si el valor cambia desde fuera (p. ej. elegido en el mapa), se refleja en el campo.
+    // Si se vacía desde fuera (p. ej. al intercambiar origen y destino), se borra el texto del
+    // lugar que mostraba, pero no lo que la persona esté escribiendo.
     effect(() => {
       const v = this.value();
-      if (v && v.label !== this.text()) this.text.set(v.label);
+      if (v) {
+        if (v.label !== untracked(this.text)) this.text.set(v.label);
+        this.shownLabel = v.label;
+      } else if (this.shownLabel !== null && untracked(this.text) === this.shownLabel) {
+        this.text.set('');
+        this.shownLabel = null;
+      }
     });
   }
 

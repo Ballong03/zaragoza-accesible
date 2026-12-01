@@ -19,27 +19,6 @@
   margin-bottom: 1rem;
 }
 
-// Punto de color delante de origen (Ebro) y destino (ladrillo), como sus marcadores.
-.za-place {
-  position: relative;
-  padding-left: 1.25rem;
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 2.85rem;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-  }
-  &--origen::before {
-    background: $za-ebro;
-  }
-  &--destino::before {
-    background: $za-ladrillo;
-  }
-}
-
 .za-btn-ruta {
   min-height: 52px;
   font-weight: 700;

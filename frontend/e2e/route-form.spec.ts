@@ -64,3 +64,27 @@ test('a 375 px no hay scroll horizontal', async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('con teclado, el perfil enfocado se ve (contorno visible en su tarjeta)', async ({ page }) => {
+  await mockMapApi(page);
+  await page.goto('/');
+  const first = page.locator('input[name="perfil"]').first();
+  await first.focus();
+  await page.keyboard.press('ArrowRight');
+  const outline = await page.evaluate(() => {
+    const input = document.activeElement as HTMLInputElement;
+    const label = document.querySelector(`label[for="${input.id}"]`)!;
+    return getComputedStyle(label).outlineStyle;
+  });
+  expect(outline).not.toBe('none');
+});
+
+test('«Calcular ruta» con esquinas de 14 px y texto de 17 px', async ({ page }) => {
+  await mockMapApi(page);
+  await page.goto('/');
+  const s = await page.locator('.za-btn-ruta').evaluate((b) => {
+    const c = getComputedStyle(b);
+    return [c.borderTopLeftRadius, c.fontSize, c.minHeight];
+  });
+  expect(s).toEqual(['14px', '17px', '52px']);
+});

@@ -73,6 +73,11 @@ export interface ChoiceOption {
       outline: 0; border: 2px solid var(--za-ebro); background: #e7f1f2;
       box-shadow: inset 0 -4px 0 var(--za-oro);
     }
+    /* El foco del teclado cae en el radio elegido: debe verse también sobre la tarjeta elegida. */
+    .za-choice--tiles .za-choice__input:focus-visible + .za-choice__label {
+      outline: 3px solid #000; outline-offset: 2px;
+      box-shadow: 0 0 0 6px var(--za-focus), inset 0 -4px 0 var(--za-oro);
+    }
   `,
 })
 export class ChoiceGroup {

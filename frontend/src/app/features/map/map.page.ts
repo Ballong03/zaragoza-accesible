@@ -75,6 +75,8 @@ export class MapPage implements OnInit {
   protected readonly result = signal<RouteResult | null>(null);
   protected readonly activeReports = signal<PublicReport[]>([]);
   protected readonly reportsError = signal(false);
+  /** Hasta que llegan los avisos, el enlace a la lista no muestra un «(0)» engañoso. */
+  protected readonly reportsLoaded = signal(false);
   /** Punto en el que centrar el mapa (enlace "Ver en el mapa" del Back-Office: /?lon=…&lat=…). */
   protected readonly focus = signal<LonLat | null>(null);
   /** Perfil y ajustes guardados por el usuario (si tiene sesión). */
@@ -105,7 +107,10 @@ export class MapPage implements OnInit {
     // Los avisos no bloquean el mapa: si fallan, se avisa y se sigue.
     this.reportsApi
       .active()
-      .then((r) => this.activeReports.set(r))
+      .then((r) => {
+        this.activeReports.set(r);
+        this.reportsLoaded.set(true);
+      })
       .catch(() => this.reportsError.set(true));
     try {
       const profiles = await this.api.profiles();

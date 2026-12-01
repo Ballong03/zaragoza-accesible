@@ -56,3 +56,18 @@ for (const ver of ['usuarios', 'ayuntamiento']) {
     expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 }
+
+test('con el teclado, las flechas cambian de pestaña dos veces seguidas sin perder el foco', async ({ page }) => {
+  await mockAlerts(page);
+  await page.goto('/avisos');
+  const usuarios = page.getByRole('tab', { name: /De usuarios/ });
+  const ayto = page.getByRole('tab', { name: /Del Ayuntamiento/ });
+  await expect(usuarios).toHaveText('De usuarios (1)');
+  await usuarios.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/ver=ayuntamiento$/);
+  await expect(ayto).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/ver=usuarios$/);
+  await expect(usuarios).toBeFocused();
+});

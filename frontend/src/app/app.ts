@@ -1,7 +1,7 @@
 import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter, skip, tap } from 'rxjs';
+import { distinctUntilChanged, filter, map, skip, tap } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { StartupService } from './core/startup/startup.service';
 import { StartupScreen } from './shared/startup-screen/startup-screen';
@@ -38,6 +38,10 @@ export class App {
           while (r.firstChild) r = r.firstChild;
           this.fullLayout.set(r.data['layout'] === 'full');
         }),
+        // Solo cuando cambia la página: un cambio de ?parámetros (p. ej. las pestañas de
+        // «Avisos») no debe quitar el foco a quien está usando el teclado.
+        map((e) => (e as NavigationEnd).urlAfterRedirects.split(/[?#]/)[0]),
+        distinctUntilChanged(),
         skip(1),
         takeUntilDestroyed(inject(DestroyRef)),
       )

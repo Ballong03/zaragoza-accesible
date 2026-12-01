@@ -18,6 +18,8 @@ export interface Config {
   geminiModels: string[];
   /** ID de cliente OAuth de Google (público). Sin él no hay acceso con Google. */
   googleClientId?: string;
+  /** Enlace de acceso para el evaluador (opcional). */
+  evaluatorAccess?: { key: string; until: Date; email: string };
 }
 
 const DEFAULT_GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
@@ -61,6 +63,22 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
 
   const googleClientId = env.GOOGLE_CLIENT_ID?.trim() || undefined;
 
+  const evaluatorKey = env.EVALUATOR_ACCESS_KEY?.trim() || undefined;
+  let evaluatorAccess: Config['evaluatorAccess'];
+  if (evaluatorKey) {
+    if (evaluatorKey.length < 32)
+      throw new Error('EVALUATOR_ACCESS_KEY debe tener al menos 32 caracteres');
+    const day = env.EVALUATOR_ACCESS_UNTIL?.trim() ?? '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day))) {
+      throw new Error('EVALUATOR_ACCESS_UNTIL debe ser una fecha AAAA-MM-DD');
+    }
+    evaluatorAccess = {
+      key: evaluatorKey,
+      until: endOfDayInMadrid(day),
+      email: (env.EVALUATOR_EMAIL?.trim() || 'evaluador@zaragoza-a-paso.es').toLowerCase(),
+    };
+  }
+
   const port = Number(env.PORT ?? 3000);
   if (!Number.isInteger(port) || port <= 0) throw new Error('PORT debe ser un número de puerto');
 
@@ -89,5 +107,14 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     geminiApiKey,
     geminiModels,
     googleClientId,
+    evaluatorAccess,
   };
+}
+
+/** Último instante (23:59:59) de un día en la hora de Madrid. */
+export function endOfDayInMadrid(day: string): Date {
+  const guess = new Date(`${day}T23:59:59Z`);
+  const madrid = new Date(guess.toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));
+  const utc = new Date(guess.toLocaleString('en-US', { timeZone: 'UTC' }));
+  return new Date(guess.getTime() - (madrid.getTime() - utc.getTime()));
 }

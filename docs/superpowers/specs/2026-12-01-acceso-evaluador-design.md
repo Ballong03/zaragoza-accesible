@@ -4,7 +4,7 @@ Fecha: 2026-12-01. Pedido por Diego: «crear esa cuenta para el corregidor y dar
 
 ## Qué hace
 
-- El enlace `https://zaragoza-a-paso.vercel.app/acceso-evaluador?clave=<clave>` inicia sesión con una cuenta de administrador para el evaluador y lleva a `/admin`.
+- El enlace `https://zaragoza-a-paso.vercel.app/acceso-evaluador#clave=<clave>` inicia sesión con una cuenta de administrador para el evaluador y lleva a `/admin`.
 - La clave solo se guarda en Render, en `EVALUATOR_ACCESS_KEY`.
 
 ## Servidor
@@ -15,7 +15,7 @@ Fecha: 2026-12-01. Pedido por Diego: «crear esa cuenta para el corregidor y dar
 |---|---|
 | `EVALUATOR_ACCESS_KEY` | Opcional, de 32 caracteres o más. Sin ella, la función no existe y responde 404. |
 | `EVALUATOR_ACCESS_UNTIL` | Fecha `AAAA-MM-DD`, obligatoria si hay clave. El enlace vale hasta el final de ese día, hora de Madrid. |
-| `EVALUATOR_EMAIL` | Por defecto `evaluador@zaragoza-a-paso.es`. |
+| `EVALUATOR_EMAIL` | Por defecto `evaluador@zaragoza-a-paso.invalid`: un dominio reservado que nadie puede tener, así que tampoco se puede usar con Google. |
 
 ### `POST /api/auth/evaluator { key }`
 
@@ -47,7 +47,15 @@ Cuando la clave es correcta:
 - **Mientras espera:** «Entrando…», con el círculo de carga.
 - **Si falla:** el mensaje en `role="alert"` y un enlace a «Iniciar sesión».
 
-## Seguridad
+## Seguridad (tras la revisión)
+
+- El email de la cuenta de evaluación queda **reservado**: el registro y «Continuar con Google» responden 409 «Ese email no está disponible.». Solo el enlace crea esa cuenta.
+- La clave va **tras `#`**: el navegador no la envía a ningún servidor, así que no aparece en los registros de Vercel ni en el Referer.
+- Una fecha imposible en `EVALUATOR_ACCESS_UNTIL` (por ejemplo, 2027-02-30) impide arrancar, para no alargar el acceso por error.
+- Borrar `EVALUATOR_ACCESS_KEY` desactiva el enlace, pero no cierra las sesiones ya abiertas, que duran hasta su caducidad. Para cortar el acceso al momento hay que **bloquear la cuenta** en el Back-Office.
+- La clave se genera con el botón «Generate» de Render o con `openssl rand -base64 32`.
+
+## Seguridad (diseño inicial)
 
 - El enlace equivale a una contraseña de administrador. Va **solo en el PDF de entrega**, nunca en el README ni en el repositorio.
 - Se desactiva borrando `EVALUATOR_ACCESS_KEY` en Render o cuando pasa la fecha.

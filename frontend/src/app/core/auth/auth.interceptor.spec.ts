@@ -51,6 +51,15 @@ describe('authInterceptor', () => {
     expect(nav).not.toHaveBeenCalled();
   });
 
+  it('un 401 de Google o del enlace del evaluador no redirige (lo muestra su página)', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    for (const path of ['/auth/google', '/auth/evaluator']) {
+      http.post(`${environment.apiUrl}${path}`, {}).subscribe({ error: () => undefined });
+      ctrl.expectOne(`${environment.apiUrl}${path}`).flush({}, { status: 401, statusText: 'No' });
+    }
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('un 401 de /auth/me al arrancar no redirige a /login (la portada es pública)', () => {
     const nav = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     http.get(`${environment.apiUrl}/auth/me`).subscribe({ error: () => undefined });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config.js';
+import { endOfDayInMadrid, loadConfig } from '../src/config.js';
 
 const secret = 'x'.repeat(32);
 const base = { DATABASE_URL: 'postgres://x', JWT_SECRET: secret, ORS_API_KEY: 'k' };
@@ -50,6 +50,34 @@ describe('loadConfig', () => {
 
   it('sin GEMINI_API_KEY la IA queda desactivada (geminiApiKey undefined)', () =>
     expect(loadConfig(base).geminiApiKey).toBeUndefined());
+
+  it('EVALUATOR_ACCESS_KEY: opcional; corta o sin fecha válida → error', () => {
+    expect(loadConfig(base).evaluatorAccess).toBeUndefined();
+    expect(() =>
+      loadConfig({ ...base, EVALUATOR_ACCESS_KEY: 'corta', EVALUATOR_ACCESS_UNTIL: '2027-03-31' }),
+    ).toThrow('EVALUATOR_ACCESS_KEY');
+    expect(() => loadConfig({ ...base, EVALUATOR_ACCESS_KEY: 'k'.repeat(32) })).toThrow(
+      'EVALUATOR_ACCESS_UNTIL',
+    );
+    const c = loadConfig({
+      ...base,
+      EVALUATOR_ACCESS_KEY: 'k'.repeat(32),
+      EVALUATOR_ACCESS_UNTIL: '2027-03-31',
+    });
+    expect(c.evaluatorAccess?.email).toBe('evaluador@zaragoza-a-paso.invalid');
+    expect(() =>
+      loadConfig({
+        ...base,
+        EVALUATOR_ACCESS_KEY: 'k'.repeat(32),
+        EVALUATOR_ACCESS_UNTIL: '2027-02-30',
+      }),
+    ).toThrow('EVALUATOR_ACCESS_UNTIL');
+  });
+
+  it('el enlace vale hasta las 23:59:59 de Madrid (horario de invierno y de verano)', () => {
+    expect(endOfDayInMadrid('2027-02-14').toISOString()).toBe('2027-02-14T22:59:59.000Z');
+    expect(endOfDayInMadrid('2027-03-31').toISOString()).toBe('2027-03-31T21:59:59.000Z');
+  });
 
   it('GOOGLE_CLIENT_ID es opcional y se lee recortado', () => {
     expect(loadConfig(base).googleClientId).toBeUndefined();

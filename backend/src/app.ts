@@ -84,8 +84,19 @@ export function createApp({
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api/health', healthRoutes(db));
-  app.use(['/api/auth/login', '/api/auth/register', '/api/auth/google'], authLimiter);
-  app.use('/api/auth', authRoutes({ db, jwtSecret: config.jwtSecret, google }));
+  app.use(
+    ['/api/auth/login', '/api/auth/register', '/api/auth/google', '/api/auth/evaluator'],
+    authLimiter,
+  );
+  app.use(
+    '/api/auth',
+    authRoutes({
+      db,
+      jwtSecret: config.jwtSecret,
+      google,
+      evaluatorAccess: config.evaluatorAccess,
+    }),
+  );
   app.use('/api/profiles', profilesRoutes(db));
   app.use('/api/report-types', reportTypesRoutes(db));
   app.use(

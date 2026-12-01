@@ -48,6 +48,15 @@ export class AuthService {
     return result.user;
   }
 
+  /** Entra con la clave del enlace de acceso para el evaluador. */
+  async loginAsEvaluator(key: string): Promise<PublicUser> {
+    const result = await firstValueFrom(
+      this.http.post<AuthResult>(`${this.api}/evaluator`, { key }, { context: ownLoader() }),
+    );
+    this.save(result);
+    return result.user;
+  }
+
   logout(): void {
     try {
       localStorage.removeItem(TOKEN_KEY);

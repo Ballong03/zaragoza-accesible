@@ -6,9 +6,9 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 
 const isApi = (url: string) => url.startsWith(environment.apiUrl);
-// login/register muestran su propio error; /me lo gestiona restoreSession sin redirigir
+// login, register, google y evaluator muestran su propio error; /me lo gestiona restoreSession sin redirigir
 // (un visitante con un token caducado debe poder ver la portada pública).
-const handlesOwn401 = (url: string) => /\/auth\/(login|register|me)$/.test(url);
+const handlesOwn401 = (url: string) => /\/auth\/(login|register|me|google|evaluator)$/.test(url);
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (!isApi(req.url)) return next(req);

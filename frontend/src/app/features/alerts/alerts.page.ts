@@ -26,11 +26,17 @@ type Load<T> = { status: 'loading' } | { status: 'ok'; items: T[] } | { status: 
       Avisos activos en Zaragoza: los que envían los vecinos, ya revisados, y las obras y cortes que publica el Ayuntamiento.
     </p>
 
-    <div role="tablist" aria-label="Origen de los avisos" class="za-tabs mb-3">
-      @for (t of tabs; track t; let i = $index) {
-        <button #tab type="button" role="tab" class="za-tabs__tab" [id]="'tab-' + t" [attr.aria-controls]="'panel-' + t"
+    <div role="tablist" aria-label="Origen de los avisos" class="za-source-tabs">
+      @for (t of tabs; track t) {
+        <button #tab type="button" role="tab" class="za-source-tabs__tab" [id]="'tab-' + t" [attr.aria-controls]="'panel-' + t"
                 [attr.aria-selected]="active() === t" [attr.tabindex]="active() === t ? 0 : -1"
-                (click)="select(t)" (keydown)="onTabKey($event)">{{ label(t) }}</button>
+                (click)="select(t)" (keydown)="onTabKey($event)">
+          {{ name(t) }}
+          @if (count(t); as n) {
+            <span class="za-source-tabs__count" aria-hidden="true">{{ n.value }}</span>
+            <span class="visually-hidden">({{ n.value }})</span>
+          }
+        </button>
       }
     </div>
 
@@ -124,10 +130,14 @@ export class AlertsPage {
       .catch(() => this.works.set({ status: 'error' }));
   }
 
-  protected label(t: Tab): string {
-    const name = t === 'usuarios' ? 'De usuarios' : 'Del Ayuntamiento';
+  protected name(t: Tab): string {
+    return t === 'usuarios' ? 'De usuarios' : 'Del Ayuntamiento';
+  }
+
+  /** Total de la pestaña; null mientras carga o si ha fallado (sin un «0» engañoso). */
+  protected count(t: Tab): { value: number } | null {
     const s = t === 'usuarios' ? this.reports() : this.works();
-    return s.status === 'ok' ? `${name} (${s.items.length})` : name;
+    return s.status === 'ok' ? { value: s.items.length } : null;
   }
 
   protected select(t: Tab): void {

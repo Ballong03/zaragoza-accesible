@@ -406,3 +406,75 @@
     padding-bottom: 0;
   }
 }
+
+// Pestañas de la página «Avisos»: la activa lleva la línea de oro de la cabecera.
+.za-source-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--za-linea);
+}
+.za-source-tabs__tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  padding: 0.65rem 0.75rem 0.85rem;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: none;
+  color: var(--za-texto-suave);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 5px;
+    border-radius: 5px 5px 0 0;
+    background: transparent;
+  }
+  &:hover {
+    background: #fff;
+    color: var(--za-tinta);
+  }
+  &[aria-selected='true'] {
+    color: var(--za-tinta);
+    font-weight: 700;
+    &::after {
+      background: var(--za-oro);
+    }
+  }
+  &:focus-visible {
+    outline: 3px solid var(--za-oro);
+    outline-offset: -3px;
+  }
+}
+.za-source-tabs__count {
+  min-width: 2rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--za-cierzo);
+  border: 1px solid var(--za-linea);
+  color: var(--za-tinta);
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  .za-source-tabs__tab[aria-selected='true'] & {
+    background: var(--za-ebro);
+    border-color: var(--za-ebro);
+    color: #fff;
+  }
+}
+@media (max-width: 420px) {
+  .za-source-tabs__tab {
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.98rem;
+  }
+}

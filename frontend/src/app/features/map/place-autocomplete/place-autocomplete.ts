@@ -1,6 +1,7 @@
 import { Component, computed, DestroyRef, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, map, of, Subject, switchMap } from 'rxjs';
+import { SavedPlacesService, type SavedPlace } from '../../../core/places/saved-places.service';
 import { RoutingApiService } from '../../../core/routing/routing-api.service';
 import type { Place } from '../../../core/routing/routing.models';
 
@@ -35,13 +36,27 @@ export class PlaceAutocomplete {
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
   protected readonly searchDown = SEARCH_DOWN;
-  protected readonly open = computed(() => this.results() !== null);
+  private readonly saved = inject(SavedPlacesService);
+  /** Se enseñan los lugares guardados (al enfocar el campo o mientras se escribe). */
+  private readonly savedShown = signal(false);
+  /** Lugares guardados cuyo nombre contiene el texto (sin acentos ni mayúsculas); todos si está vacío. */
+  protected readonly savedMatches = computed(() => {
+    if (!this.savedShown()) return [];
+    const q = normalize(this.text());
+    return this.saved.places().filter((p) => !q || normalize(p.name).includes(q));
+  });
+  /** Opciones de la lista, en orden: primero los lugares guardados y luego las calles. */
+  protected readonly options = computed<Place[]>(() => [
+    ...this.savedMatches().map(savedToPlace),
+    ...(this.results() ?? []),
+  ]);
+  protected readonly open = computed(() => this.results() !== null || this.savedMatches().length > 0);
   protected readonly listboxId = computed(() => `${this.inputId()}-listbox`);
   protected readonly announcement = computed(() => {
-    const r = this.results();
-    if (r === null) return '';
-    if (r.length === 0) return this.failed() ? SEARCH_DOWN : 'Sin resultados';
-    return `${r.length} sugerencias disponibles`;
+    const n = this.options().length;
+    if (!this.open()) return '';
+    if (n === 0) return this.failed() ? SEARCH_DOWN : 'Sin resultados';
+    return `${n} sugerencias disponibles`;
   });
 
   constructor() {
@@ -86,12 +101,19 @@ export class PlaceAutocomplete {
     const text = (event.target as HTMLInputElement).value;
     this.text.set(text);
     if (this.value()) this.value.set(null);
-    if (text.trim().length < MIN_CHARS) this.close();
+    this.savedShown.set(true);
+    this.activeIndex.set(-1);
+    if (text.trim().length < MIN_CHARS) this.results.set(null);
     this.queries.next(text);
   }
 
+  /** Con el campo vacío, enfocarlo enseña los lugares guardados. */
+  protected onFocus(): void {
+    if (!this.text().trim()) this.savedShown.set(true);
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
-    const places = this.results();
+    const places = this.options();
     if (event.key === 'Escape') {
       if (this.open()) event.preventDefault();
       this.close();
@@ -119,6 +141,14 @@ export class PlaceAutocomplete {
 
   protected close(): void {
     this.results.set(null);
+    this.savedShown.set(false);
     this.activeIndex.set(-1);
   }
 }
+
+/** Minúsculas y sin acentos, para buscar «medico» y encontrar «Médico». */
+function normalize(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+const savedToPlace = (p: SavedPlace): Place => ({ label: `${p.name} — ${p.label}`, lon: p.lon, lat: p.lat });

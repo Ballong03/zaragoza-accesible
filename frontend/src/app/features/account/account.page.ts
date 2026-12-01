@@ -3,10 +3,11 @@ import type { PublicUser } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { MobilitySettingsForm } from './mobility-settings/mobility-settings';
 import { MyReports } from './my-reports/my-reports';
+import { MySavedPlaces } from './saved-places/saved-places';
 
 @Component({
   selector: 'app-account-page',
-  imports: [MobilitySettingsForm, MyReports],
+  imports: [MobilitySettingsForm, MySavedPlaces, MyReports],
   host: { class: 'd-block za-page-narrow' },
   template: `
     <h1 class="mb-4">Mi cuenta</h1>
@@ -24,6 +25,7 @@ import { MyReports } from './my-reports/my-reports';
         </dl>
       </div>
       <app-mobility-settings />
+      <app-my-saved-places />
       <app-my-reports />
     }
   `,

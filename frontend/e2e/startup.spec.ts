@@ -35,6 +35,7 @@ test('Tab llega a «Ver el mapa mientras tanto» y al pulsarlo el mapa es usable
   await expect(skip).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(screen(page)).toHaveCount(0);
+  await expect(page.locator('#contenido')).toBeFocused();
   await expect(page.locator('[inert]')).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Origen' })).toBeEditable();
 });

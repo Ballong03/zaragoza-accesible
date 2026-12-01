@@ -128,6 +128,20 @@ describe('MySavedPlaces', () => {
     expect(api.update).toHaveBeenCalledWith(1, { name: 'Hogar', place: { label: casa.label, lon: casa.lon, lat: casa.lat } });
   });
 
+  it('«Editar» lleva el foco al campo Nombre y borrar al título de la sección', async () => {
+    setup([casa, { ...casa, id: 2, name: 'Trabajo' }]);
+    const { el, btn, settle } = await render();
+    [...el.querySelector('li')!.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Editar')!.click();
+    await settle();
+    await new Promise((r) => setTimeout(r));
+    expect(document.activeElement).toBe(el.querySelector('#lugar-nombre'));
+    [...el.querySelector('li')!.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Borrar')!.click();
+    await settle();
+    btn('Sí, borrar').click();
+    await settle();
+    expect(document.activeElement).toBe(el.querySelector('h2#mis-lugares'));
+  });
+
   it('borrar pide confirmación', async () => {
     const api = setup([casa]);
     const { el, btn, settle } = await render();

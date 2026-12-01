@@ -88,3 +88,26 @@ test('«Calcular ruta» con esquinas de 14 px y texto de 17 px', async ({ page }
   });
   expect(s).toEqual(['14px', '17px', '52px']);
 });
+
+test('los bordes de la tarjeta, las fichas, el intercambio y los perfiles contrastan ≥ 3:1 con el blanco', async ({ page }) => {
+  await mockMapApi(page);
+  await page.goto('/');
+  await expect(page.locator('.za-trip')).toBeVisible();
+  const ratios = await page.evaluate(() => {
+    const lum = (rgb: string) => {
+      const [r, g, b] = rgb.match(/\d+/g)!.slice(0, 3).map(Number).map((c) => {
+        const v = c / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (sel: string) => {
+      const c = getComputedStyle(document.querySelector(sel)!).borderTopColor;
+      return Math.round(((1 + 0.05) / (lum(c) + 0.05)) * 100) / 100;
+    };
+    return Object.fromEntries(
+      ['.za-trip', '.za-chip', '.za-trip__swap', '.za-choice--tiles .za-choice__input:not(:checked) + .za-choice__label'].map((s) => [s, ratio(s)]),
+    );
+  });
+  for (const [sel, r] of Object.entries(ratios)) expect(r, sel).toBeGreaterThanOrEqual(3);
+});

@@ -43,7 +43,7 @@ const reducedMotion = (): boolean =>
             <p class="za-startup__sub">Comprueba tu conexión o inténtalo de nuevo en unos minutos.</p>
             <div class="za-startup__actions">
               <button type="button" class="za-startup__btn za-startup__btn--main" (click)="startup.retry()">Reintentar</button>
-              <button type="button" class="za-startup__btn" (click)="startup.skip()">Ver el mapa mientras tanto</button>
+              <button type="button" class="za-startup__btn" (click)="skip()">Ver el mapa mientras tanto</button>
             </div>
           } @else {
             <p class="za-startup__msg" aria-hidden="true">
@@ -59,7 +59,7 @@ const reducedMotion = (): boolean =>
             <p class="za-startup__sub">La primera visita puede tardar hasta un minuto</p>
             @if (startup.canSkip()) {
               <div class="za-startup__actions">
-                <button type="button" class="za-startup__btn" (click)="startup.skip()">Ver el mapa mientras tanto</button>
+                <button type="button" class="za-startup__btn" (click)="skip()">Ver el mapa mientras tanto</button>
               </div>
             }
           }
@@ -71,6 +71,13 @@ const reducedMotion = (): boolean =>
 export class StartupScreen {
   protected readonly startup = inject(StartupService);
   protected readonly animate = !reducedMotion();
+  /** Cierra la pantalla y lleva el foco al contenido (el botón pulsado desaparece). */
+  protected skip(): void {
+    this.startup.skip();
+    // La app deja de estar «inert» en el siguiente pintado; entonces ya se puede enfocar.
+    setTimeout(() => document.getElementById('contenido')?.focus());
+  }
+
   protected round(n: number): number {
     return Math.round(n);
   }

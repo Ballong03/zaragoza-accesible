@@ -77,7 +77,8 @@ export class PlaceAutocomplete {
         this.busy.set(false);
         this.failed.set(places === 'error');
         this.results.set(places === 'error' ? [] : places);
-        this.activeIndex.set(-1);
+        // Si la opción marcada era un lugar guardado, sigue en su sitio: no se pierde.
+        if (this.activeIndex() >= this.savedMatches().length) this.activeIndex.set(-1);
       });
 
     // Si el valor cambia desde fuera (p. ej. elegido en el mapa), se refleja en el campo.

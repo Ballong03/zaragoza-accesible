@@ -7,7 +7,7 @@ import { closeTestDb, resetDb } from './helpers/db.js';
 import { makeTestApp } from './helpers/test-app.js';
 
 const KEY = 'k'.repeat(40);
-const EMAIL = 'evaluador@zaragoza-a-paso.es';
+const EMAIL = 'evaluador@zaragoza-a-paso.invalid';
 
 async function app(env: Record<string, string> = {}) {
   return makeTestApp({
@@ -86,5 +86,14 @@ describe('POST /api/auth/evaluator', () => {
       .post('/api/auth/login')
       .send({ email: EMAIL, password: 'cualquiera1' });
     expect(r.status).toBe(401);
+  });
+
+  it('el email del evaluador no se puede registrar ni usar con Google', async () => {
+    const { app: a } = await app();
+    const r = await request(a)
+      .post('/api/auth/register')
+      .send({ name: 'Intruso', email: EMAIL, password: 'contraseña1' });
+    expect(r.status).toBe(409);
+    expect(r.body.error).toBe('Ese email no está disponible.');
   });
 });

@@ -16,7 +16,9 @@ export function authRoutes(deps: {
 
   router.post('/register', async (req, res) => {
     const input = parseBody(registerSchema, req.body);
-    res.status(201).json(await register(deps.db, input, deps.jwtSecret));
+    res
+      .status(201)
+      .json(await register(deps.db, input, deps.jwtSecret, deps.evaluatorAccess?.email));
   });
 
   router.post('/login', async (req, res) => {
@@ -31,6 +33,7 @@ export function authRoutes(deps: {
       deps.google,
       credential,
       deps.jwtSecret,
+      deps.evaluatorAccess?.email,
     );
     res.status(created ? 201 : 200).json(session);
   });

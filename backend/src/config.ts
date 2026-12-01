@@ -69,13 +69,18 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     if (evaluatorKey.length < 32)
       throw new Error('EVALUATOR_ACCESS_KEY debe tener al menos 32 caracteres');
     const day = env.EVALUATOR_ACCESS_UNTIL?.trim() ?? '';
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day))) {
+    // Ida y vuelta: rechaza fechas imposibles como 2027-02-30 (que Date convertiría en marzo).
+    const valid =
+      /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+      !Number.isNaN(Date.parse(day)) &&
+      new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day;
+    if (!valid) {
       throw new Error('EVALUATOR_ACCESS_UNTIL debe ser una fecha AAAA-MM-DD');
     }
     evaluatorAccess = {
       key: evaluatorKey,
       until: endOfDayInMadrid(day),
-      email: (env.EVALUATOR_EMAIL?.trim() || 'evaluador@zaragoza-a-paso.es').toLowerCase(),
+      email: (env.EVALUATOR_EMAIL?.trim() || 'evaluador@zaragoza-a-paso.invalid').toLowerCase(),
     };
   }
 

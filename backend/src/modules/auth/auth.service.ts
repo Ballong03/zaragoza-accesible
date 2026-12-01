@@ -39,7 +39,16 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const INVALID_CREDENTIALS = 'Email o contraseña incorrectos';
 export const BLOCKED_MESSAGE = 'Tu cuenta está bloqueada';
 
-export async function register(db: Db, input: RegisterInput, secret: string): Promise<AuthResult> {
+const RESERVED_EMAIL = 'Ese email no está disponible.';
+
+export async function register(
+  db: Db,
+  input: RegisterInput,
+  secret: string,
+  reservedEmail?: string,
+): Promise<AuthResult> {
+  // El email de la cuenta de evaluación solo lo puede crear el enlace de acceso.
+  if (reservedEmail && input.email === reservedEmail) throw new HttpError(409, RESERVED_EMAIL);
   const passwordHash = await hashPassword(input.password);
   try {
     const [user] = await db
@@ -78,6 +87,7 @@ export async function loginWithGoogle(
   google: GoogleVerifier | null,
   credential: string,
   secret: string,
+  reservedEmail?: string,
 ): Promise<AuthResult & { created: boolean }> {
   if (!google) throw new HttpError(503, GOOGLE_UNAVAILABLE);
   let identity;
@@ -88,6 +98,7 @@ export async function loginWithGoogle(
   }
   if (!identity.emailVerified) throw new HttpError(401, GOOGLE_UNVERIFIED);
   const email = identity.email.trim().toLowerCase();
+  if (reservedEmail && email === reservedEmail) throw new HttpError(409, RESERVED_EMAIL);
   const { sub } = identity;
 
   const findOrMerge = async (): Promise<User | null> => {

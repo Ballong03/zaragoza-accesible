@@ -37,7 +37,7 @@ describe('EvaluatorAccessPage', () => {
 
   it('con la clave entra y va a /admin, sin dejar la clave en la dirección', async () => {
     const login = setup(async () => ({}));
-    const { router } = await open('/acceso-evaluador?clave=abc');
+    const { router } = await open('/acceso-evaluador#clave=abc');
     expect(login).toHaveBeenCalledWith('abc');
     expect(router.url).toBe('/admin');
   });
@@ -46,7 +46,7 @@ describe('EvaluatorAccessPage', () => {
     setup(async () => {
       throw new HttpErrorResponse({ status: 410, error: { error: 'Este enlace de acceso ha caducado.' } });
     });
-    const { el, router } = await open('/acceso-evaluador?clave=abc');
+    const { el, router } = await open('/acceso-evaluador#clave=abc');
     expect(el.querySelector('[role="alert"]')!.textContent).toContain('Este enlace de acceso ha caducado.');
     expect(el.querySelector('a[href="/login"]')).not.toBeNull();
     expect(router.url).toBe('/acceso-evaluador');

@@ -64,7 +64,14 @@ describe('loadConfig', () => {
       EVALUATOR_ACCESS_KEY: 'k'.repeat(32),
       EVALUATOR_ACCESS_UNTIL: '2027-03-31',
     });
-    expect(c.evaluatorAccess?.email).toBe('evaluador@zaragoza-a-paso.es');
+    expect(c.evaluatorAccess?.email).toBe('evaluador@zaragoza-a-paso.invalid');
+    expect(() =>
+      loadConfig({
+        ...base,
+        EVALUATOR_ACCESS_KEY: 'k'.repeat(32),
+        EVALUATOR_ACCESS_UNTIL: '2027-02-30',
+      }),
+    ).toThrow('EVALUATOR_ACCESS_UNTIL');
   });
 
   it('el enlace vale hasta las 23:59:59 de Madrid (horario de invierno y de verano)', () => {

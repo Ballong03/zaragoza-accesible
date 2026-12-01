@@ -40,8 +40,14 @@ async function render(url = '/avisos') {
   f.detectChanges();
   const el = f.nativeElement as HTMLElement;
   const tabs = () => [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  /** Lo que oye el lector de pantalla: el texto sin lo marcado aria-hidden. */
+  const spoken = (n: Element) => {
+    const c = n.cloneNode(true) as Element;
+    c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove());
+    return c.textContent!.replace(/\s+/g, ' ').trim();
+  };
   const panel = () => el.querySelector<HTMLElement>('[role="tabpanel"]')!;
-  return { f, el, tabs, panel };
+  return { f, el, tabs, panel, spoken };
 }
 const ok = () => {
   setup(async () => [obras, ascensor], async () => [oficial]);
@@ -52,13 +58,13 @@ describe('AlertsPage', () => {
 
   it('tiene h1 «Avisos», la intro y dos pestañas con sus totales', async () => {
     ok();
-    const { el, tabs } = await render();
+    const { el, tabs, spoken } = await render();
     expect(el.querySelectorAll('h1')).toHaveLength(1);
     expect(el.querySelector('h1')!.textContent!.trim()).toBe('Avisos');
     expect(el.textContent).toContain(
       'Avisos activos en Zaragoza: los que envían los vecinos, ya revisados, y las obras y cortes que publica el Ayuntamiento.',
     );
-    expect(tabs().map((t) => t.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
+    expect(tabs().map(spoken)).toEqual([
       'De usuarios (2)',
       'Del Ayuntamiento (1)',
     ]);

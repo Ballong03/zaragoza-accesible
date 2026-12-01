@@ -145,8 +145,9 @@ test('sin violaciones serias de axe en /avisar, /cuenta con avisos y /admin/avis
 });
 
 test('"Ver en el mapa" (?lon=&lat=) marca el punto y la marca sigue tras cargar los avisos', async ({ page }) => {
+  const loaded = page.waitForResponse('**/api/reports/active');
   await page.goto('/?lon=-0.8781&lat=41.6566');
-  await expect(page.getByRole('link', { name: /Ver la lista de avisos \(\d+\)/ })).toBeVisible();
+  await loaded;
   await page.waitForTimeout(500);
   await expect(page.locator('app-map-view path.leaflet-interactive')).toHaveCount(1);
 });

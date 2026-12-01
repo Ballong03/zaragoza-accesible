@@ -27,14 +27,14 @@
         <div class="za-trip">
           <div class="za-trip__stop">
             <span class="za-trip__mark za-trip__mark--origen" aria-hidden="true"></span>
-            <app-place-autocomplete label="Origen" inputId="origen" [(value)]="from" />
+            <app-place-autocomplete label="Origen" inputId="origen" [showSaved]="true" [(value)]="from" />
           </div>
           <div class="za-trip__stop">
             <svg class="za-trip__mark za-trip__mark--destino" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M12 2c-4 0-7 3-7 7 0 5.3 7 13 7 13s7-7.7 7-13c0-4-3-7-7-7z" />
               <circle cx="12" cy="9" r="2.6" fill="#fff" />
             </svg>
-            <app-place-autocomplete label="Destino" inputId="destino" [(value)]="to" />
+            <app-place-autocomplete label="Destino" inputId="destino" [showSaved]="true" [(value)]="to" />
           </div>
           <button type="button" class="za-trip__swap" aria-label="Intercambiar origen y destino" title="Intercambiar origen y destino"
                   (click)="swap()">

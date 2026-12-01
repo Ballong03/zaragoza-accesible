@@ -119,6 +119,12 @@ describe('/api/me/places', () => {
     expect((await list()).body.places[0].name).toBe('Casa');
   });
 
+  it('PATCH sin cambios → 400', async () => {
+    const a = await create({ name: 'Casa', place: pilar });
+    const r = await request(app).patch(`/api/me/places/${a.body.id}`).set(auth(ana.token)).send({});
+    expect(r.status).toBe(400);
+  });
+
   it('id no numérico → 404', async () => {
     expect((await request(app).delete('/api/me/places/abc').set(auth(ana.token))).status).toBe(404);
     expect(

@@ -14,6 +14,7 @@ function setup(initial: SavedPlace[] | null = []) {
   const api = {
     places,
     loaded: signal(initial !== null),
+    failed: signal(false),
     load: vi.fn(async () => undefined),
     create: vi.fn(async (name: string, p: Place) => {
       const c = { id: 9, name, label: p.label, lon: p.lon, lat: p.lat };
@@ -143,6 +144,23 @@ describe('MySavedPlaces', () => {
     const { el } = await render();
     expect(el.textContent).toContain('Has llegado al máximo de 10 lugares.');
     expect(el.querySelector('#lugar-nombre')).toBeNull();
+  });
+
+  it('si falla la carga lo dice y no ofrece el formulario', async () => {
+    const api = setup([]);
+    api.failed.set(true);
+    const { el } = await render();
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain('No se han podido cargar tus lugares.');
+    expect(el.textContent).not.toContain('Todavía no tienes lugares guardados');
+    expect(el.querySelector('#lugar-nombre')).toBeNull();
+  });
+
+  it('el campo Dirección no ofrece los lugares guardados', async () => {
+    setup([casa]);
+    const { el } = await render();
+    const auto = el.querySelector('app-place-autocomplete')!;
+    auto.querySelector<HTMLInputElement>('input')!.dispatchEvent(new Event('focus'));
+    expect(auto.querySelector('.za-suggest-heading')).toBeNull();
   });
 
   it('mientras carga muestra el esqueleto', async () => {

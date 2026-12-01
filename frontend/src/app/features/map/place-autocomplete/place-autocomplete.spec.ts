@@ -8,10 +8,11 @@ import { PlaceAutocomplete } from './place-autocomplete';
 
 @Component({
   imports: [PlaceAutocomplete],
-  template: `<app-place-autocomplete label="Origen" inputId="origen" [(value)]="value" />`,
+  template: `<app-place-autocomplete label="Origen" inputId="origen" [showSaved]="showSaved()" [(value)]="value" />`,
 })
 class Host {
   value = signal<Place | null>(null);
+  showSaved = signal(true);
 }
 
 const aljaferia: Place = { label: 'Palacio de la Aljafería', lon: -0.8967, lat: 41.6565 };
@@ -214,6 +215,26 @@ describe('PlaceAutocomplete', () => {
       key('Enter');
       expect(f.componentInstance.value()).toEqual({ label: 'Casa — Calle Alfonso I, 10', lon: -0.88, lat: 41.65 });
       expect(input.value).toBe('Casa — Calle Alfonso I, 10');
+    });
+
+    it('sin showSaved (p. ej. la dirección de «Mis lugares») no enseña los lugares guardados', () => {
+      saved.set([casa]);
+      const { f, input } = render();
+      f.componentInstance.showSaved.set(false);
+      f.detectChanges();
+      input.dispatchEvent(new Event('focus'));
+      f.detectChanges();
+      expect(input.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('Enter con el campo vacío y ninguna opción marcada no elige un lugar (deja enviar el formulario)', () => {
+      saved.set([casa]);
+      const { f, input, key } = render();
+      input.dispatchEvent(new Event('focus'));
+      f.detectChanges();
+      const ev = key('Enter');
+      expect(ev.defaultPrevented).toBe(false);
+      expect(f.componentInstance.value()).toBeNull();
     });
 
     it('sin lugares, enfocar no abre nada', () => {

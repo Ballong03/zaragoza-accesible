@@ -233,7 +233,7 @@ Objetivo: **WCAG 2.1 nivel AA**.
 - Todo se puede usar **con teclado**: orden de foco lógico, foco visible y enlace "saltar al contenido".
 - Compatible con **lector de pantalla**: etiquetas en los formularios, `aria-live` para resultados de ruta y mensajes, y textos alternativos en los iconos.
 - El **mapa nunca es la única vía**: toda ruta tiene su lista de pasos en texto, y los avisos tienen vista de lista.
-- **Contraste** AA como mínimo. Modo de alto contraste y tamaño de letra ajustable **(decisión de Claude)**. Se respeta `prefers-reduced-motion`.
+- **Contraste** AA como mínimo. Se respeta `prefers-reduced-motion`. El modo de alto contraste y el tamaño de letra ajustable (propuesta de Claude) **se descartaron en la fase 7 por decisión de Diego**: el navegador y el sistema ya permiten ampliar la letra, y la interfaz cumple AA.
 - **Objetivos táctiles** grandes (44×44 px), pensando en temblores o poca destreza.
 - **Lenguaje claro** en los textos de la interfaz.
 - **Verificación:** comprobaciones automáticas con axe en las pruebas, y una revisión manual con teclado y lector de pantalla antes de la entrega.

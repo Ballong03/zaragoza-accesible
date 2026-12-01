@@ -251,6 +251,13 @@ describe('MapPage', () => {
     expect(el.querySelector('app-route-result-panel')).toBeNull();
   });
 
+  it('mientras cargan los avisos, el enlace a la lista no muestra «(0)»', async () => {
+    setup({ active: () => new Promise(() => undefined) });
+    const { el } = await render();
+    const link = [...el.querySelectorAll('a')].find((a) => a.getAttribute('href') === '/avisos')!;
+    expect(link.textContent!.trim()).toBe('Ver la lista de avisos');
+  });
+
   it('carga los avisos activos y se los pasa a MapView', async () => {
     setup();
     const { f } = await render();

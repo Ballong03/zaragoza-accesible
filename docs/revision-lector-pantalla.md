@@ -56,13 +56,13 @@ Marca ✅ o ❌ en cada paso.
 - [ ] Con sesión iniciada y algún lugar guardado, al entrar en Origen vacío se oye «Casa — … (lugar guardado)».
 - [ ] El botón ⇅ dice «Intercambiar origen y destino».
 - [ ] «Me desplazo» se anuncia como grupo de botones de opción, y las flechas cambian de perfil.
-- [ ] Al pulsar «Calcular ruta» se oye «Calculando…» y luego el resumen de la ruta. El foco va a «Tu ruta».
+- [ ] Al pulsar «Calcular ruta», el foco va al encabezado «Tu ruta». Se oye «Tu ruta, encabezado nivel 2», y con `↓` se lee el resumen. «Calculando…» solo cambia el texto del botón, y a veces no se anuncia.
 - [ ] Los pasos de la ruta se pueden leer uno a uno como lista.
 - [ ] Si la ruta tiene que pasar por obras, se oye el aviso de obras como alerta.
 
 ### 3. Mapa: «Pregúntame»
 
-- [ ] La conversación se anuncia como lista. Mientras el asistente piensa se oye «El asistente está pensando…» o «Pensando…» en el botón.
+- [ ] La conversación se anuncia como lista. Mientras el asistente piensa, el botón dice «Pensando…». Si recorres la conversación, se oye «El asistente está pensando…».
 - [ ] La respuesta se lee sola al llegar.
 - [ ] El botón de dictado dice para qué sirve.
 
@@ -78,7 +78,7 @@ Marca ✅ o ❌ en cada paso.
 
 ### 6. «Mi cuenta»
 
-- [ ] Se oye «Inicias sesión con: …».
+- [ ] En los datos de la cuenta se oye «Inicias sesión con» seguido de «Google» o «Email y contraseña».
 - [ ] En «Mis lugares», al guardar se oye «Lugar guardado.».
 - [ ] «Editar» lleva al campo Nombre. Tras borrar, el foco vuelve al título «Mis lugares».
 - [ ] El diálogo de borrar dice «¿Borrar «Casa»?». `Esc` lo cierra.

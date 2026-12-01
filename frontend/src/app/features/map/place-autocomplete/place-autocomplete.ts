@@ -58,7 +58,8 @@ export class PlaceAutocomplete {
     const n = this.options().length;
     if (!this.open()) return '';
     if (n === 0) return this.failed() ? SEARCH_DOWN : 'Sin resultados';
-    return `${n} sugerencias disponibles`;
+    // Si fallan las calles pero hay lugares guardados, también se dice que el buscador falla.
+    return this.failed() ? `${n} sugerencias disponibles. ${SEARCH_DOWN}` : `${n} sugerencias disponibles`;
   });
 
   constructor() {

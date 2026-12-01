@@ -257,6 +257,7 @@ describe('PlaceAutocomplete', () => {
       queries[0]!.out.error(new Error('caído'));
       f.detectChanges();
       expect(el.querySelector('[role="listbox"]')!.textContent).toContain('El buscador no está disponible ahora');
+      expect(el.querySelector('[aria-live="polite"]')!.textContent).toContain('El buscador no está disponible ahora');
     });
 
     it('sin lugares, enfocar no abre nada', () => {

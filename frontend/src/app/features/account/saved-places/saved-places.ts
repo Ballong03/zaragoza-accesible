@@ -20,6 +20,8 @@ const MAX = 10;
 
       @if (!svc.loaded()) {
         <app-skeleton-list [rows]="2" />
+      } @else if (svc.failed()) {
+        <p class="alert alert-warning mb-0" role="alert">No se han podido cargar tus lugares. Inténtalo de nuevo más tarde.</p>
       } @else {
         @if (svc.places().length === 0) {
           <p class="text-body-secondary">

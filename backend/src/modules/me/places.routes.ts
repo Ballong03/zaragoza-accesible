@@ -25,7 +25,11 @@ const place = z.object({
   label: z.string().trim().min(1).max(200),
 });
 const createSchema = z.object({ name, place });
-const updateSchema = z.object({ name: name.optional(), place: place.optional() });
+const updateSchema = z
+  .object({ name: name.optional(), place: place.optional() })
+  .refine((v) => v.name !== undefined || v.place !== undefined, {
+    error: 'No hay nada que cambiar',
+  });
 
 type PublicPlace = Pick<SavedPlace, 'id' | 'name' | 'label' | 'lon' | 'lat'>;
 const toPublic = (p: SavedPlace): PublicPlace => ({

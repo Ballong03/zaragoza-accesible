@@ -23,6 +23,8 @@ export class PlaceAutocomplete {
   /** Para mostrar un error del formulario que contiene el campo. */
   readonly invalid = input(false);
   readonly describedBy = input<string | null>(null);
+  /** Ofrecer los lugares guardados (solo en Origen y Destino del formulario de ruta). */
+  readonly showSaved = input(false);
 
   private readonly api = inject(RoutingApiService);
   private readonly queries = new Subject<string>();
@@ -41,7 +43,7 @@ export class PlaceAutocomplete {
   private readonly savedShown = signal(false);
   /** Lugares guardados cuyo nombre contiene el texto (sin acentos ni mayúsculas); todos si está vacío. */
   protected readonly savedMatches = computed(() => {
-    if (!this.savedShown()) return [];
+    if (!this.showSaved() || !this.savedShown()) return [];
     const q = normalize(this.text());
     return this.saved.places().filter((p) => !q || normalize(p.name).includes(q));
   });
@@ -127,6 +129,8 @@ export class PlaceAutocomplete {
       event.preventDefault();
       this.activeIndex.update((i) => (i <= 0 ? places.length - 1 : i - 1));
     } else if (event.key === 'Enter') {
+      // Con el campo vacío y nada marcado, Enter envía el formulario (no rellena un lugar guardado).
+      if (this.activeIndex() < 0 && !this.text().trim()) return;
       // Con sugerencias a la vista, Enter elige (la marcada o la primera) en vez de enviar el formulario.
       event.preventDefault();
       this.choose(places[Math.max(0, this.activeIndex())]!);

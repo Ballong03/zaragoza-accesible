@@ -27,6 +27,9 @@ export class SavedPlacesService {
   private readonly _loaded = signal(false);
   /** true cuando ya se ha intentado cargar la lista de la persona actual. */
   readonly loaded = this._loaded.asReadonly();
+  private readonly _failed = signal(false);
+  /** true si la última carga falló: no se debe decir que no hay lugares. */
+  readonly failed = this._failed.asReadonly();
   private loadedFor: string | null = null;
 
   constructor() {
@@ -37,6 +40,7 @@ export class SavedPlacesService {
         if (id !== this.loadedFor) {
           this._places.set([]);
           this._loaded.set(false);
+          this._failed.set(false);
           this.loadedFor = null;
           if (id) void this.load();
         }
@@ -53,8 +57,10 @@ export class SavedPlacesService {
       const { places } = await firstValueFrom(this.http.get<{ places: SavedPlace[] }>(this.api));
       if (this.auth.user()?.id !== id) return;
       this._places.set(places);
+      this._failed.set(false);
     } catch {
       this._places.set([]);
+      if (this.auth.user()?.id === id) this._failed.set(true);
     } finally {
       if (this.auth.user()?.id === id) this._loaded.set(true);
     }

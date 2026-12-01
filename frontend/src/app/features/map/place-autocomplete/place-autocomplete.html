@@ -41,7 +41,11 @@
           {{ place.label }}
         }
       </li>
-    } @empty {
+    }
+    @if (failed() && savedMatches().length) {
+      <li class="list-group-item text-body-secondary" role="option" aria-disabled="true" aria-selected="false">{{ searchDown }}</li>
+    }
+    @if (options().length === 0) {
       <li class="list-group-item text-body-secondary" role="option" aria-disabled="true" aria-selected="false">{{ failed() ? searchDown : 'Sin resultados' }}</li>
     }
   </ul>

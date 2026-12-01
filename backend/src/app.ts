@@ -13,6 +13,7 @@ import { createGoogleVerifier, type GoogleVerifier } from './modules/auth/google
 import { createOrsClient, type OrsClient } from './modules/routing/ors-client.js';
 import { geocodeRoutes, routingRoutes } from './modules/routing/routing.routes.js';
 import { mobilityRoutes } from './modules/me/mobility.routes.js';
+import { placesRoutes } from './modules/me/places.routes.js';
 import { createPhotoStorage, type PhotoStorage } from './modules/reports/photo-storage.js';
 import { adminReportsRoutes } from './modules/reports/admin-reports.routes.js';
 import { reportsRoutes } from './modules/reports/reports.routes.js';
@@ -104,6 +105,7 @@ export function createApp({
     }),
   );
   app.use('/api/me/mobility', mobilityRoutes({ db, jwtSecret: config.jwtSecret }));
+  app.use('/api/me/places', placesRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use(
     '/api/routes',
     rateLimit({

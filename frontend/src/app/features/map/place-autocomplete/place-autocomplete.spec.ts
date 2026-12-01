@@ -1,16 +1,18 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
+import { SavedPlacesService } from '../../../core/places/saved-places.service';
 import { RoutingApiService } from '../../../core/routing/routing-api.service';
 import type { Place } from '../../../core/routing/routing.models';
 import { PlaceAutocomplete } from './place-autocomplete';
 
 @Component({
   imports: [PlaceAutocomplete],
-  template: `<app-place-autocomplete label="Origen" inputId="origen" [(value)]="value" />`,
+  template: `<app-place-autocomplete label="Origen" inputId="origen" [showSaved]="showSaved()" [(value)]="value" />`,
 })
 class Host {
   value = signal<Place | null>(null);
+  showSaved = signal(true);
 }
 
 const aljaferia: Place = { label: 'Palacio de la Aljafería', lon: -0.8967, lat: 41.6565 };
@@ -18,8 +20,10 @@ const parque: Place = { label: 'Parque de la Aljafería', lon: -0.897, lat: 41.6
 
 describe('PlaceAutocomplete', () => {
   let queries: { q: string; out: Subject<Place[]> }[];
+  const saved = signal<{ id: number; name: string; label: string; lon: number; lat: number }[]>([]);
 
   beforeEach(() => {
+    saved.set([]);
     vi.useFakeTimers();
     queries = [];
     TestBed.configureTestingModule({
@@ -35,6 +39,7 @@ describe('PlaceAutocomplete', () => {
             },
           },
         },
+        { provide: SavedPlacesService, useValue: { places: saved, load: () => Promise.resolve() } },
       ],
     });
   });
@@ -56,7 +61,8 @@ describe('PlaceAutocomplete', () => {
       f.detectChanges();
       return ev;
     };
-    return { f, el, input, type, key };
+    const options = () => [...el.querySelectorAll('[role="option"]')].map((o) => o.textContent!.replace(/\s+/g, ' ').trim());
+    return { f, el, input, type, key, options };
   }
 
   it('tiene label asociado y el patrón combobox', () => {
@@ -170,5 +176,82 @@ describe('PlaceAutocomplete', () => {
     expect(ev.defaultPrevented).toBe(true);
     expect(f.componentInstance.value()).toEqual(aljaferia);
     expect(input.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  describe('con lugares guardados', () => {
+    const casa = { id: 1, name: 'Casa', label: 'Calle Alfonso I, 10', lon: -0.88, lat: 41.65 };
+    const medico = { id: 2, name: 'Médico', label: 'Centro de salud Delicias', lon: -0.9, lat: 41.64 };
+
+    it('al enfocar vacío con lugares abre «Tus lugares» con ellos', () => {
+      saved.set([casa, medico]);
+      const { el, input, f, options } = render();
+      input.dispatchEvent(new Event('focus'));
+      f.detectChanges();
+      expect(input.getAttribute('aria-expanded')).toBe('true');
+      expect(el.querySelector('.za-suggest-heading')?.textContent?.trim()).toBe('Tus lugares');
+      expect(options()[0]).toContain('Casa — Calle Alfonso I, 10');
+      expect(options()).toHaveLength(2);
+    });
+
+    it('al escribir, los lugares que coinciden (sin acentos ni mayúsculas) van antes que las calles', () => {
+      saved.set([casa, medico]);
+      const { f, type, options } = render();
+      type('MEDICO');
+      vi.advanceTimersByTime(300);
+      queries[0]!.out.next([aljaferia]);
+      f.detectChanges();
+      const o = options();
+      expect(o[0]).toContain('Médico — Centro de salud Delicias');
+      expect(o[1]).toContain('Palacio de la Aljafería');
+      expect(o).toHaveLength(2);
+    });
+
+    it('elegir un lugar pone «Casa — dirección» y su posición', () => {
+      saved.set([casa]);
+      const { f, input, key } = render();
+      input.dispatchEvent(new Event('focus'));
+      f.detectChanges();
+      key('ArrowDown');
+      key('Enter');
+      expect(f.componentInstance.value()).toEqual({ label: 'Casa — Calle Alfonso I, 10', lon: -0.88, lat: 41.65 });
+      expect(input.value).toBe('Casa — Calle Alfonso I, 10');
+    });
+
+    it('sin showSaved (p. ej. la dirección de «Mis lugares») no enseña los lugares guardados', () => {
+      saved.set([casa]);
+      const { f, input } = render();
+      f.componentInstance.showSaved.set(false);
+      f.detectChanges();
+      input.dispatchEvent(new Event('focus'));
+      f.detectChanges();
+      expect(input.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('Enter con el campo vacío y ninguna opción marcada no elige un lugar (deja enviar el formulario)', () => {
+      saved.set([casa]);
+      const { f, input, key } = render();
+      input.dispatchEvent(new Event('focus'));
+      f.detectChanges();
+      const ev = key('Enter');
+      expect(ev.defaultPrevented).toBe(false);
+      expect(f.componentInstance.value()).toBeNull();
+    });
+
+    it('sin lugares, enfocar no abre nada', () => {
+      const { f, input } = render();
+      input.dispatchEvent(new Event('focus'));
+      f.detectChanges();
+      expect(input.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('si el buscador falla, los lugares siguen', () => {
+      saved.set([casa]);
+      const { f, type, options } = render();
+      type('casa');
+      vi.advanceTimersByTime(300);
+      queries[0]!.out.error(new Error('caído'));
+      f.detectChanges();
+      expect(options()[0]).toContain('Casa — Calle Alfonso I, 10');
+    });
   });
 });

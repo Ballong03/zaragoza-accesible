@@ -18,15 +18,28 @@
     placeholder="Calle, plaza o lugar de Zaragoza"
     (input)="onInput($event)"
     (keydown)="onKeydown($event)"
+    (focus)="onFocus()"
     (blur)="close()"
   />
   <ul class="list-group shadow position-absolute w-100 suggestions" role="listbox" [id]="listboxId()"
       [attr.aria-label]="'Sugerencias para ' + label()" [hidden]="!open()">
-    @for (place of results() ?? []; track $index) {
+    @if (savedMatches().length) {
+      <li class="za-suggest-heading" role="presentation" aria-hidden="true">Tus lugares</li>
+    }
+    @for (place of options(); track $index) {
+      @if ($index === savedMatches().length && savedMatches().length && (results()?.length ?? 0) > 0) {
+        <li class="za-suggest-heading" role="presentation" aria-hidden="true">Calles y lugares</li>
+      }
       <li class="list-group-item list-group-item-action" role="option" [id]="optionId($index)"
+          [class.za-suggest-saved]="$index < savedMatches().length"
           [class.active]="$index === activeIndex()" [attr.aria-selected]="$index === activeIndex()"
           (mousedown)="$event.preventDefault(); choose(place)">
-        {{ place.label }}
+        @if ($index < savedMatches().length) {
+          <svg class="za-suggest-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>
+          {{ place.label }}<span class="visually-hidden"> (lugar guardado)</span>
+        } @else {
+          {{ place.label }}
+        }
       </li>
     } @empty {
       <li class="list-group-item text-body-secondary" role="option" aria-disabled="true" aria-selected="false">{{ failed() ? searchDown : 'Sin resultados' }}</li>

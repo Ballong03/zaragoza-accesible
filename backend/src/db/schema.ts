@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   geometry,
   index,
   integer,
@@ -153,3 +154,21 @@ export const officialFeatures = pgTable(
     index('official_features_layer_idx').on(t.layerSlug),
   ],
 );
+
+/** Lugares guardados por cada persona («Casa», «Centro de salud»…), máximo 10. */
+export const savedPlaces = pgTable(
+  'saved_places',
+  {
+    id: serial('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    label: text('label').notNull(),
+    lon: doublePrecision('lon').notNull(),
+    lat: doublePrecision('lat').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('saved_places_user_name').on(t.userId, sql`lower(${t.name})`)],
+);
+export type SavedPlace = typeof savedPlaces.$inferSelect;

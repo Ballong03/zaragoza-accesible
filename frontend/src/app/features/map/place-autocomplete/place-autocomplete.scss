@@ -8,3 +8,26 @@
   min-height: 44px;
   cursor: pointer;
 }
+
+.za-suggest-heading {
+  list-style: none;
+  padding: 0.5rem 1rem 0.25rem;
+  background: #fff;
+  color: var(--za-texto-suave);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.za-suggest-saved {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+.za-suggest-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: var(--za-oro);
+  stroke: var(--za-tinta);
+  stroke-width: 1.5;
+}

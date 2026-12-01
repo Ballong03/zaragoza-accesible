@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { ReportsApiService } from '../../core/reports/reports-api.service';
 import type { PublicReport } from '../../core/reports/reports.models';
@@ -39,7 +39,7 @@ const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe la dirección 
 
 @Component({
   selector: 'app-map-page',
-  imports: [Spinner, RouterLink, FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ChoiceGroup, AssistantChat, OfficialLayersPanel],
+  imports: [Spinner, FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ChoiceGroup, AssistantChat, OfficialLayersPanel],
   templateUrl: './map.page.html',
   styleUrl: './map.page.scss',
 })
@@ -75,8 +75,6 @@ export class MapPage implements OnInit {
   protected readonly result = signal<RouteResult | null>(null);
   protected readonly activeReports = signal<PublicReport[]>([]);
   protected readonly reportsError = signal(false);
-  /** Hasta que llegan los avisos, el enlace a la lista no muestra un «(0)» engañoso. */
-  protected readonly reportsLoaded = signal(false);
   /** Punto en el que centrar el mapa (enlace "Ver en el mapa" del Back-Office: /?lon=…&lat=…). */
   protected readonly focus = signal<LonLat | null>(null);
   /** Perfil y ajustes guardados por el usuario (si tiene sesión). */
@@ -107,10 +105,7 @@ export class MapPage implements OnInit {
     // Los avisos no bloquean el mapa: si fallan, se avisa y se sigue.
     this.reportsApi
       .active()
-      .then((r) => {
-        this.activeReports.set(r);
-        this.reportsLoaded.set(true);
-      })
+      .then((r) => this.activeReports.set(r))
       .catch(() => this.reportsError.set(true));
     try {
       const profiles = await this.api.profiles();

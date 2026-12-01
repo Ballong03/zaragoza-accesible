@@ -483,7 +483,7 @@
 .za-trip {
   position: relative;
   margin-bottom: 0.75rem;
-  border: 1px solid var(--za-linea);
+  border: 1px solid var(--za-borde);
   border-radius: 16px;
   background: #fff;
   // La ruta dorada entre las dos marcas.
@@ -554,7 +554,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--za-linea);
+  border: 1px solid var(--za-borde);
   border-radius: 50%;
   background: #fff;
   color: var(--za-ebro);
@@ -583,7 +583,7 @@
   gap: 6px;
   min-height: 44px;
   padding: 6px 14px;
-  border: 1px solid var(--za-linea);
+  border: 1px solid var(--za-borde);
   border-radius: 999px;
   background: var(--za-cierzo);
   color: var(--za-tinta);
@@ -603,7 +603,7 @@
     fill: var(--za-ebro);
   }
   &:hover {
-    border-color: var(--za-borde);
+    border-color: var(--za-tinta);
     background: #fff;
   }
   &[aria-pressed='true'] {

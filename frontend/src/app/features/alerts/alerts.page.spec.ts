@@ -96,6 +96,18 @@ describe('AlertsPage', () => {
     expect(li.querySelector('a')!.getAttribute('href')).toBe('/?lon=-0.882&lat=41.652');
   });
 
+  it('cada «Ver en el mapa» lleva contexto oculto y solo la pestaña activa tiene aria-controls', async () => {
+    ok();
+    const { panel, tabs } = await render();
+    const a = panel().querySelector('a')!;
+    expect(a.getAttribute('aria-label')).toBe('Ver en el mapa: Obras — Valla en la acera del Coso');
+    expect(a.textContent!.trim()).toBe('Ver en el mapa');
+    expect(tabs()[0]!.getAttribute('aria-controls')).toBe('panel-usuarios');
+    expect(tabs()[1]!.getAttribute('aria-controls')).toBeNull();
+    const r2 = await render('/avisos?ver=ayuntamiento');
+    expect(r2.panel().querySelector('a')!.getAttribute('aria-label')).toBe('Ver en el mapa: CARMEN, 10');
+  });
+
   it('?ver=ayuntamiento abre esa pestaña; un valor desconocido abre De usuarios', async () => {
     ok();
     let r = await render('/avisos?ver=ayuntamiento');

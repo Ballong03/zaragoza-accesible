@@ -136,6 +136,8 @@ cd frontend && npm run e2e                  # flujos completos y accesibilidad (
 
 GitHub Actions ejecuta todo esto en cada push (`.github/workflows/ci.yml`).
 
+Antes de la entrega se hace además una revisión manual con lector de pantalla (NVDA o VoiceOver) siguiendo [`docs/revision-lector-pantalla.md`](docs/revision-lector-pantalla.md).
+
 ## Variables de entorno (back)
 
 | Variable | Para qué |

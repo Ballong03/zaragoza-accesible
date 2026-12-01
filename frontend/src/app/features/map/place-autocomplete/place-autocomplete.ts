@@ -58,7 +58,8 @@ export class PlaceAutocomplete {
     const n = this.options().length;
     if (!this.open()) return '';
     if (n === 0) return this.failed() ? SEARCH_DOWN : 'Sin resultados';
-    return `${n} sugerencias disponibles`;
+    // Si fallan las calles pero hay lugares guardados, también se dice que el buscador falla.
+    return this.failed() ? `${n} sugerencias disponibles. ${SEARCH_DOWN}` : `${n} sugerencias disponibles`;
   });
 
   constructor() {
@@ -77,7 +78,8 @@ export class PlaceAutocomplete {
         this.busy.set(false);
         this.failed.set(places === 'error');
         this.results.set(places === 'error' ? [] : places);
-        this.activeIndex.set(-1);
+        // Si la opción marcada era un lugar guardado, sigue en su sitio: no se pierde.
+        if (this.activeIndex() >= this.savedMatches().length) this.activeIndex.set(-1);
       });
 
     // Si el valor cambia desde fuera (p. ej. elegido en el mapa), se refleja en el campo.

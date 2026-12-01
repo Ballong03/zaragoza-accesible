@@ -28,7 +28,7 @@ type Load<T> = { status: 'loading' } | { status: 'ok'; items: T[] } | { status: 
 
     <div role="tablist" aria-label="Origen de los avisos" class="za-source-tabs">
       @for (t of tabs; track t) {
-        <button #tab type="button" role="tab" class="za-source-tabs__tab" [id]="'tab-' + t" [attr.aria-controls]="'panel-' + t"
+        <button #tab type="button" role="tab" class="za-source-tabs__tab" [id]="'tab-' + t" [attr.aria-controls]="active() === t ? 'panel-' + t : null"
                 [attr.aria-selected]="active() === t" [attr.tabindex]="active() === t ? 0 : -1"
                 (click)="select(t)" (keydown)="onTabKey($event)">
           {{ name(t) }}
@@ -59,7 +59,8 @@ type Load<T> = { status: 'loading' } | { status: 'ok'; items: T[] } | { status: 
                     @if (r.expectedEndDate) {
                       <p class="small text-body-secondary mb-1">Fin previsto: {{ formatDate(r.expectedEndDate) }}</p>
                     }
-                    <a routerLink="/" [queryParams]="{ lon: r.lon, lat: r.lat }">Ver en el mapa</a>
+                    <a routerLink="/" [queryParams]="{ lon: r.lon, lat: r.lat }"
+                       [attr.aria-label]="'Ver en el mapa: ' + r.type.name + ' — ' + short(r.description)">Ver en el mapa</a>
                   </li>
                 }
               </ul>
@@ -85,7 +86,8 @@ type Load<T> = { status: 'loading' } | { status: 'ok'; items: T[] } | { status: 
                     @if (w.expectedEndDate) {
                       <p class="small text-body-secondary mb-1">Fin previsto: {{ formatDate(w.expectedEndDate) }}</p>
                     }
-                    <a routerLink="/" [queryParams]="{ lon: w.lon, lat: w.lat }">Ver en el mapa</a>
+                    <a routerLink="/" [queryParams]="{ lon: w.lon, lat: w.lat }"
+                       [attr.aria-label]="'Ver en el mapa: ' + (w.address || w.title)">Ver en el mapa</a>
                   </li>
                 }
               </ul>
@@ -128,6 +130,11 @@ export class AlertsPage {
       .works()
       .then((items) => this.works.set({ status: 'ok', items }))
       .catch(() => this.works.set({ status: 'error' }));
+  }
+
+  /** Descripción recortada para el texto oculto de «Ver en el mapa». */
+  protected short(text: string): string {
+    return text.length > 60 ? text.slice(0, 59).trimEnd() + '…' : text;
   }
 
   protected name(t: Tab): string {

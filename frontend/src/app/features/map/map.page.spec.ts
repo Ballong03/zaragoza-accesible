@@ -251,11 +251,12 @@ describe('MapPage', () => {
     expect(el.querySelector('app-route-result-panel')).toBeNull();
   });
 
-  it('mientras cargan los avisos, el enlace a la lista no muestra «(0)»', async () => {
-    setup({ active: () => new Promise(() => undefined) });
+  it('el panel no lista los avisos ni enlaza a la lista: está en «Avisos» de la cabecera', async () => {
+    setup();
     const { el } = await render();
-    const link = [...el.querySelectorAll('a')].find((a) => a.getAttribute('href') === '/avisos')!;
-    expect(link.textContent!.trim()).toBe('Ver la lista de avisos');
+    expect(el.textContent).not.toContain('Avisos activos en el mapa');
+    expect(el.textContent).not.toContain('Ver la lista de avisos');
+    expect(el.querySelector('a[href="/avisos"]')).toBeNull();
   });
 
   it('carga los avisos activos y se los pasa a MapView', async () => {
@@ -265,24 +266,11 @@ describe('MapPage', () => {
     expect(stub.reports()).toEqual([activeReport]);
   });
 
-  it('el panel ya no tiene la lista y enlaza «Ver la lista de avisos (N)» a /avisos con N = usuarios + Ayuntamiento', async () => {
-    setup();
-    const { el } = await render();
-    expect(el.textContent).not.toContain('Avisos activos en el mapa');
-    expect(el.querySelector('app-active-reports')).toBeNull();
-    const link = [...el.querySelectorAll('a')].find((a) => a.textContent!.includes('Ver la lista de avisos'))!;
-    // 1 aviso de vecino + 1 obra del Ayuntamiento.
-    expect(link.textContent!.trim()).toBe('Ver la lista de avisos (2)');
-    expect(link.getAttribute('href')).toBe('/avisos');
-  });
-
   it('si active() falla, el mapa sigue usable y avisa "No se han podido cargar los avisos."', async () => {
     setup({ active: async () => { throw new Error('caído'); } });
     const { el } = await render();
     expect(el.textContent).toContain('No se han podido cargar los avisos.');
     expect(el.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(false);
-    const link = [...el.querySelectorAll('a')].find((a) => a.getAttribute('href') === '/avisos')!;
-    expect(link.textContent!.trim()).toBe('Ver la lista de avisos');
   });
 
   it('con ?lon=&lat= de Zaragoza centra el mapa en ese punto (enlace "Ver en el mapa")', async () => {

@@ -62,7 +62,7 @@ test('con el teclado, las flechas cambian de pestaña dos veces seguidas sin per
   await page.goto('/avisos');
   const usuarios = page.getByRole('tab', { name: /De usuarios/ });
   const ayto = page.getByRole('tab', { name: /Del Ayuntamiento/ });
-  await expect(usuarios).toHaveText('De usuarios (1)');
+  await expect(usuarios).toHaveAccessibleName('De usuarios (1)');
   await usuarios.focus();
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(/ver=ayuntamiento$/);

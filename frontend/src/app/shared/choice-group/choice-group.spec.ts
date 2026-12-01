@@ -61,4 +61,29 @@ describe('ChoiceGroup', () => {
     f.detectChanges();
     expect([...el.querySelectorAll<HTMLInputElement>('input[type="radio"]')].every((r) => r.disabled)).toBe(true);
   });
+
+  it('por defecto sigue segmented', async () => {
+    const { el } = await render();
+    expect(el.querySelector('.za-choice--tiles')).toBeNull();
+  });
+
+  it('layout tiles añade la clase de mosaico y el último impar ocupa dos columnas', () => {
+    @Component({
+      imports: [ChoiceGroup],
+      template: `<app-choice-group legend="L" name="t" layout="tiles" [options]="opts()" [(value)]="value" />`,
+    })
+    class Tiles {
+      opts = signal<ChoiceOption[]>([1, 2, 3].map((n) => ({ value: String(n), label: 'Op ' + n })));
+      value = signal('1');
+    }
+    const f = TestBed.createComponent(Tiles);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.za-choice--tiles')).not.toBeNull();
+    const wide = () => [...el.querySelectorAll('.za-choice__option')].map((o) => o.classList.contains('za-choice__option--wide'));
+    expect(wide()).toEqual([false, false, true]);
+    f.componentInstance.opts.set([1, 2, 3, 4].map((n) => ({ value: String(n), label: 'Op ' + n })));
+    f.detectChanges();
+    expect(wide()).toEqual([false, false, false, false]);
+  });
 });

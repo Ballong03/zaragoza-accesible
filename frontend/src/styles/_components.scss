@@ -478,3 +478,143 @@
     font-size: 0.98rem;
   }
 }
+
+// Formulario de ruta «Trayecto unido»: origen y destino en una tarjeta unidos por la ruta dorada.
+.za-trip {
+  position: relative;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--za-linea);
+  border-radius: 16px;
+  background: #fff;
+  // La ruta dorada entre las dos marcas.
+  &::before {
+    content: '';
+    position: absolute;
+    left: 21px;
+    top: 3.4rem;
+    bottom: 2.6rem;
+    border-left: 3px dotted var(--za-oro);
+  }
+}
+.za-trip__stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: end;
+  gap: 0 4px;
+  padding: 0.55rem 3.5rem 0.55rem 0.5rem;
+  & + & {
+    border-top: 1px solid var(--za-linea);
+  }
+  .form-label {
+    margin-bottom: 0;
+    font-size: 0.82rem;
+    color: var(--za-texto-suave);
+  }
+  .form-control {
+    padding: 0.15rem 0;
+    min-height: 36px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-weight: 600;
+    &:focus {
+      box-shadow: none;
+    }
+    &::placeholder {
+      font-weight: 400;
+    }
+  }
+}
+.za-trip__mark {
+  align-self: end;
+  justify-self: center;
+  margin-bottom: 12px;
+  &--origen {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--za-ebro);
+    box-shadow: 0 0 0 4px rgba(11, 95, 110, 0.15);
+  }
+  &--destino {
+    width: 20px;
+    height: 20px;
+    margin-bottom: 9px;
+    fill: var(--za-ladrillo);
+  }
+}
+.za-trip__swap {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--za-linea);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--za-ebro);
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  &:hover {
+    background: var(--za-cierzo);
+  }
+}
+.za-trip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+.za-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--za-linea);
+  border-radius: 999px;
+  background: var(--za-cierzo);
+  color: var(--za-tinta);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--za-ebro);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .za-chip__fill {
+    fill: var(--za-ebro);
+  }
+  &:hover {
+    border-color: var(--za-borde);
+    background: #fff;
+  }
+  &[aria-pressed='true'] {
+    background: var(--za-ebro);
+    border-color: var(--za-ebro);
+    color: #fff;
+    svg {
+      stroke: #fff;
+    }
+    .za-chip__fill {
+      fill: #fff;
+    }
+  }
+}

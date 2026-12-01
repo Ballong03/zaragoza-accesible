@@ -172,6 +172,13 @@ export class MapPage implements OnInit {
     (next === 'buscar' ? this.tabBuscar() : this.tabPreguntar()).nativeElement.focus();
   }
 
+  /** Intercambia origen y destino (la ruta mostrada deja de valer porque cambia la petición). */
+  protected swap(): void {
+    const from = this.from();
+    this.from.set(this.to());
+    this.to.set(from);
+  }
+
   /** Una ruta del asistente se pinta en el mapa y deja el buscador con el mismo origen, destino y perfil. */
   showAssistantRoute(e: AssistantRoute): void {
     this.error.set(null);

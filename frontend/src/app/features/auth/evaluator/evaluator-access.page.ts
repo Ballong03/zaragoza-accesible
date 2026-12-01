@@ -4,7 +4,7 @@ import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Spinner } from '../../../shared/spinner/spinner';
 
-/** Enlace de acceso para el evaluador: entra con la clave del enlace y va al Back-Office. */
+/** Enlace de acceso para el evaluador (/acceso-evaluador#clave=…): entra y va al Back-Office. */
 @Component({
   selector: 'app-evaluator-access-page',
   imports: [RouterLink, Spinner],
@@ -27,13 +27,15 @@ export class EvaluatorAccessPage {
   protected readonly error = signal<string | null>(null);
 
   constructor() {
-    const key = inject(ActivatedRoute).snapshot.queryParamMap.get('clave');
+    // La clave va tras «#» (no se envía a ningún servidor ni queda en sus registros).
+    const fragment = inject(ActivatedRoute).snapshot.fragment ?? '';
+    const key = new URLSearchParams(fragment).get('clave');
     if (!key) {
       this.error.set('Enlace de acceso no válido.');
       return;
     }
     // La clave sale de la barra de direcciones (y del historial) antes de usarla.
-    void this.router.navigate([], { queryParams: {}, replaceUrl: true }).then(() => this.enter(key));
+    void this.router.navigate([], { replaceUrl: true }).then(() => this.enter(key));
   }
 
   private async enter(key: string): Promise<void> {

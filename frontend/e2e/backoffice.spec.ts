@@ -163,9 +163,11 @@ test('un tipo con HTML en el nombre se ve como texto en el mapa y su lista', asy
   ).json();
   await page.request.post(`${API}/admin/reports/${rep.id}/accept`, { headers: auth, data: {} });
 
-  await page.goto('/');
-  // La lista de avisos activos está abierta por defecto.
+  // La lista de avisos está en la página «Avisos».
+  await page.goto('/avisos');
   await expect(page.getByRole('listitem').filter({ hasText: name })).toBeVisible();
+  await page.goto('/');
+  await expect(page.locator('app-map-view .report-marker').first()).toBeVisible();
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
 

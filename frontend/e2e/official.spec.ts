@@ -93,8 +93,10 @@ test('las obras del Ayuntamiento se ven sin encender nada, con borde oficial, y 
   await expect(popup).toContainText('CALLE ALFONSO I');
   await expect(popup).toContainText('Tramo: Entre Coso y Pilar');
   await expect(popup).toContainText('Fuente: Ayuntamiento de Zaragoza');
-  await expect(page.locator('app-active-reports')).toContainText('Ayuntamiento');
-  await expect(page.locator('app-active-reports')).toContainText('ALFONSO I, 10');
+  await page.goto('/avisos?ver=ayuntamiento');
+  const panel = page.getByRole('tabpanel');
+  await expect(panel).toContainText('Ayuntamiento');
+  await expect(panel).toContainText('ALFONSO I, 10');
 });
 
 test('una ruta que pasa por obras muestra la alerta en pantalla', async ({ page }) => {

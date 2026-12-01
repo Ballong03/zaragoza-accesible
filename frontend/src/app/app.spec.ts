@@ -105,6 +105,15 @@ describe('App (navegación según la sesión)', () => {
   const navText = (f: ReturnType<typeof TestBed.createComponent<App>>) =>
     (f.nativeElement as HTMLElement).querySelector('nav[aria-label="Principal"]')!.textContent!;
 
+  it('la cabecera tiene el enlace «Avisos» a /avisos justo después de «Mapa»', () => {
+    const f = TestBed.createComponent(App);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const links = [...el.querySelectorAll('nav[aria-label="Principal"] a')].map((a) => [a.textContent!.trim(), a.getAttribute('href')]);
+    const i = links.findIndex(([t]) => t === 'Mapa');
+    expect(links[i + 1]).toEqual(['Avisos', '/avisos']);
+  });
+
   it('sin sesión muestra "Iniciar sesión" y "Crear cuenta"', () => {
     const f = TestBed.createComponent(App);
     f.detectChanges();

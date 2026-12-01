@@ -52,6 +52,19 @@ describe('EvaluatorAccessPage', () => {
     expect(router.url).toBe('/acceso-evaluador');
   });
 
+  it('respeta los símbolos de la clave (+ / =) tal como los genera Render', async () => {
+    const login = setup(async () => ({}));
+    await open('/acceso-evaluador#clave=ab+c/d=e');
+    expect(login).toHaveBeenCalledWith('ab+c/d=e');
+  });
+
+  it('una clave con «%» mal formado se trata como enlace no válido', async () => {
+    const login = setup(async () => ({}));
+    const { el } = await open('/acceso-evaluador#clave=%E0%A4%A');
+    expect(login).not.toHaveBeenCalled();
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain('Enlace de acceso no válido.');
+  });
+
   it('sin clave no llama al servidor y dice que el enlace no es válido', async () => {
     const login = setup(async () => ({}));
     const { el } = await open('/acceso-evaluador');

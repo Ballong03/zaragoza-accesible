@@ -56,7 +56,7 @@ test('administración: panel, avisos, usuarios, tipos y perfiles sin violaciones
   }
 });
 
-test('solo con teclado: saltar al contenido, elegir origen y destino, calcular y leer los pasos', async ({ page }) => {
+test('solo con teclado: saltar al contenido, origen, destino, perfil, calcular y leer los pasos', async ({ page }) => {
   await mockMapApi(page, { status: 200, body: route('ok') });
   await page.goto('/');
   await page.keyboard.press('Tab');
@@ -65,9 +65,20 @@ test('solo con teclado: saltar al contenido, elegir origen y destino, calcular y
   await expect(page.locator('#contenido')).toBeFocused();
   await choosePlace(page, 'Origen', 'Plaza de España');
   await choosePlace(page, 'Destino', 'Plaza Aragón');
-  const calc = page.getByRole('button', { name: 'Calcular ruta' });
-  await calc.focus();
+  // Desde Destino, con Tab: intercambiar, fichas y el perfil elegido.
+  const checked = () => page.locator('input[name="perfil"]:checked').getAttribute('id');
+  const antes = await checked();
+  for (let i = 0; i < 10; i++) {
+    await page.keyboard.press('Tab');
+    if (await page.evaluate(() => (document.activeElement as HTMLInputElement).name === 'perfil')) break;
+  }
+  await page.keyboard.press('ArrowRight');
+  expect(await checked()).not.toBe(antes);
+  // Siguiente Tab: «Calcular ruta».
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Calcular ruta' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Tu ruta' })).toBeFocused();
+  await expect(page.locator('ol.za-route-list--steps li').first()).toBeVisible();
   expect(await serious(page)).toEqual([]);
 });

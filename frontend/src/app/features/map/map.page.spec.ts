@@ -251,6 +251,60 @@ describe('MapPage', () => {
     expect(el.querySelector('app-route-result-panel')).toBeNull();
   });
 
+  it('el botón Intercambiar cambia origen por destino y borra la ruta mostrada', async () => {
+    setup();
+    const { el, f, page, submit } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await submit();
+    expect(el.querySelector('app-route-result-panel')).not.toBeNull();
+    el.querySelector<HTMLButtonElement>('button[aria-label="Intercambiar origen y destino"]')!.click();
+    f.detectChanges();
+    expect(page.from()).toEqual(aragon);
+    expect(page.to()).toEqual(espana);
+    expect(el.querySelector('app-route-result-panel')).toBeNull();
+    expect(el.querySelector<HTMLInputElement>('#origen')!.value).toBe(aragon.label);
+  });
+
+  it('intercambiar con el destino vacío deja el origen vacío y pasa el valor al destino', async () => {
+    setup();
+    const { el, f, page } = await render();
+    page.from.set(espana);
+    f.detectChanges();
+    expect(el.querySelector<HTMLInputElement>('#origen')!.value).toBe(espana.label);
+    el.querySelector<HTMLButtonElement>('button[aria-label="Intercambiar origen y destino"]')!.click();
+    f.detectChanges();
+    expect(page.from()).toBeNull();
+    expect(page.to()).toEqual(espana);
+    expect(el.querySelector<HTMLInputElement>('#origen')!.value).toBe('');
+    expect(el.querySelector<HTMLInputElement>('#destino')!.value).toBe(espana.label);
+  });
+
+  it('las fichas dicen «Mi ubicación», «Origen en el mapa» y «Destino en el mapa»', async () => {
+    setup();
+    const { el } = await render();
+    const t = (id: string) => el.querySelector(`[data-testid="${id}"]`)!.textContent!.trim();
+    expect(t('usar-ubicacion')).toBe('Mi ubicación');
+    expect(t('elegir-origen')).toBe('Origen en el mapa');
+    expect(t('elegir-destino')).toBe('Destino en el mapa');
+    expect(el.querySelector('[data-testid="elegir-origen"] svg')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('origen y destino están en la tarjeta .za-trip con sus marcas', async () => {
+    setup();
+    const { el } = await render();
+    const trip = el.querySelector('.za-trip')!;
+    expect(trip.querySelector('#origen')).not.toBeNull();
+    expect(trip.querySelector('#destino')).not.toBeNull();
+    expect(trip.querySelectorAll('.za-trip__mark')).toHaveLength(2);
+  });
+
+  it('el perfil usa el mosaico (layout tiles)', async () => {
+    setup();
+    const { el } = await render();
+    expect(el.querySelector('app-choice-group .za-choice--tiles')).not.toBeNull();
+  });
+
   it('el panel no lista los avisos ni enlaza a la lista: está en «Avisos» de la cabecera', async () => {
     setup();
     const { el } = await render();

@@ -13,11 +13,11 @@ export interface ChoiceOption {
 @Component({
   selector: 'app-choice-group',
   template: `
-    <fieldset class="za-choice">
+    <fieldset class="za-choice" [class.za-choice--tiles]="layout() === 'tiles'">
       <legend class="za-choice__legend">{{ legend() }}</legend>
       <div class="za-choice__options">
-        @for (o of options(); track o.value) {
-          <div class="za-choice__option">
+        @for (o of options(); track o.value; let last = $last; let count = $count) {
+          <div class="za-choice__option" [class.za-choice__option--wide]="layout() === 'tiles' && last && count % 2 === 1">
             <input type="radio" class="za-choice__input" [id]="name() + '-' + o.value" [name]="name()"
                    [value]="o.value" [checked]="o.value === value()" [disabled]="disabled()" (change)="value.set(o.value)" />
             <label class="za-choice__label" [for]="name() + '-' + o.value">
@@ -55,9 +55,34 @@ export interface ChoiceOption {
       outline: 3px solid #000; box-shadow: 0 0 0 6px var(--za-focus);
     }
     .za-choice__input:disabled + .za-choice__label { opacity: 0.6; cursor: not-allowed; }
+
+    /* Mosaico de dos columnas: cada opción es una tarjeta; la elegida, en Ebro con la línea de oro. */
+    .za-choice--tiles .za-choice__options {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+      padding: 0; background: none; border: 0;
+    }
+    .za-choice--tiles .za-choice__option--wide { grid-column: 1 / -1; }
+    .za-choice--tiles .za-choice__label {
+      justify-content: flex-start; gap: 0.6rem; min-height: 56px; padding: 0.5rem 0.75rem;
+      text-align: left; line-height: 1.15; font-weight: 600;
+      background: #fff; border: 1px solid var(--za-linea); border-radius: 14px;
+    }
+    .za-choice--tiles .za-choice__label > span[aria-hidden] { font-size: 1.35rem; }
+    .za-choice--tiles .za-choice__label:hover { border-color: var(--za-borde); }
+    .za-choice--tiles .za-choice__input:checked + .za-choice__label {
+      outline: 0; border: 2px solid var(--za-ebro); background: #e7f1f2;
+      box-shadow: inset 0 -4px 0 var(--za-oro);
+    }
+    /* El foco del teclado cae en el radio elegido: debe verse también sobre la tarjeta elegida. */
+    .za-choice--tiles .za-choice__input:focus-visible + .za-choice__label {
+      outline: 3px solid #000; outline-offset: 2px;
+      box-shadow: 0 0 0 6px var(--za-focus), inset 0 -4px 0 var(--za-oro);
+    }
   `,
 })
 export class ChoiceGroup {
+  /** `segmented`: botones en fila (por defecto). `tiles`: mosaico de dos columnas. */
+  readonly layout = input<'segmented' | 'tiles'>('segmented');
   readonly legend = input.required<string>();
   /** `name` de los radios y prefijo de sus ids (`name-value`). */
   readonly name = input.required<string>();

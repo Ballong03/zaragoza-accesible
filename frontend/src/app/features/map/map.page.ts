@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { ReportsApiService } from '../../core/reports/reports-api.service';
 import type { PublicReport } from '../../core/reports/reports.models';
@@ -30,7 +30,6 @@ import { AssistantChat, type AssistantRoute } from './assistant-chat/assistant-c
 import { OfficialLayersPanel } from './official-layers/official-layers';
 import type { OfficialFeature, OfficialWork } from '../../core/official/official.models';
 import { OfficialWorksService } from '../../core/official/official-works.service';
-import { ActiveReportsList } from './active-reports/active-reports';
 import { MapView } from './map-view/map-view';
 import { PlaceAutocomplete } from './place-autocomplete/place-autocomplete';
 import { RouteResultPanel } from './route-result/route-result-panel';
@@ -40,7 +39,7 @@ const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe la dirección 
 
 @Component({
   selector: 'app-map-page',
-  imports: [Spinner, FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ActiveReportsList, ChoiceGroup, AssistantChat, OfficialLayersPanel],
+  imports: [Spinner, RouterLink, FormsModule, PlaceAutocomplete, MapView, RouteResultPanel, ChoiceGroup, AssistantChat, OfficialLayersPanel],
   templateUrl: './map.page.html',
   styleUrl: './map.page.scss',
 })

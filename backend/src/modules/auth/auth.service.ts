@@ -1,3 +1,4 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { users, type User } from '../../db/schema.js';
@@ -38,7 +39,16 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const INVALID_CREDENTIALS = 'Email o contraseña incorrectos';
 export const BLOCKED_MESSAGE = 'Tu cuenta está bloqueada';
 
-export async function register(db: Db, input: RegisterInput, secret: string): Promise<AuthResult> {
+const RESERVED_EMAIL = 'Ese email no está disponible.';
+
+export async function register(
+  db: Db,
+  input: RegisterInput,
+  secret: string,
+  reservedEmail?: string,
+): Promise<AuthResult> {
+  // El email de la cuenta de evaluación solo lo puede crear el enlace de acceso.
+  if (reservedEmail && input.email === reservedEmail) throw new HttpError(409, RESERVED_EMAIL);
   const passwordHash = await hashPassword(input.password);
   try {
     const [user] = await db
@@ -77,6 +87,7 @@ export async function loginWithGoogle(
   google: GoogleVerifier | null,
   credential: string,
   secret: string,
+  reservedEmail?: string,
 ): Promise<AuthResult & { created: boolean }> {
   if (!google) throw new HttpError(503, GOOGLE_UNAVAILABLE);
   let identity;
@@ -87,6 +98,7 @@ export async function loginWithGoogle(
   }
   if (!identity.emailVerified) throw new HttpError(401, GOOGLE_UNVERIFIED);
   const email = identity.email.trim().toLowerCase();
+  if (reservedEmail && email === reservedEmail) throw new HttpError(409, RESERVED_EMAIL);
   const { sub } = identity;
 
   const findOrMerge = async (): Promise<User | null> => {
@@ -129,6 +141,41 @@ export async function loginWithGoogle(
   }
   if (user!.blocked) throw new HttpError(403, BLOCKED_MESSAGE);
   return { token: signToken(user!.id, secret), user: toPublicUser(user!), created };
+}
+
+const EVALUATOR_INVALID = 'Enlace de acceso no válido.';
+const EVALUATOR_EXPIRED = 'Este enlace de acceso ha caducado.';
+
+/** Entrada del evaluador con la clave del enlace: crea (o reutiliza) su cuenta de administrador. */
+export async function loginAsEvaluator(
+  db: Db,
+  access: { key: string; until: Date; email: string } | undefined,
+  key: string,
+  secret: string,
+): Promise<AuthResult> {
+  if (!access) throw new HttpError(404, 'No encontrado');
+  const a = Buffer.from(key);
+  const b = Buffer.from(access.key);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) throw new HttpError(401, EVALUATOR_INVALID);
+  if (Date.now() > access.until.getTime()) throw new HttpError(410, EVALUATOR_EXPIRED);
+
+  let user = await db.query.users.findFirst({ where: eq(users.email, access.email) });
+  if (!user) {
+    // Contraseña aleatoria que nadie conoce: la base de datos exige contraseña o Google.
+    const passwordHash = await hashPassword(randomBytes(32).toString('hex'));
+    try {
+      [user] = await db
+        .insert(users)
+        .values({ name: 'Evaluación', email: access.email, passwordHash, role: 'admin' })
+        .returning();
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+      user = await db.query.users.findFirst({ where: eq(users.email, access.email) });
+    }
+  }
+  if (!user) throw new HttpError(500, 'No se ha podido crear la cuenta de evaluación');
+  if (user.blocked) throw new HttpError(403, BLOCKED_MESSAGE);
+  return { token: signToken(user.id, secret, access.until), user: toPublicUser(user) };
 }
 
 /** true si el token (con `iat` en segundos) se emitió antes de que se cerraran las sesiones. */

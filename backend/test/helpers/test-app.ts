@@ -13,8 +13,9 @@ export const TEST_PHOTOS_DIR = mkdtempSync(path.join(tmpdir(), 'za-fotos-'));
 
 export const TEST_JWT_SECRET = 'test-secret-'.padEnd(40, 'x');
 
-export function testConfig() {
+export function testConfig(extra: Record<string, string> = {}) {
   return loadConfig({
+    ...extra,
     DATABASE_URL: testDatabaseUrl(),
     JWT_SECRET: TEST_JWT_SECRET,
     ORS_API_KEY: 'test-ors-key',
@@ -27,12 +28,14 @@ export function testDatabaseUrl(): string {
   return process.env.TEST_DATABASE_URL ?? 'postgres://za:za@localhost:5432/zaragoza_test';
 }
 
-export async function makeTestApp(o: { ai?: AiProvider; google?: GoogleVerifier | null } = {}) {
+export async function makeTestApp(
+  o: { ai?: AiProvider; google?: GoogleVerifier | null; env?: Record<string, string> } = {},
+) {
   const db = await getTestDb();
   // Límite alto: las pruebas de auth hacen muchas peticiones; el límite se prueba aparte.
   return {
     app: createApp({
-      config: testConfig(),
+      config: testConfig(o.env),
       db,
       authRateLimit: 10_000,
       routeRateLimit: 10_000,

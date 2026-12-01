@@ -27,6 +27,7 @@ const google = fakeGoogle({
   noVerificado: ID({ sub: 'g-4', email: 'nv@gmail.com', emailVerified: false }),
   otroSub: ID({ sub: 'g-9' }),
   mayusculas: ID({ sub: 'g-5', email: '  Luis.Perez@Gmail.COM ' }),
+  evaluador: ID({ sub: 'g-ev', email: 'evaluador@zaragoza-a-paso.invalid' }),
   invalido: new Error('Wrong recipient, payload audience != requiredAudience'),
 });
 
@@ -220,6 +221,16 @@ describe('POST /api/auth/google', () => {
     const pw = await pwLogin('ana@gmail.com', 'cualquiera1');
     expect(pw.status).toBe(401);
     expect(pw.body.error).toBe('Email o contraseña incorrectos');
+  });
+
+  it('el email reservado del evaluador no entra con Google → 409', async () => {
+    const { app: conEval } = await makeTestApp({
+      google,
+      env: { EVALUATOR_ACCESS_KEY: 'k'.repeat(40), EVALUATOR_ACCESS_UNTIL: '2099-12-31' },
+    });
+    const r = await gLogin('evaluador', conEval);
+    expect(r.status).toBe(409);
+    expect(r.body.error).toBe('Ese email no está disponible.');
   });
 
   it('la base de datos exige contraseña o cuenta de Google', async () => {

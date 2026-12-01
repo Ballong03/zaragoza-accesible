@@ -28,5 +28,7 @@ export const googleLoginSchema = z.object({
   credential: z.string().min(1).max(4096),
 });
 
+export const evaluatorSchema = z.object({ key: z.string().min(1).max(512) });
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

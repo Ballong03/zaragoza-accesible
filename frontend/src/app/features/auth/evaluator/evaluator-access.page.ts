@@ -29,7 +29,13 @@ export class EvaluatorAccessPage {
   constructor() {
     // La clave va tras «#» (no se envía a ningún servidor ni queda en sus registros).
     const fragment = inject(ActivatedRoute).snapshot.fragment ?? '';
-    const key = new URLSearchParams(fragment).get('clave');
+    // Sin URLSearchParams: convertiría «+» en espacio y la clave de Render puede llevarlo.
+    let key: string | null = null;
+    try {
+      key = fragment.startsWith('clave=') ? decodeURIComponent(fragment.slice('clave='.length)) : null;
+    } catch {
+      key = null; // «%» mal formado: enlace no válido
+    }
     if (!key) {
       this.error.set('Enlace de acceso no válido.');
       return;

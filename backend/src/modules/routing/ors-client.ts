@@ -66,6 +66,10 @@ export function createOrsClient({
     if (res.ok && data) return data;
     if (res.status === 429) throw new OrsError('rate-limited', 'Cuota de ORS superada');
     if (res.status === 404 && data?.error?.code && NO_ROUTE_CODES.has(data.error.code)) {
+      // Diagnóstico: qué perfil y qué código (2009 sin ruta, 2010 sin punto cercano). Sin coordenadas ni
+      // mensaje de ORS, que llevaría la ubicación de la persona.
+      const profile = /\/directions\/([a-z-]+)\//.exec(url)?.[1] ?? '?';
+      console.warn(`ORS sin ruta (${profile}): código ${data.error.code}`);
       throw new OrsError('no-route', 'Sin ruta');
     }
     throw new OrsError('unavailable', `ORS respondió ${res.status}`);

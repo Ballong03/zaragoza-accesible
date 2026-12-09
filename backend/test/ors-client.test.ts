@@ -60,6 +60,21 @@ describe('createOrsClient', () => {
     expect(await kind(404, { error: { code: 2099 } })).toBe('unavailable');
   });
 
+  it('al no haber ruta anota el perfil y el código de ORS, sin coordenadas ni mensaje', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const msg =
+      'Could not find routable point within a radius of 100.0 meters of specified coordinate 1: -0.8803900 41.6572000.';
+    await createOrsClient({
+      ...base,
+      fetchFn: fakeFetch(404, { error: { code: 2010, message: msg } }),
+    })
+      .directions('wheelchair', body)
+      .catch(() => undefined);
+    expect(warn).toHaveBeenCalledWith('ORS sin ruta (wheelchair): código 2010');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('41.65');
+    warn.mockRestore();
+  });
+
   it('un error de red → unavailable', async () => {
     const fetchFn = vi.fn(async () => {
       throw new TypeError('fetch failed');

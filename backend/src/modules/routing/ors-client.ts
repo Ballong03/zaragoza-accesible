@@ -8,6 +8,8 @@ export class OrsError extends Error {
   constructor(
     public kind: OrsErrorKind,
     message: string,
+    /** Código de ORS cuando lo hay: 2009 = sin ruta (p. ej. punto en un trozo aislado), 2010 = sin punto cercano. */
+    public code?: number,
   ) {
     super(message);
   }
@@ -70,7 +72,7 @@ export function createOrsClient({
       // mensaje de ORS, que llevaría la ubicación de la persona.
       const profile = /\/directions\/([a-z-]+)\//.exec(url)?.[1] ?? '?';
       console.warn(`ORS sin ruta (${profile}): código ${data.error.code}`);
-      throw new OrsError('no-route', 'Sin ruta');
+      throw new OrsError('no-route', 'Sin ruta', data.error.code);
     }
     throw new OrsError('unavailable', `ORS respondió ${res.status}`);
   }

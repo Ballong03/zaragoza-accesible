@@ -62,6 +62,81 @@ describe('POST /api/routes', () => {
     ]);
   });
 
+  describe('punto en un trozo aislado del mapa de sillas (ORS 2009)', () => {
+    const isolated = new OrsError('no-route', 'Sin ruta', 2009);
+    const coords = (b: { options?: unknown }) =>
+      (b as { coordinates: [number, number][] }).coordinates;
+    const same = (c: [number, number] | undefined, p: { lon: number; lat: number }) =>
+      !!c && c[0] === p.lon && c[1] === p.lat;
+    const restrictedTo =
+      (p: { lon: number; lat: number }, end: 'first' | 'last') => (b: { options?: unknown }) => {
+        const c = coords(b);
+        return b.options && same(end === 'first' ? c[0] : c[c.length - 1], p) ? isolated : null;
+      };
+
+    it('si el destino cae en un trozo aislado, lo acerca por el camino a pie y da la ruta accesible avisando', async () => {
+      const { post, ors } = await setup(
+        { 'wheelchair+restr': ok, 'foot-walking': ok },
+        10_000,
+        false,
+        undefined,
+        restrictedTo(aragon, 'last'),
+      );
+      const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('ok');
+      expect(ors.calls.map((c) => [c.orsProfile, Boolean(c.body.options)])).toEqual([
+        ['wheelchair', true],
+        ['foot-walking', false],
+        ['wheelchair', true],
+      ]);
+      const moved = coords(ors.calls[2]!.body);
+      expect(same(moved[0], espana)).toBe(true);
+      expect(same(moved[1], aragon)).toBe(false);
+      const msgs = res.body.warnings.map((w: { message: string }) => w.message);
+      expect(
+        msgs.some((m: string) =>
+          /^La ruta accesible termina a \d+ m del punto que elegiste/.test(m),
+        ),
+      ).toBe(true);
+    });
+
+    it('si el aislado es el origen, se mueve solo el origen', async () => {
+      const { post, ors } = await setup(
+        { 'wheelchair+restr': ok, 'foot-walking': ok },
+        10_000,
+        false,
+        undefined,
+        restrictedTo(espana, 'first'),
+      );
+      const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+      expect(res.body.status).toBe('ok');
+      const last = coords(ors.calls[ors.calls.length - 1]!.body);
+      expect(same(last[0], espana)).toBe(false);
+      expect(same(last[1], aragon)).toBe(true);
+      const msgs = res.body.warnings.map((w: { message: string }) => w.message);
+      expect(
+        msgs.some((m: string) =>
+          /^La ruta accesible empieza a \d+ m del punto que elegiste/.test(m),
+        ),
+      ).toBe(true);
+    });
+
+    it('si acercar los puntos no basta, baja de nivel como antes', async () => {
+      const { post, ors } = await setup(
+        { 'foot-walking': withSteps },
+        10_000,
+        false,
+        undefined,
+        (b) => (b.options ? isolated : null),
+      );
+      const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
+      expect(res.body.status).toBe('fallback');
+      // 1 con el perfil + 1 a pie para acercar + 3 intentos acercando + silla básica + a pie.
+      expect(ors.calls).toHaveLength(7);
+    });
+  });
+
   it('los overrides del usuario llegan a ORS', async () => {
     const { post, ors } = await setup({ 'wheelchair+restr': ok });
     await post({

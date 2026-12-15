@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /cuenta
+Disallow: /acceso-evaluador
+
+Sitemap: https://zaragoza-a-paso.vercel.app/sitemap.xml

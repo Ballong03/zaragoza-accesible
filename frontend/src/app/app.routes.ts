@@ -11,7 +11,7 @@ import { NotFoundPage } from './features/not-found/not-found.page';
 import { PrivacyPage } from './features/privacy/privacy.page';
 
 export const routes: Routes = [
-  { path: '', component: MapPage, title: 'Zaragoza a Paso', data: { layout: 'full' } },
+  { path: '', component: MapPage, title: 'Zaragoza a Paso · Rutas a pie accesibles por Zaragoza', data: { layout: 'full' } },
   { path: 'avisos', component: AlertsPage, title: 'Avisos · Zaragoza a Paso' },
   { path: 'login', component: LoginPage, title: 'Iniciar sesión · Zaragoza a Paso' },
   { path: 'acceso-evaluador', component: EvaluatorAccessPage, title: 'Acceso para la evaluación · Zaragoza a Paso' },

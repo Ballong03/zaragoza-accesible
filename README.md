@@ -147,6 +147,16 @@ Solo para cuentas con rol de administrador:
 | **Tipos de aviso** | Crear, editar, desactivar y borrar (solo si no tienen avisos). Cada tipo indica si desvía las rutas y en qué radio |
 | **Perfiles** | Crear y editar los perfiles de movilidad (tipo de ruta, pendiente y bordillo máximos, rutas cortas). Siempre queda al menos uno activo |
 
+## Buscadores (SEO)
+
+Para que Google encuentre la web y el enlace se vea bien al compartirlo:
+
+- **`frontend/src/index.html`:** título, descripción, vista previa para redes (`og:*`) y datos estructurados (`WebApplication`). No cambian nada del funcionamiento.
+- **`frontend/public/robots.txt`:** deja leer todo menos `/admin`, `/cuenta` y `/acceso-evaluador`.
+- **`frontend/public/sitemap.xml`:** las páginas públicas. **Si creas una página pública nueva, añádela aquí** con una línea `<url><loc>…</loc></url>`.
+- **`frontend/public/og.png`:** la imagen de la vista previa (1200×630).
+- **Archivo de verificación de Google Search Console** (`frontend/public/google….html`): **no lo borres**; sin él, Search Console deja de reconocer la web.
+
 ## Estructura del proyecto
 
 ```

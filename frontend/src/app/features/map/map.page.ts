@@ -33,6 +33,7 @@ import { OfficialWorksService } from '../../core/official/official-works.service
 import { MapView } from './map-view/map-view';
 import { PlaceAutocomplete } from './place-autocomplete/place-autocomplete';
 import { RouteResultPanel } from './route-result/route-result-panel';
+import { IS_CRAWLER } from '../../core/startup/crawler';
 
 const OUTSIDE = 'El origen y el destino deben estar dentro de Zaragoza.';
 const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe la dirección o márcala en el mapa.';
@@ -45,6 +46,7 @@ const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe la dirección 
 })
 export class MapPage implements OnInit {
   private readonly api = inject(RoutingApiService);
+  private readonly crawler = inject(IS_CRAWLER);
   private readonly auth = inject(AuthService);
   private readonly reportsApi = inject(ReportsApiService);
   private readonly route = inject(ActivatedRoute);
@@ -119,7 +121,8 @@ export class MapPage implements OnInit {
         }
       }
     } catch (err) {
-      this.error.set(apiErrorMessage(err));
+      // A un buscador no se le enseña el error de carga inicial: ve el formulario sin él.
+      if (!this.crawler) this.error.set(apiErrorMessage(err));
     }
   }
 

@@ -2,15 +2,19 @@ import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/com
 import { inject, Injectable, signal } from '@angular/core';
 import { catchError, finalize, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { IS_CRAWLER } from '../startup/crawler';
 
 export type ServerStatus = 'ok' | 'waking' | 'down';
 export const WAKING_AFTER_MS = 3000;
 
 @Injectable({ providedIn: 'root' })
 export class ServerStatusService {
+  private readonly crawler = inject(IS_CRAWLER);
   private readonly _status = signal<ServerStatus>('ok');
   readonly status = this._status.asReadonly();
   set(s: ServerStatus): void {
+    // A los buscadores no se les enseña el aviso de servidor dormido o caído.
+    if (this.crawler && s !== 'ok') return;
     this._status.set(s);
   }
 }

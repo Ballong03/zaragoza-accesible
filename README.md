@@ -155,6 +155,7 @@ Para que Google encuentre la web y el enlace se vea bien al compartirlo:
 - **`frontend/public/robots.txt`:** deja leer todo menos `/admin`, `/cuenta` y `/acceso-evaluador`.
 - **`frontend/public/sitemap.xml`:** las páginas públicas. **Si creas una página pública nueva, añádela aquí** con una línea `<url><loc>…</loc></url>`.
 - **`frontend/public/og.png`:** la imagen de la vista previa (1200×630).
+- **Robots de buscadores** (`frontend/src/app/core/startup/crawler.ts`): no esperan a que despierte el servidor gratuito, así que para ellos no salen la pantalla de arranque ni los avisos de servidor caído; ven el mapa y el formulario. A las personas no les cambia nada.
 - **Archivo de verificación de Google Search Console** (`frontend/public/google….html`): **no lo borres**; sin él, Search Console deja de reconocer la web.
 
 ## Estructura del proyecto

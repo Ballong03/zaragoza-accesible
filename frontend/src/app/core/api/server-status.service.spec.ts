@@ -2,6 +2,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
+import { IS_CRAWLER } from '../startup/crawler';
 import { serverStatusInterceptor, ServerStatusService, WAKING_AFTER_MS } from './server-status.service';
 
 describe('ServerStatusService', () => {
@@ -52,6 +53,17 @@ describe('ServerStatusService', () => {
   it('no afecta a peticiones fuera de apiUrl', () => {
     http.get('https://otro.es/x').subscribe({ error: () => undefined });
     ctrl.expectOne('https://otro.es/x').error(new ProgressEvent('error'), { status: 0 });
+    expect(status.status()).toBe('ok');
+  });
+});
+
+describe('ServerStatusService con un robot de buscador', () => {
+  it('no muestra avisos de servidor dormido o caído', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: IS_CRAWLER, useValue: true }] });
+    const status = TestBed.inject(ServerStatusService);
+    status.set('waking');
+    expect(status.status()).toBe('ok');
+    status.set('down');
     expect(status.status()).toBe('ok');
   });
 });

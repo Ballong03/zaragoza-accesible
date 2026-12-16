@@ -3,6 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import type { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ownLoader } from '../api/loading';
+import { IS_CRAWLER } from './crawler';
 
 export type StartupState = 'checking' | 'waiting' | 'ready' | 'down';
 
@@ -31,6 +32,7 @@ export const DOWN_MESSAGE = 'No se puede conectar con el servidor.';
 @Injectable({ providedIn: 'root' })
 export class StartupService {
   private readonly http = inject(HttpClient);
+  private readonly crawler = inject(IS_CRAWLER);
 
   private readonly _state = signal<StartupState>('checking');
   private readonly shown = signal(false);
@@ -57,6 +59,11 @@ export class StartupService {
   private shownAt = 0;
 
   start(): void {
+    // Los buscadores no esperan a que despierte el servidor: ven la app directamente.
+    if (this.crawler) {
+      this._state.set('ready');
+      return;
+    }
     this.begin();
     this.later(SHOW_AFTER_MS, () => this.show());
   }

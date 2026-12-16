@@ -13,6 +13,7 @@ import type { PublicReport } from '../../core/reports/reports.models';
 import type { LonLat, Place, PublicProfile, RouteResult } from '../../core/routing/routing.models';
 import { MapPage } from './map.page';
 import { MapView } from './map-view/map-view';
+import { IS_CRAWLER } from '../../core/startup/crawler';
 
 @Component({ selector: 'app-map-view', template: '' })
 class MapViewStub {
@@ -408,5 +409,26 @@ describe('MapPage', () => {
     const { f } = await render();
     const stub = f.debugElement.query((d) => d.name === 'app-map-view').componentInstance as { officialWorks: () => unknown[] };
     expect(stub.officialWorks()).toEqual([officialWork]);
+  });
+});
+
+describe('MapPage sin servidor', () => {
+  const caido = () => {
+    const { api } = setup();
+    api.profiles.mockRejectedValue(new HttpErrorResponse({ status: 0 }));
+  };
+
+  it('a una persona le avisa de que no se puede conectar', async () => {
+    caido();
+    const { el } = await render();
+    expect(el.querySelector('.alert-danger')?.textContent).toContain('No se puede conectar con el servidor');
+  });
+
+  it('a un buscador le enseña el formulario sin el error', async () => {
+    caido();
+    TestBed.overrideProvider(IS_CRAWLER, { useValue: true });
+    const { el } = await render();
+    expect(el.querySelector('.alert-danger')).toBeNull();
+    expect(el.textContent).toContain('¿A dónde vas?');
   });
 });

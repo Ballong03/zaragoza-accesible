@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
 import { OWN_LOADER } from '../api/loading';
+import { IS_CRAWLER } from './crawler';
 import { StartupService } from './startup.service';
 
 const HEALTH = `${environment.apiUrl}/health`;
@@ -142,5 +143,23 @@ describe('StartupService', () => {
     advance(60_000);
     expect(s.progress()).toBeLessThanOrEqual(90);
     expect(s.progress()).toBeGreaterThan(80);
+  });
+});
+
+describe('StartupService con un robot de buscador', () => {
+  it('no comprueba el servidor ni muestra la pantalla de arranque', () => {
+    vi.useFakeTimers();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: IS_CRAWLER, useValue: true }],
+    });
+    const s = TestBed.inject(StartupService);
+    const http = TestBed.inject(HttpTestingController);
+    s.start();
+    http.expectNone(HEALTH);
+    vi.advanceTimersByTime(120_000);
+    expect(s.state()).toBe('ready');
+    expect(s.visible()).toBe(false);
+    http.verify();
+    vi.useRealTimers();
   });
 });

@@ -158,6 +158,10 @@ Para que Google encuentre la web y el enlace se vea bien al compartirlo:
 - **Robots de buscadores** (`frontend/src/app/core/startup/crawler.ts`): no esperan a que despierte el servidor gratuito, así que para ellos no salen la pantalla de arranque ni los avisos de servidor caído; ven el mapa y el formulario. A las personas no les cambia nada.
 - **Archivo de verificación de Google Search Console** (`frontend/public/google….html`): **no lo borres**; sin él, Search Console deja de reconocer la web.
 
+## Estadísticas de visitas
+
+Vercel Web Analytics cuenta las visitas (sin cookies). El script se carga solo en producción, desde `frontend/src/main.ts`. Los datos se ven en Vercel → proyecto `zaragoza-accesible` → **Analytics** (hay que tenerlo activado con **Enable**).
+
 ## Estructura del proyecto
 
 ```

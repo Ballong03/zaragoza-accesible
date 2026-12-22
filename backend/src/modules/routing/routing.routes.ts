@@ -6,7 +6,7 @@ import { parseBody } from '../../middleware/validate.js';
 import type { OrsClient, Place } from './ors-client.js';
 import { routeRequestSchema } from './routing.schemas.js';
 import { computeRoute, orsToHttpError, OUTSIDE_ZARAGOZA } from './routing.service.js';
-import { isInZaragoza } from './zaragoza.js';
+import { cleanPlaces, isInZaragoza, shortLabel } from './zaragoza.js';
 
 export function routingRoutes(deps: { db: Db; ors: OrsClient }): Router {
   const router = Router();
@@ -54,7 +54,7 @@ export function geocodeRoutes(deps: { ors: OrsClient }): Router {
       return;
     }
     try {
-      const places = (await deps.ors.autocomplete(q)).filter(isInZaragoza);
+      const places = cleanPlaces((await deps.ors.autocomplete(q)).filter(isInZaragoza));
       cache.delete(key);
       cache.set(key, { places, at: Date.now() });
       if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!);
@@ -68,7 +68,8 @@ export function geocodeRoutes(deps: { ors: OrsClient }): Router {
     const point = parseBody(reverseQuerySchema, req.query);
     if (!isInZaragoza(point)) throw new HttpError(400, OUTSIDE_ZARAGOZA);
     try {
-      res.json({ label: await deps.ors.reverse(point) });
+      const label = await deps.ors.reverse(point);
+      res.json({ label: label && shortLabel(label) });
     } catch (err) {
       throw orsToHttpError(err);
     }

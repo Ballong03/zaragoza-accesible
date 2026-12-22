@@ -31,8 +31,29 @@ describe('GET /api/geocode', () => {
     const res = await request(app).get('/api/geocode').query({ q: 'Aljafer' });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      results: [{ label: 'Palacio de la Aljafería, Zaragoza, España', lon: -0.8967, lat: 41.6565 }],
+      results: [{ label: 'Palacio de la Aljafería, Zaragoza', lon: -0.8967, lat: 41.6565 }],
     });
+  });
+
+  it('quita «, España», descarta las direcciones repetidas y devuelve como mucho 4', async () => {
+    const { app } = await setup((o) => {
+      o.places = [
+        { label: 'Calle de Ramiro I de Aragón, Zaragoza, España', lon: -0.9, lat: 41.65 },
+        { label: 'Calle de Ramiro I de Aragon, Zaragoza, España', lon: -0.9001, lat: 41.6501 },
+        { label: 'CALLE DE RAMIRO I DE ARAGÓN, Zaragoza, España', lon: -0.9002, lat: 41.6502 },
+        { label: 'Plaza de España, Zaragoza, España', lon: -0.88, lat: 41.65 },
+        { label: 'Calle A, Zaragoza, España', lon: -0.88, lat: 41.65 },
+        { label: 'Calle B, Zaragoza, España', lon: -0.88, lat: 41.65 },
+        { label: 'Calle C, Zaragoza, España', lon: -0.88, lat: 41.65 },
+      ];
+    });
+    const res = await request(app).get('/api/geocode').query({ q: 'Ramiro' });
+    expect(res.body.results.map((r: { label: string }) => r.label)).toEqual([
+      'Calle de Ramiro I de Aragón, Zaragoza',
+      'Plaza de España, Zaragoza',
+      'Calle A, Zaragoza',
+      'Calle B, Zaragoza',
+    ]);
   });
 
   it('con menos de 3 caracteres responde [] sin llamar a ORS', async () => {
@@ -88,9 +109,9 @@ describe('caché del buscador', () => {
 });
 
 describe('GET /api/geocode/reverse', () => {
-  it('devuelve la etiqueta, o null si ORS no encuentra nada', async () => {
+  it('devuelve la etiqueta sin «, España», o null si ORS no encuentra nada', async () => {
     const { app } = await setup((o) => {
-      o.reverseLabel = 'Basílica del Pilar, Zaragoza';
+      o.reverseLabel = 'Basílica del Pilar, Zaragoza, España';
     });
     const res = await request(app)
       .get('/api/geocode/reverse')

@@ -101,7 +101,8 @@ export function createOrsClient({
           'boundary.rect.min_lat': ZARAGOZA_BBOX.minLat,
           'boundary.rect.max_lon': ZARAGOZA_BBOX.maxLon,
           'boundary.rect.max_lat': ZARAGOZA_BBOX.maxLat,
-          size: 5,
+          // Se piden más de las que se enseñan: luego se quitan las repetidas.
+          size: 10,
           lang: 'es',
         }),
       );

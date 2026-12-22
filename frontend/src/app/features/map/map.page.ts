@@ -54,6 +54,8 @@ export class MapPage implements OnInit {
   private readonly panel = viewChild(RouteResultPanel);
   private readonly tabBuscar = viewChild.required<ElementRef<HTMLButtonElement>>('tabBuscar');
   private readonly tabPreguntar = viewChild.required<ElementRef<HTMLButtonElement>>('tabPreguntar');
+  private readonly chipOrigen = viewChild.required<ElementRef<HTMLButtonElement>>('chipOrigen');
+  private readonly chipDestino = viewChild.required<ElementRef<HTMLButtonElement>>('chipDestino');
   /** Pestaña del panel: buscador clásico o asistente (§7.2). */
   protected readonly mode = signal<'buscar' | 'preguntar'>('buscar');
   /** Capas del Ayuntamiento encendidas, con sus puntos (§8.3). */
@@ -128,6 +130,13 @@ export class MapPage implements OnInit {
 
   protected pickOnMap(mode: 'from' | 'to'): void {
     this.pickMode.set(this.pickMode() === mode ? null : mode);
+  }
+
+  /** «Cancelar» desaparece al pulsarlo: el foco vuelve a la ficha que activó el modo. */
+  protected cancelPick(): void {
+    const mode = this.pickMode();
+    this.pickMode.set(null);
+    (mode === 'from' ? this.chipOrigen() : this.chipDestino()).nativeElement.focus();
   }
 
   async onPicked(p: LonLat): Promise<void> {

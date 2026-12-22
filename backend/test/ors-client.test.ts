@@ -118,7 +118,7 @@ describe('createOrsClient', () => {
       'boundary.rect.min_lat': '41.45',
       'boundary.rect.max_lon': '-0.7',
       'boundary.rect.max_lat': '41.8',
-      size: '5',
+      size: '10',
       lang: 'es',
     });
     expect(places[0]).toEqual({

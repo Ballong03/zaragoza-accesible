@@ -1,13 +1,15 @@
 import { Component, inject } from '@angular/core';
 import type { PublicUser } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { AccountSummary } from './account-summary/account-summary';
+import { DeleteAccount } from './delete-account/delete-account';
 import { MobilitySettingsForm } from './mobility-settings/mobility-settings';
 import { MyReports } from './my-reports/my-reports';
 import { MySavedPlaces } from './saved-places/saved-places';
 
 @Component({
   selector: 'app-account-page',
-  imports: [MobilitySettingsForm, MySavedPlaces, MyReports],
+  imports: [AccountSummary, MobilitySettingsForm, MySavedPlaces, MyReports, DeleteAccount],
   host: { class: 'd-block za-page-narrow' },
   template: `
     <h1 class="mb-4">Mi cuenta</h1>
@@ -24,9 +26,11 @@ import { MySavedPlaces } from './saved-places/saved-places';
           <dd class="col-sm-9 mb-0">{{ methods(u.loginMethods) }}</dd>
         </dl>
       </div>
+      <app-account-summary />
       <app-mobility-settings />
       <app-my-saved-places />
       <app-my-reports />
+      <app-delete-account />
     }
   `,
 })

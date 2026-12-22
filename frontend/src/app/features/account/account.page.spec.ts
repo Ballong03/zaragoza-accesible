@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { AccountService } from '../../core/account/account.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { AccountPage } from './account.page';
 
@@ -8,6 +9,7 @@ describe('AccountPage', () => {
     TestBed.configureTestingModule({
       imports: [AccountPage],
       providers: [
+        { provide: AccountService, useValue: { stats: () => new Promise(() => undefined) } },
         {
           provide: AuthService,
           useValue: {
@@ -34,6 +36,7 @@ describe('AccountPage', () => {
       TestBed.configureTestingModule({
         imports: [AccountPage],
         providers: [
+          { provide: AccountService, useValue: { stats: () => new Promise(() => undefined) } },
           {
             provide: AuthService,
             useValue: {

@@ -117,3 +117,18 @@ chat; no se sabe qué es hasta usarlo.
 
 Decisiones mías (Claude): `showModal()` también en escritorio, por el foco atrapado y Escape gratis; el fondo es
 transparente para seguir viendo el mapa. Las preguntas de ejemplo son fijas (no dependen de la IA).
+
+## Entrega 5 — Mi cuenta: resumen y «Borrar mi cuenta»
+
+Decisión de Diego: **no se guardan las rutas** (la política de privacidad lo promete), así que no hay «N rutas, X km».
+El resumen usa lo que ya existe.
+
+- **«Lo que has aportado»** (`GET /api/me/stats`): avisos enviados, ya resueltos y lugares guardados en tres cifras,
+  una frase («De tus 4 avisos: 2 ya están resueltos, 1 está publicado y 1 espera revisión.»; sin avisos, «sé el
+  primero en avisar») y «Tienes cuenta desde el …».
+- **«Borrar mi cuenta»** (`DELETE /api/me`, cuerpo `{ deleteReports?: boolean }`): sección al final de «Mi cuenta» con
+  botón que abre un `<dialog>` de confirmación como los demás. Se borran cuenta, perfil de movilidad y lugares
+  (cascade); los avisos quedan sin dueño (`user_id` a null) o, si marcas «Borrar también mis avisos», se borran con
+  sus fotos. Después se cierra la sesión y se va al mapa con el aviso «Tu cuenta se ha borrado…» enfocado.
+- La última cuenta de administración no se puede borrar (409, con el motivo en el diálogo).
+- La política de privacidad dice ahora que puedes borrarla tú desde «Mi cuenta».

@@ -136,6 +136,12 @@ export class MapPage implements OnInit {
   );
 
   constructor() {
+    // Aviso que trae la navegación (p. ej. «Tu cuenta se ha borrado»): se muestra y recibe el foco.
+    const incoming = (typeof history !== 'undefined' ? (history.state as { notice?: unknown } | null) : null)?.notice;
+    if (typeof incoming === 'string') {
+      this.notice.set(incoming);
+      afterNextRender(() => this.noticeEl()?.nativeElement.focus(), { injector: this.injector });
+    }
     // Sin ruta para lo que hay en el formulario no hay vista «Tu ruta»: si luego llega una sola, no salta a ella.
     effect(() => {
       if (!this.shownResult()) untracked(() => this.routeView.set(false));

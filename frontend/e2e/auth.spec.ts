@@ -86,3 +86,35 @@ for (const ruta of ['/login', '/registro']) {
   });
 }
 
+
+test('«Mi cuenta» resume lo aportado y «Borrar mi cuenta» pide confirmar, borra y no deja volver a entrar', async ({ page }) => {
+  const email = nuevoEmail();
+  await page.goto('/registro');
+  await page.getByLabel('Nombre').fill('Pilar');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Contraseña').fill('contraseña1');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await expect(page.getByRole('region', { name: 'Lo que has aportado' })).toContainText('sé el primero en avisar');
+
+  const abrir = page.getByRole('button', { name: 'Borrar mi cuenta' });
+  await abrir.click();
+  const dialog = page.getByRole('dialog', { name: '¿Borrar tu cuenta?' });
+  await expect(dialog).toBeVisible();
+  // Escape cancela y el foco vuelve al botón.
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(abrir).toBeFocused();
+
+  await abrir.click();
+  await dialog.getByRole('button', { name: 'Sí, borrar mi cuenta' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText('Tu cuenta se ha borrado. Gracias por usar Zaragoza a Paso.')).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible();
+
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Contraseña').fill('contraseña1');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+});

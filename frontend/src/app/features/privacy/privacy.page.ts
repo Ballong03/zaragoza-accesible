@@ -64,8 +64,9 @@ const CONTACT = 'diegoballonga@gmail.com';
 
       <h2>Cuánto tiempo los guardamos</h2>
       <p>
-        Mientras tengas la cuenta. Si pides que se borre, se borran tu cuenta y tu perfil de
-        movilidad. Tus avisos quedan sin ningún dato tuyo, o se borran también si así lo pides.
+        Mientras tengas la cuenta. Puedes borrarla cuando quieras desde «Mi cuenta», con «Borrar mi
+        cuenta»: se borran tu cuenta, tu perfil de movilidad y tus lugares guardados. Tus avisos quedan
+        sin ningún dato tuyo, o se borran también, con sus fotos, si lo marcas al borrar.
       </p>
 
       <h2>Tus derechos</h2>

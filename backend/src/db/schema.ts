@@ -49,6 +49,8 @@ export interface ProfileSettings {
   maxInclinePct?: number;
   maxKerbM?: number;
   preference?: 'recommended' | 'shortest';
+  /** Ritmo medio del perfil en km/h: el tiempo de la ruta es distancia ÷ velocidad. */
+  speedKmh?: number;
 }
 
 export interface MobilityOverrides {

@@ -1,3 +1,4 @@
+import type { OfficialWorkOnRoute } from './route-analysis.js';
 import { and, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { officialFeatures } from '../../db/schema.js';
@@ -142,12 +143,13 @@ export async function officialWorksNearRoute(
   line: [number, number][],
   /** Obras cuyas zonas sí se enviaron a ORS (la ruta ya las respeta): no se avisan. */
   avoidedWorkIds: number[] = [],
-): Promise<{ title: string; address: string | null; tramo: string | null }[]> {
+): Promise<OfficialWorkOnRoute[]> {
   if (line.length < 2) return [];
   const route = sql`ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify({ type: 'LineString', coordinates: line })}), 4326)::geography`;
   const shape = sql`${workShape()}::geography`;
   const rows = await db
     .select({
+      sourceId: officialFeatures.sourceId,
       title: officialFeatures.title,
       address: officialFeatures.address,
       tramo: sql<string | null>`${officialFeatures.properties}->>'tramo'`,
@@ -161,5 +163,5 @@ export async function officialWorksNearRoute(
       ),
     )
     .orderBy(officialFeatures.id);
-  return rows;
+  return rows.map(({ sourceId, ...w }) => ({ id: `zgz-${sourceId}`, ...w }));
 }

@@ -25,8 +25,44 @@ describe('toRouteResult', () => {
       name: expect.any(String),
       distanceM: expect.any(Number),
       durationS: expect.any(Number),
+      type: expect.any(Number),
+      at: [expect.any(Number), expect.any(Number)],
     });
     expect(r.warnings).toEqual([]);
+  });
+
+  it('cada paso lleva la maniobra de ORS y el punto donde empieza', () => {
+    const r = toRouteResult(withSteps, { profileSlug: 'carrito', status: 'fallback' });
+    const raw = withSteps.features[0]!.properties.segments[0]!.steps;
+    expect(r.steps[0]!.type).toBe(11);
+    expect(r.steps[1]!.type).toBe(0);
+    const g = withSteps.features[0]!.geometry.coordinates;
+    expect(r.steps[1]!.at).toEqual(g[raw[1]!.way_points![0]]);
+  });
+
+  it('sitúa cada tramo de escaleras: punto de inicio, metros y paso en el que está', () => {
+    const r = toRouteResult(withSteps, { profileSlug: 'carrito', status: 'fallback' });
+    const g = withSteps.features[0]!.geometry.coordinates;
+    const raw = withSteps.features[0]!.properties.segments[0]!.steps;
+    expect(r.stairs).toHaveLength(1);
+    const s = r.stairs[0]!;
+    expect(s.at).toEqual(g[14]);
+    expect(s.distanceM).toBeGreaterThan(5);
+    expect(s.distanceM).toBeLessThan(40);
+    const step = raw[s.stepIndex]!;
+    expect(step.way_points![0]).toBeLessThanOrEqual(14);
+    expect(step.way_points![1]).toBeGreaterThan(14);
+  });
+
+  it('sin escaleras, stairs está vacío', () => {
+    expect(toRouteResult(ok, { profileSlug: 'silla-ruedas', status: 'ok' }).stairs).toEqual([]);
+  });
+
+  it('con la velocidad del perfil, la duración es distancia ÷ velocidad (a 3,6 km/h, 1 m/s)', () => {
+    const r = toRouteResult(ok, { profileSlug: 'silla-ruedas', status: 'ok', speedKmh: 3.6 });
+    expect(r.durationS).toBeCloseTo(r.distanceM, 5);
+    const sum = r.steps.reduce((t, st) => t + st.durationS, 0);
+    expect(sum).toBeCloseTo(r.distanceM, 0);
   });
 
   it('suma los metros de escaleras (waytype 8) en un aviso "steps"', () => {

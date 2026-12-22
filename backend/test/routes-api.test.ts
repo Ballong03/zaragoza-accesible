@@ -47,6 +47,8 @@ describe('POST /api/routes', () => {
     expect(res.body.steps.length).toBeGreaterThan(0);
     expect(res.body.dataNotice).toMatch(/^Ruta calculada con datos de OpenStreetMap/);
     expect(ors.calls).toHaveLength(1);
+    // El tiempo va al ritmo del perfil (silla: 3,5 km/h).
+    expect(res.body.durationS).toBeCloseTo(res.body.distanceM / (3.5 / 3.6), 3);
   });
 
   it('sin ruta de silla → wheelchair-basic → walking → status fallback con aviso de escaleras', async () => {
@@ -441,7 +443,12 @@ describe('con obras del Ayuntamiento', () => {
     expect(polygons(ors.calls[1]!.body)).toBe(1);
     expect(res.body.status).toBe('ok');
     expect(res.body.officialWorksOnRoute).toEqual([
-      { title: 'CALLE DEL CARMEN', address: 'CARMEN, 10', tramo: 'Entre Hernán Cortés y Sagasta' },
+      {
+        id: 'zgz-o1',
+        title: 'CALLE DEL CARMEN',
+        address: 'CARMEN, 10',
+        tramo: 'Entre Hernán Cortés y Sagasta',
+      },
     ]);
   });
 
@@ -491,7 +498,7 @@ describe('con obras del Ayuntamiento', () => {
     const res = await post({ from: espana, to: aragon, profile: 'silla-ruedas' });
     expect(ors.calls).toHaveLength(1);
     expect(res.body.officialWorksOnRoute).toEqual([
-      { title: 'PLAZA DE ESPAÑA', address: 'PZA. ESPAÑA, 1', tramo: null },
+      { id: 'zgz-origen', title: 'PLAZA DE ESPAÑA', address: 'PZA. ESPAÑA, 1', tramo: null },
     ]);
   });
 

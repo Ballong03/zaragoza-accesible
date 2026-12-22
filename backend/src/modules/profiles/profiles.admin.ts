@@ -15,6 +15,11 @@ export type AdminProfile = MobilityProfile & { usersCount: number };
 const settingsSchema = overridesSchema.extend({
   orsProfile: z.enum(['wheelchair', 'foot-walking'], { error: 'Tipo de ruta no válido' }),
   preference: z.enum(['recommended', 'shortest']).optional(),
+  speedKmh: z
+    .number({ error: 'La velocidad debe ser un número' })
+    .min(1, { error: 'La velocidad debe estar entre 1 y 8 km/h' })
+    .max(8, { error: 'La velocidad debe estar entre 1 y 8 km/h' })
+    .optional(),
 });
 const fields = {
   name: z.string().trim().min(2, { error: 'El nombre debe tener entre 2 y 50 caracteres' }).max(50),
@@ -46,7 +51,11 @@ const LAST_ACTIVE = 'Debe quedar al menos un perfil activo.';
 /** Para un perfil a pie no tienen sentido los límites de pendiente y bordillo. */
 const clean = (s: z.infer<typeof settingsSchema>) =>
   s.orsProfile === 'foot-walking'
-    ? { orsProfile: s.orsProfile, ...(s.preference ? { preference: s.preference } : {}) }
+    ? {
+        orsProfile: s.orsProfile,
+        ...(s.preference ? { preference: s.preference } : {}),
+        ...(s.speedKmh ? { speedKmh: s.speedKmh } : {}),
+      }
     : s;
 
 async function withCounts(db: Db, id?: number): Promise<AdminProfile[]> {

@@ -71,6 +71,7 @@ export async function computeRoute(
         const geojson = await deps.ors.directions(orsProfile, body);
         const result = toRouteResult(geojson, {
           profileSlug: profile.slug,
+          speedKmh: profile.settings.speedKmh,
           status: i === 0 ? 'ok' : 'fallback',
           maxInclinePct: i === 0 ? undefined : maxInclinePct,
         });
@@ -151,6 +152,7 @@ export async function computeRoute(
       const geojson = await deps.ors.directions(orsProfile, body);
       const result = toRouteResult(geojson, {
         profileSlug: profile.slug,
+        speedKmh: profile.settings.speedKmh,
         status: 'fallback',
         maxInclinePct,
       });
@@ -217,7 +219,11 @@ async function routeFromNearbyPoints(
     );
     try {
       const geojson = await deps.ors.directions(orsProfile, body);
-      const result = toRouteResult(geojson, { profileSlug: profile.slug, status: 'ok' });
+      const result = toRouteResult(geojson, {
+        profileSlug: profile.slug,
+        speedKmh: profile.settings.speedKmh,
+        status: 'ok',
+      });
       const startM = Math.round(distanceM(req.from, from));
       const endM = Math.round(distanceM(req.to, to));
       const notes: string[] = [];

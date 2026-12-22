@@ -30,9 +30,14 @@ describe('GET /api/profiles', () => {
       orsProfile: 'wheelchair',
       maxInclinePct: 6,
       maxKerbM: 0.03,
+      speedKmh: 3.5,
     });
     expect(res.body.profiles[2].settings.preference).toBe('shortest');
-    expect(res.body.profiles[4].settings).toEqual({ orsProfile: 'foot-walking' });
+    expect(res.body.profiles[4].settings).toEqual({ orsProfile: 'foot-walking', speedKmh: 3.5 });
+    // Ritmo de cada perfil (migración 0009).
+    expect(
+      res.body.profiles.map((p: { settings: { speedKmh: number } }) => p.settings.speedKmh),
+    ).toEqual([3.5, 4, 3, 2.5, 3.5]);
   });
 
   it('no incluye perfiles inactivos', async () => {

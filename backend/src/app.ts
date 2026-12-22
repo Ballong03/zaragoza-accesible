@@ -54,6 +54,9 @@ export interface AppDeps {
 
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
 
+/** Proxies de confianza delante del back en producción: Vercel y Render. */
+export const TRUSTED_PROXY_HOPS = 2;
+
 export function createApp({
   config,
   db,
@@ -69,8 +72,10 @@ export function createApp({
 }: AppDeps): express.Express {
   const app = express();
   app.disable('x-powered-by');
-  // Render (y casi cualquier hosting) pone un proxy delante: así req.ip es la IP real del cliente.
-  if (config.nodeEnv === 'production') app.set('trust proxy', 1);
+  // En producción hay dos proxies delante: Vercel (la web reenvía /api/* aquí; ver frontend/vercel.json)
+  // y el de Render. Con 2 saltos, req.ip es la IP real del visitante y los límites de peticiones
+  // cuentan a cada persona por separado, no a todas juntas como si fueran «Vercel».
+  if (config.nodeEnv === 'production') app.set('trust proxy', TRUSTED_PROXY_HOPS);
 
   // Frena el ataque por fuerza bruta a contraseñas y evita saturar la instancia con bcrypt.
   const authLimiter = rateLimit({

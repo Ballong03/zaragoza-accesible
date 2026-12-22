@@ -94,8 +94,8 @@
     stroke-linejoin: round;
   }
   &[aria-pressed='true'] {
-    background: var(--za-ladrillo);
-    border-color: var(--za-ladrillo);
+    background: var(--za-ladrillo-fondo);
+    border-color: var(--za-ladrillo-fondo);
     color: #fff;
   }
   &--enviar {

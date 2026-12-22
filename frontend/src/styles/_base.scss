@@ -16,6 +16,7 @@
   --za-tinta-fondo: #{$za-tinta};
   --za-aviso-fondo: #fff8e6;
   --za-ladrillo-claro: #fbeee8;
+  --za-ladrillo-fondo: #{$za-ladrillo};
   --za-verde-claro: #e3f1e7;
   --za-neutro-fondo: #e6eaed;
 }
@@ -47,10 +48,45 @@
   --bs-link-hover-color: #9adbe6;
   --bs-link-hover-color-rgb: 154, 219, 230;
 
-  .form-control,
-  .form-select,
-  .form-check-input {
+  .form-control:not(.is-invalid),
+  .form-select:not(.is-invalid),
+  .form-check-input:not(.is-invalid) {
     border-color: var(--za-borde);
+  }
+  // Campos con error: borde e icono en ladrillo claro (el icono compilado es oscuro).
+  --bs-form-invalid-color: var(--za-ladrillo);
+  --bs-form-invalid-border-color: var(--za-ladrillo);
+  .form-control.is-invalid,
+  .form-select.is-invalid {
+    border-color: var(--za-ladrillo);
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23f29a7a'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23f29a7a' stroke='none'/%3e%3c/svg%3e");
+  }
+  .text-success {
+    color: var(--za-verde) !important;
+  }
+  .btn-outline-success {
+    --bs-btn-color: var(--za-verde);
+    --bs-btn-border-color: var(--za-verde);
+    --bs-btn-hover-color: #12171f;
+    --bs-btn-hover-bg: var(--za-verde);
+    --bs-btn-hover-border-color: var(--za-verde);
+    --bs-btn-active-color: #12171f;
+    --bs-btn-active-bg: var(--za-verde);
+    --bs-btn-disabled-color: var(--za-verde);
+    --bs-btn-disabled-border-color: var(--za-verde);
+  }
+  // Paneles flotantes: la sombra no se ve sobre fondo oscuro; un borde los separa del mapa.
+  .za-float,
+  .za-dialog,
+  .za-chat-window,
+  .za-fab {
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+  .za-float {
+    border: 1px solid var(--za-linea);
+  }
+  .table {
+    --bs-table-bg: transparent;
   }
   .btn-outline-primary {
     --bs-btn-color: var(--za-ebro);
@@ -102,6 +138,18 @@
   }
   .leaflet-bar a {
     border-bottom-color: var(--za-linea);
+  }
+  .leaflet-bar a.leaflet-disabled {
+    background: var(--za-cierzo);
+    color: var(--za-texto-suave);
+  }
+  .leaflet-container {
+    background: #2b3445;
+  }
+  .leaflet-tooltip {
+    background: var(--za-superficie);
+    color: var(--za-tinta);
+    border-color: var(--za-linea);
   }
   .leaflet-control-attribution a,
   .leaflet-container a.leaflet-popup-close-button {

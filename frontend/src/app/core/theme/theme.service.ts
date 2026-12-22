@@ -28,6 +28,12 @@ export class ThemeService {
 
   constructor() {
     effect(() => this.doc.documentElement.setAttribute('data-bs-theme', this.theme()));
+    // Mientras no elijas, sigue al sistema también si cambia con la página abierta.
+    if (typeof matchMedia === 'function') {
+      matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', (e) => {
+        if (!saved()) this.theme.set(e.matches ? 'dark' : 'light');
+      });
+    }
   }
 
   toggle(): void {

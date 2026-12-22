@@ -9,8 +9,12 @@ describe('ThemeService', () => {
     document.documentElement.removeAttribute('data-bs-theme');
   });
   const darkSystem = (dark: boolean) => {
-    globalThis.matchMedia = ((q: string) => ({ matches: dark && q.includes('dark') })) as unknown as typeof matchMedia;
+    globalThis.matchMedia = ((q: string) => ({
+      matches: dark && q.includes('dark'),
+      addEventListener: (_: string, cb: (e: { matches: boolean }) => void) => (onChange = cb),
+    })) as unknown as typeof matchMedia;
   };
+  let onChange: ((e: { matches: boolean }) => void) | null = null;
   const make = () => {
     TestBed.resetTestingModule();
     const s = TestBed.inject(ThemeService);
@@ -24,6 +28,16 @@ describe('ThemeService', () => {
     expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark');
     darkSystem(false);
     expect(make().theme()).toBe('light');
+  });
+
+  it('sin elección, si el sistema cambia con la página abierta, cambia también; con elección, no', () => {
+    darkSystem(false);
+    const s = make();
+    onChange!({ matches: true });
+    expect(s.theme()).toBe('dark');
+    s.toggle();
+    onChange!({ matches: true });
+    expect(s.theme()).toBe('light');
   });
 
   it('lo elegido se guarda y manda sobre el sistema', () => {

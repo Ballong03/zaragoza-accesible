@@ -25,6 +25,14 @@ test('sigue al sistema y «Modo oscuro» lo cambia y lo recuerda', async ({ page
   await expect(page.getByRole('button', { name: 'Modo oscuro' })).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('tema.js se carga también al abrir una ruta anidada (si no, la página destella en claro)', async ({ page }) => {
+  const res = page.waitForResponse((r) => r.url().endsWith('/tema.js'));
+  await page.goto('/admin/avisos');
+  const r = await res;
+  expect(new URL(r.url()).pathname).toBe('/tema.js');
+  expect(r.headers()['content-type']).toContain('javascript');
+});
+
 test('mapa, ruta, asistente, avisos, acceso y privacidad sin violaciones serias en oscuro', async ({ page }) => {
   await mockMapApi(page, { status: 200, body: { ...route('fallback'), stairs: [{ at: [-0.8834, 41.6505], distanceM: 6, stepIndex: 0 }] } });
   await page.goto('/');

@@ -132,6 +132,8 @@
 
 .za-dialog {
   border: 0;
+  background: var(--za-superficie);
+  color: var(--za-tinta);
   border-radius: 18px;
   padding: 1.5rem;
   max-width: min(560px, calc(100vw - 2rem));
@@ -376,7 +378,7 @@
   display: block;
   height: 14px;
   border-radius: 7px;
-  background: linear-gradient(90deg, #e6e9ed 25%, #f4f6f8 50%, #e6e9ed 75%);
+  background: linear-gradient(90deg, var(--za-neutro-fondo) 25%, var(--za-cierzo) 50%, var(--za-neutro-fondo) 75%);
   background-size: 300% 100%;
   animation: za-shine 1.4s linear infinite;
 }

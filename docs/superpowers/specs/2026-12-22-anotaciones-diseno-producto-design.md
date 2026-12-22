@@ -145,6 +145,8 @@ El resumen usa lo que ya existe.
   7,3:1). Tokens nuevos para fondos: `--za-superficie`, `--za-ebro-fondo` (rellenos con texto blanco),
   `--za-tinta-fondo`, `--za-aviso-fondo`, `--za-ladrillo-claro`, `--za-verde-claro`, `--za-neutro-fondo`.
   La cabecera ya era oscura y no cambia.
-- **Mapa**: las teselas de OpenStreetMap se oscurecen con un filtro (invertir y girar el tono); la ruta, los
-  marcadores, los controles y los globos se dibujan con la paleta oscura.
+- **Mapa**: las teselas de OpenStreetMap se oscurecen con un filtro (invertir y girar el tono); los controles, los
+  globos y las etiquetas usan la paleta oscura. La ruta y los marcadores no cambian: su borde blanco los destaca
+  igual sobre el mapa oscuro.
+- Sin elección guardada, si el sistema cambia de modo con la página abierta, la app cambia también.
 - Pruebas: axe sin fallos serios en todas las pantallas en oscuro (`e2e/dark.spec.ts`).

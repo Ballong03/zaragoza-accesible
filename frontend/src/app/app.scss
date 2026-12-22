@@ -52,11 +52,56 @@
   color: #d5dde3; // 11:1 sobre tinta
 }
 
+.za-theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 0.5rem;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  &:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+  // En escritorio solo el icono (el nombre sigue ahí para el lector de pantalla).
+  &__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  // Activado: luna rellena de oro.
+  &[aria-pressed='true'] {
+    border-color: $za-oro;
+    svg {
+      fill: $za-oro;
+      stroke: $za-oro;
+    }
+  }
+}
+
 .za-menu-toggle {
   display: none;
   color: #fff;
   border: 2px solid rgba(255, 255, 255, 0.6);
   font-weight: 700;
+}
+
+.za-nav {
+  margin-left: auto;
 }
 
 .za-nav__list {
@@ -106,9 +151,9 @@
 }
 
 .za-footer {
-  background: #fff;
-  border-top: 1px solid $za-linea;
-  color: $za-texto-suave;
+  background: var(--za-superficie);
+  border-top: 1px solid var(--za-linea);
+  color: var(--za-texto-suave);
 }
 
 // Pantallas estrechas: el menú se pliega tras el botón «Menú».
@@ -119,6 +164,23 @@
   .za-menu-toggle {
     display: inline-flex;
     align-items: center;
+  }
+  // En el menú plegado: fila con icono y texto.
+  .za-theme-toggle {
+    display: inline-flex;
+    gap: 0.6rem;
+    width: auto;
+    margin: 0.5rem 0 0;
+    padding: 0 1rem;
+    border-radius: 999px;
+    font-weight: 600;
+    &__text {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip: auto;
+    }
   }
   .za-nav {
     display: none;

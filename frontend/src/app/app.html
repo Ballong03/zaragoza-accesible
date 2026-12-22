@@ -49,6 +49,13 @@
           <a class="za-btn-avisar" routerLink="/avisar" routerLinkActive="za-btn-avisar--active"
              ariaCurrentWhenActive="page">Avisar de un problema</a>
         </li>
+        <li>
+          <button type="button" class="za-theme-toggle" title="Modo oscuro"
+                  [attr.aria-pressed]="theme.theme() === 'dark'" (click)="theme.toggle()">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+            <span class="za-theme-toggle__text">Modo oscuro</span>
+          </button>
+        </li>
       </ul>
     </nav>
   </div>

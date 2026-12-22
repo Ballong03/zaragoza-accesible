@@ -47,7 +47,7 @@ export interface ChoiceOption {
       text-align: center; overflow-wrap: anywhere; cursor: pointer;
     }
     .za-choice__input:checked + .za-choice__label {
-      background: #fff; font-weight: 700;
+      background: var(--za-superficie); font-weight: 700;
       outline: 2px solid var(--za-ebro); outline-offset: -2px;
       box-shadow: 0 1px 4px rgba(29, 36, 51, 0.2);
     }
@@ -65,12 +65,12 @@ export interface ChoiceOption {
     .za-choice--tiles .za-choice__label {
       justify-content: flex-start; gap: 0.6rem; min-height: 56px; padding: 0.5rem 0.75rem;
       text-align: left; line-height: 1.15; font-weight: 600;
-      background: #fff; border: 1px solid var(--za-borde); border-radius: 14px;
+      background: var(--za-superficie); border: 1px solid var(--za-borde); border-radius: 14px;
     }
     .za-choice--tiles .za-choice__label > span[aria-hidden] { font-size: 1.35rem; }
     .za-choice--tiles .za-choice__label:hover { border-color: var(--za-tinta); }
     .za-choice--tiles .za-choice__input:checked + .za-choice__label {
-      outline: 0; border: 2px solid var(--za-ebro); background: #e7f1f2;
+      outline: 0; border: 2px solid var(--za-ebro); background: var(--za-ebro-claro);
       box-shadow: inset 0 -4px 0 var(--za-oro);
     }
     /* El foco del teclado cae en el radio elegido: debe verse también sobre la tarjeta elegida. */

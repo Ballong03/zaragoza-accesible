@@ -72,6 +72,20 @@ describe('App (layout accesible)', () => {
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('h1').length).toBe(1);
   });
 
+  it('la cabecera tiene el botón «Modo oscuro» (aria-pressed) que cambia el tema de la página', () => {
+    localStorage.removeItem('za_tema');
+    const f = render();
+    const el = f.nativeElement as HTMLElement;
+    const b = [...el.querySelectorAll('button')].find((x) => x.textContent!.trim() === 'Modo oscuro')!;
+    expect(b.closest('nav[aria-label="Principal"]')).not.toBeNull();
+    const before = b.getAttribute('aria-pressed');
+    b.click();
+    f.detectChanges();
+    expect(b.getAttribute('aria-pressed')).toBe(before === 'true' ? 'false' : 'true');
+    expect(document.documentElement.getAttribute('data-bs-theme')).toBe(before === 'true' ? 'light' : 'dark');
+    localStorage.removeItem('za_tema');
+  });
+
   it('una ruta inexistente muestra "Página no encontrada"', async () => {
     const fixture = render();
     await TestBed.inject(Router).navigateByUrl('/no-existe');

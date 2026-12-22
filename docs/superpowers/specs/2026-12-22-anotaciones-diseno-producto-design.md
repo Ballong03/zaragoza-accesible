@@ -132,3 +132,19 @@ El resumen usa lo que ya existe.
   sus fotos. Después se cierra la sesión y se va al mapa con el aviso «Tu cuenta se ha borrado…» enfocado.
 - La última cuenta de administración no se puede borrar (409, con el motivo en el diálogo).
 - La política de privacidad dice ahora que puedes borrarla tú desde «Mi cuenta».
+
+## Entrega 6 — Modo oscuro
+
+- **Interruptor** «Modo oscuro» en la cabecera (`aria-pressed`): en escritorio, un botón redondo con una luna al
+  final del menú; en el móvil, dentro de «Menú» con su texto. Sin elección, sigue al sistema
+  (`prefers-color-scheme`); lo elegido se guarda en este navegador (`localStorage` `za_tema`).
+- **Sin destello**: `public/tema.js` (script propio, permitido por la CSP `script-src 'self'`) pone `data-bs-theme`
+  en `<html>` antes de pintar; `ThemeService` lo mantiene después.
+- **Colores**: Bootstrap 5.3 con `data-bs-theme="dark"` y la paleta Mudéjar en oscuro como variables CSS
+  (`--za-*`), con contrastes AA medidos sobre la superficie (texto 13,4:1, suave 8,8:1, ebro 8,3:1, ladrillo
+  7,3:1). Tokens nuevos para fondos: `--za-superficie`, `--za-ebro-fondo` (rellenos con texto blanco),
+  `--za-tinta-fondo`, `--za-aviso-fondo`, `--za-ladrillo-claro`, `--za-verde-claro`, `--za-neutro-fondo`.
+  La cabecera ya era oscura y no cambia.
+- **Mapa**: las teselas de OpenStreetMap se oscurecen con un filtro (invertir y girar el tono); la ruta, los
+  marcadores, los controles y los globos se dibujan con la paleta oscura.
+- Pruebas: axe sin fallos serios en todas las pantallas en oscuro (`e2e/dark.spec.ts`).

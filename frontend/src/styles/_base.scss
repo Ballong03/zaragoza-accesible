@@ -10,6 +10,107 @@
   --za-texto-suave: #{$za-texto-suave};
   --za-verde: #{$za-verde};
   --za-focus: #{$za-oro};
+  // Fondos: tarjetas y paneles; rellenos con texto blanco encima; avisos.
+  --za-superficie: #fff;
+  --za-ebro-fondo: #{$za-ebro};
+  --za-tinta-fondo: #{$za-tinta};
+  --za-aviso-fondo: #fff8e6;
+  --za-ladrillo-claro: #fbeee8;
+  --za-verde-claro: #e3f1e7;
+  --za-neutro-fondo: #e6eaed;
+}
+
+// Modo oscuro (cabecera: «Modo oscuro»). Contrastes medidos sobre --za-superficie (#1b2330):
+// texto 13,4:1 · suave 8,8:1 · ebro 8,3:1 · ladrillo 7,3:1 · verde 9:1 · bordes de campos 5,1:1.
+[data-bs-theme='dark'] {
+  --za-tinta: #e8edf2;
+  --za-ebro: #6cc9d8;
+  --za-ebro-claro: #163a42;
+  --za-ladrillo: #f29a7a;
+  --za-cierzo: #232c3a;
+  --za-borde: #8794a3;
+  --za-linea: #3a4554;
+  --za-texto-suave: #b8c2ce;
+  --za-verde: #7bd69a;
+  --za-superficie: #1b2330;
+  --za-tinta-fondo: #2b3445;
+  --za-aviso-fondo: #3a3016;
+  --za-ladrillo-claro: #3b2019;
+  --za-verde-claro: #183324;
+  --za-neutro-fondo: #2b3445;
+  // Bootstrap: lo que en claro va fijado al compilar.
+  --bs-heading-color: var(--za-tinta);
+  --bs-secondary-color: var(--za-texto-suave);
+  --bs-border-color: var(--za-linea);
+  --bs-link-color: var(--za-ebro);
+  --bs-link-color-rgb: 108, 201, 216;
+  --bs-link-hover-color: #9adbe6;
+  --bs-link-hover-color-rgb: 154, 219, 230;
+
+  .form-control,
+  .form-select,
+  .form-check-input {
+    border-color: var(--za-borde);
+  }
+  .btn-outline-primary {
+    --bs-btn-color: var(--za-ebro);
+    --bs-btn-border-color: var(--za-ebro);
+    --bs-btn-hover-color: #12171f;
+    --bs-btn-hover-bg: var(--za-ebro);
+    --bs-btn-hover-border-color: var(--za-ebro);
+    --bs-btn-active-color: #12171f;
+    --bs-btn-active-bg: var(--za-ebro);
+  }
+  .btn-outline-secondary {
+    --bs-btn-color: var(--za-tinta);
+    --bs-btn-border-color: var(--za-borde);
+    --bs-btn-hover-color: #12171f;
+    --bs-btn-hover-bg: var(--za-tinta);
+    --bs-btn-hover-border-color: var(--za-tinta);
+    --bs-btn-active-color: #12171f;
+    --bs-btn-active-bg: var(--za-tinta);
+  }
+  .btn-outline-danger {
+    --bs-btn-color: var(--za-ladrillo);
+    --bs-btn-border-color: var(--za-ladrillo);
+    --bs-btn-hover-color: #12171f;
+    --bs-btn-hover-bg: var(--za-ladrillo);
+    --bs-btn-hover-border-color: var(--za-ladrillo);
+    --bs-btn-active-color: #12171f;
+    --bs-btn-active-bg: var(--za-ladrillo);
+  }
+  .text-body-secondary,
+  .form-text {
+    color: var(--za-texto-suave) !important;
+  }
+  .text-primary {
+    color: var(--za-ebro) !important;
+  }
+  .text-danger {
+    color: var(--za-ladrillo) !important;
+  }
+  .invalid-feedback {
+    color: var(--za-ladrillo);
+  }
+  // Controles y globos de Leaflet a juego.
+  .leaflet-bar a,
+  .leaflet-control-attribution,
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-tip {
+    background: var(--za-superficie);
+    color: var(--za-tinta);
+  }
+  .leaflet-bar a {
+    border-bottom-color: var(--za-linea);
+  }
+  .leaflet-control-attribution a,
+  .leaflet-container a.leaflet-popup-close-button {
+    color: var(--za-ebro);
+  }
+  // El mapa de OpenStreetMap, oscurecido (las rutas y marcadores no se tocan).
+  .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+  }
 }
 
 h1,

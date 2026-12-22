@@ -58,11 +58,11 @@ export interface PointAction {
 :host { display: block; height: 100%; position: relative; }
     .za-map-hint {
       position: absolute; z-index: 600; left: 50%; top: 12px; transform: translateX(-50%); margin: 0;
-      background: var(--za-tinta); color: #fff; border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.9rem;
+      background: var(--za-tinta-fondo); color: #fff; border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.9rem;
       box-shadow: 0 4px 12px rgba(29, 36, 51, 0.3);
     }
     .map.picking ::ng-deep .leaflet-marker-icon { cursor: crosshair; }
-    .za-map-hint--pick { background: var(--za-ebro); font-weight: 600; }
+    .za-map-hint--pick { background: var(--za-ebro-fondo); font-weight: 600; }
     /* Origen y destino: las mismas marcas que el formulario (punto con halo y chincheta). */
     /* Botones de zoom de 44 px (objetivo táctil). */
     :host ::ng-deep .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }

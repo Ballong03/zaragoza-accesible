@@ -53,6 +53,7 @@ export class MapPage implements OnInit {
   private readonly crawler = inject(IS_CRAWLER);
   protected readonly auth = inject(AuthService);
   private readonly savedPlaces = inject(SavedPlacesService);
+  private readonly title = viewChild.required<ElementRef<HTMLElement>>('panelTitle');
   private readonly saveDialog = viewChild.required<ElementRef<HTMLDialogElement>>('saveDialog');
   private readonly noticeEl = viewChild<ElementRef<HTMLElement>>('noticeEl');
   /** Punto del mapa que se va a guardar como lugar (diálogo «Guardar lugar»). */
@@ -67,8 +68,8 @@ export class MapPage implements OnInit {
   protected readonly autoAnnouncement = signal('');
   /** Última combinación origen-destino-perfil que se ha intentado calcular sola (no se repite si falla). */
   private lastAutoKey: string | null = null;
-  /** Se pulsó «Calcular ruta» mientras ya se calculaba: el foco irá a la ruta cuando llegue. */
-  private focusPending = false;
+  /** Se pulsó «Calcular ruta» mientras ya se calculaba: el foco irá a la ruta de esa combinación cuando llegue. */
+  private focusPendingKey: string | null = null;
   private readonly reportsApi = inject(ReportsApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
@@ -185,10 +186,15 @@ export class MapPage implements OnInit {
   /** Lo elegido en el globo de un punto del mapa. */
   async onPointAction(e: PointAction): Promise<void> {
     this.notice.set(null);
+    // El formulario y sus avisos están en «Buscar ruta»: si estabas en «Pregúntame», se vuelve a ella.
+    this.mode.set('buscar');
     if (e.action === 'save') {
       await this.openSave(e.point);
       return;
     }
+    // El botón pulsado estaba en el globo, que desaparece: el foco va al campo que se ha rellenado.
+    const id = e.action === 'from' ? 'origen' : 'destino';
+    afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
     await this.setFromMap(e.action === 'from' ? this.from : this.to, e.point);
   }
 
@@ -216,6 +222,12 @@ export class MapPage implements OnInit {
     } catch {
       /* se guarda como "Punto en el mapa" */
     }
+  }
+
+  /** Al cancelar, el botón que abrió el diálogo (en el globo) ya no existe: el foco va al título del panel. */
+  protected cancelSave(): void {
+    this.closeSave();
+    this.title().nativeElement.focus();
   }
 
   protected closeSave(): void {
@@ -295,10 +307,11 @@ export class MapPage implements OnInit {
     // Si ya se está calculando (p. ej. solo, al cambiar el perfil), pulsar el botón no lo repite:
     // el foco irá a la ruta en cuanto llegue la de lo que hay ahora en el formulario.
     if (this.loading()) {
-      if (!opts.auto) this.focusPending = true;
+      if (!opts.auto) this.focusPendingKey = this.currentKey();
       return;
     }
     this.error.set(null);
+    this.notice.set(null);
     this.autoAnnouncement.set('');
     this.result.set(null);
     const from = this.from();
@@ -325,19 +338,23 @@ export class MapPage implements OnInit {
           : {}),
       });
       const key = requestKey(from, to, profile);
-      this.resultKey.set(key);
-      this.result.set(result);
-      // Una ruta de algo que ya ha cambiado no se muestra: el foco espera a la siguiente.
+      // Una ruta de algo que ya ha cambiado no se guarda: no debe tapar otra (p. ej. la del asistente).
       if (key === this.currentKey()) {
-        if (!opts.auto || this.focusPending) {
-          this.focusPending = false;
+        this.resultKey.set(key);
+        this.result.set(result);
+        const wanted = !opts.auto || this.focusPendingKey === key;
+        this.focusPendingKey = null;
+        if (wanted) {
           afterNextRender(() => this.panel()?.focusHeading(), { injector: this.injector });
         } else {
           this.autoAnnouncement.set('Ruta calculada.');
         }
+      } else if (this.focusPendingKey !== this.currentKey()) {
+        // Lo que se pidió con el botón ya no está en el formulario: no se robará el foco más tarde.
+        this.focusPendingKey = null;
       }
     } catch (err) {
-      this.focusPending = false;
+      this.focusPendingKey = null;
       this.error.set(apiErrorMessage(err));
     } finally {
       this.loading.set(false);

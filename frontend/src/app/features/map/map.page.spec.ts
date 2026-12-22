@@ -197,6 +197,36 @@ describe('MapPage', () => {
     expect(document.activeElement?.textContent).toContain('Tu ruta');
   });
 
+  it('una ruta que llega cuando ya ha cambiado lo pedido no tapa la ruta del asistente', async () => {
+    let resolve!: (r: RouteResult) => void;
+    setup({ route: () => new Promise<RouteResult>((r) => (resolve = r)) });
+    const { f, el, page } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await settle(f);
+    const fromAssistant = { ...result, distance: 1234 };
+    (f.componentInstance as unknown as { showAssistantRoute(e: unknown): void }).showAssistantRoute({
+      from: aragon, to: espana, profile: 'silla-ruedas', route: fromAssistant,
+    });
+    await settle(f);
+    resolve(result);
+    await settle(f);
+    expect((f.componentInstance as unknown as { shownResult(): RouteResult | null }).shownResult()).toBe(fromAssistant);
+    expect(el.querySelector('app-route-result-panel')).not.toBeNull();
+  });
+
+  it('desde «Pregúntame», el globo del mapa vuelve a «Buscar ruta» y deja el foco en el campo rellenado', async () => {
+    setup();
+    const { f, el } = await render();
+    el.querySelector<HTMLButtonElement>('#tab-preguntar')!.click();
+    await settle(f);
+    const stub = f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub;
+    stub.pointAction.emit({ action: 'from', point: { lon: -0.878, lat: 41.656 } });
+    await settle(f);
+    expect(el.querySelector('#panel-buscar')!.hasAttribute('hidden')).toBe(false);
+    expect(document.activeElement).toBe(el.querySelector('#origen'));
+  });
+
   it('error 502 del API se muestra en role=alert y el botón vuelve a "Calcular ruta"', async () => {
     setup({
       route: async () => {
@@ -334,6 +364,12 @@ describe('MapPage', () => {
     await settle(f);
     expect(dialog.textContent).toContain('Escribe un nombre para el lugar.');
     expect(savedPlaces.create).not.toHaveBeenCalled();
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await settle(f);
+    expect(dialog.hasAttribute('open')).toBe(false);
+    expect(document.activeElement).toBe(el.querySelector('h1'));
+    stub.pointAction.emit({ action: 'save', point: { lon: -0.878, lat: 41.656 } });
+    await settle(f);
     const name = dialog.querySelector<HTMLInputElement>('#guardar-lugar-nombre')!;
     name.value = 'Casa';
     name.dispatchEvent(new Event('input'));

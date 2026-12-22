@@ -1,12 +1,18 @@
 @let r = result();
 <section class="za-route" aria-labelledby="tu-ruta">
+  <button type="button" class="btn btn-link za-route-back" (click)="back.emit()">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>Cambiar búsqueda
+  </button>
   <h2 id="tu-ruta" #heading tabindex="-1" class="h5 mb-1">Tu ruta</h2>
+  @if (fromLabel() && toLabel()) {
+    <p class="za-route-trip">De <strong>{{ fromLabel() }}</strong> a <strong>{{ toLabel() }}</strong></p>
+  }
   @if (r.officialWorksOnRoute?.length) {
     <div class="alert alert-warning za-works-alert" role="alert">{{ worksMessage(r.officialWorksOnRoute!) }}</div>
   }
   <p class="za-route-summary">
     <span class="visually-hidden">Unos </span><strong class="za-route-duration">{{ formatDuration(r.durationS) }}</strong>
-    <span class="za-route-distance">a pie · {{ formatDistance(r.distanceM) }}</span>
+    <span class="za-route-distance">a tu ritmo{{ profileName() ? ' (' + profileName() + ')' : '' }} · {{ formatDistance(r.distanceM) }}</span>
   </p>
 
   @if (r.status === 'fallback') {
@@ -22,6 +28,19 @@
         </ul>
       }
     </div>
+  }
+
+  @if (r.stairs?.length) {
+    <h3 id="ojo-en-el-camino" class="h6">Ojo en el camino</h3>
+    <ul class="za-ojo" role="list" aria-labelledby="ojo-en-el-camino">
+      @for (s of r.stairs; track $index) {
+        <li>
+          <span>Escaleras en el paso {{ s.stepIndex + 1 }} (≈ {{ s.distanceM }} m)</span>
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="showOnMap.emit(s.at)"
+                  [attr.aria-label]="'Ver en el mapa las escaleras del paso ' + (s.stepIndex + 1)">Ver en el mapa</button>
+        </li>
+      }
+    </ul>
   }
 
   @if (r.nearbyReports.length) {
@@ -42,7 +61,15 @@
   <ol class="za-route-list za-route-list--steps mb-3" role="list">
     @for (step of r.steps; track $index) {
       <li>
-        {{ step.instruction }} <span class="text-body-secondary">({{ formatDistance(step.distanceM) }})</span>
+        <svg class="za-turn" viewBox="0 0 24 24" aria-hidden="true" focusable="false" [attr.data-turn]="turnOf(step.type)">
+          <path [attr.d]="turnPaths[turnOf(step.type)]" />
+        </svg>
+        <span class="za-step-text">
+          {{ step.instruction }} <span class="text-body-secondary">({{ formatDistance(step.distanceM) }})</span>
+          @if (stairsByStep().get($index); as m) {
+            <span class="za-pill za-pill--ladrillo ms-1">Escaleras ≈ {{ m }} m</span>
+          }
+        </span>
       </li>
     }
   </ol>

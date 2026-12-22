@@ -15,6 +15,8 @@ export interface ProfileSettings {
   maxInclinePct?: number;
   maxKerbM?: number;
   preference?: 'recommended' | 'shortest';
+  /** Ritmo medio del perfil en km/h (el tiempo de la ruta se calcula con él). */
+  speedKmh?: number;
 }
 
 export interface PublicProfile {
@@ -54,13 +56,26 @@ export interface RouteResult {
   distanceM: number;
   durationS: number;
   geometry: [number, number][];
-  steps: { instruction: string; name: string; distanceM: number; durationS: number }[];
+  steps: RouteStep[];
+  /** Cada tramo de escaleras: dónde empieza [lon, lat], cuánto mide y en qué paso está. */
+  stairs?: { at: [number, number]; distanceM: number; stepIndex: number }[];
   warnings: RouteWarning[];
   unknownSurfacePct: number;
   dataNotice: string;
   nearbyReports: PublicReport[];
   /** Obras del Ayuntamiento que la ruta no ha podido esquivar sin romper el perfil. */
-  officialWorksOnRoute?: { title: string; address: string | null; tramo: string | null }[];
+  officialWorksOnRoute?: { id?: string; title: string; address: string | null; tramo: string | null }[];
+}
+
+export interface RouteStep {
+  instruction: string;
+  name: string;
+  distanceM: number;
+  durationS: number;
+  /** Maniobra de ORS: 0 izquierda, 1 derecha, 2/3 cerrada, 4/5 ligera, 6 recto, 7/8 rotonda, 9 media vuelta, 10 llegada, 11 salida, 12/13 mantente. */
+  type?: number;
+  /** Punto [lon, lat] donde empieza el paso. */
+  at?: [number, number];
 }
 
 /** Mismo rectángulo que el back (backend/src/modules/routing/zaragoza.ts). */

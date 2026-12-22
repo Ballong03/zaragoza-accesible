@@ -24,6 +24,7 @@
           <th scope="col">Tipo de ruta</th>
           <th scope="col">Pendiente máx.</th>
           <th scope="col">Bordillo máx.</th>
+          <th scope="col">Ritmo</th>
           <th scope="col">Usuarios</th>
           <th scope="col">Estado</th>
           <th scope="col">Acciones</th>
@@ -37,6 +38,7 @@
             <td>{{ p.settings.orsProfile === 'wheelchair' ? 'Silla de ruedas' : 'A pie' }}</td>
             <td>{{ p.settings.maxInclinePct !== undefined ? p.settings.maxInclinePct + ' %' : '—' }}</td>
             <td>{{ kerbCmOf(p) !== null ? kerbCmOf(p) + ' cm' : '—' }}</td>
+            <td>{{ p.settings.speedKmh ? (p.settings.speedKmh + ' km/h').replace('.', ',') : '—' }}</td>
             <td>{{ p.usersCount }}</td>
             <td><span class="za-pill" [class.za-pill--verde]="p.active" [class.za-pill--neutro]="!p.active">{{ p.active ? 'Activo' : 'Inactivo' }}</span></td>
             <td class="d-flex flex-wrap gap-1">
@@ -110,6 +112,18 @@
         }
       </div>
     }
+    <div class="mb-3">
+      <label for="perfil-ritmo" class="form-label">Ritmo medio (km/h)</label>
+      <input id="perfil-ritmo" type="text" inputmode="decimal" class="form-control" placeholder="Por ejemplo, 3,5"
+             [value]="speedText()" (input)="speedText.set(value($event))"
+             [class.is-invalid]="submitted() && !!speedError()"
+             [attr.aria-describedby]="submitted() && speedError() ? 'perfil-ritmo-ayuda perfil-ritmo-error' : 'perfil-ritmo-ayuda'"
+             [attr.aria-invalid]="!!(submitted() && speedError())" />
+      <div id="perfil-ritmo-ayuda" class="form-text">Para calcular el tiempo de la ruta. Vacío: el de OpenRouteService.</div>
+      @if (submitted() && speedError()) {
+        <div id="perfil-ritmo-error" class="invalid-feedback d-block">La velocidad debe estar entre 1 y 8 km/h.</div>
+      }
+    </div>
     <div class="form-check mb-2">
       <input id="perfil-cortas" type="checkbox" class="form-check-input" [checked]="shortest()" (change)="shortest.set(checked($event))" />
       <label for="perfil-cortas" class="form-check-label">Preferir rutas cortas</label>

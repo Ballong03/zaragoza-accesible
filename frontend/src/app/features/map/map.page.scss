@@ -103,3 +103,27 @@
     box-shadow: 0 1px 4px rgba(29, 36, 51, 0.2);
   }
 }
+
+// Móvil, vista «Tu ruta»: el mapa se queda arriba mientras bajas por los pasos, para no perder la ruta.
+// Solo con pantalla alta: con poca altura (o mucho zoom) el mapa fijo dejaría sin sitio a los pasos.
+@media (max-width: 991.98px) and (min-height: 600px) {
+  // Lo que recibe el foco no debe quedar debajo del mapa fijo.
+  .za-map-stage--ruta .za-map-panel :is(a, button, input, [tabindex]) {
+    scroll-margin-top: calc(max(40vh, 240px) + 1rem);
+  }
+  .za-map-stage--ruta .za-map-stage__map {
+    position: sticky;
+    top: 0;
+    z-index: 600;
+    height: 40vh;
+    min-height: 240px;
+    box-shadow: 0 6px 16px rgba(29, 36, 51, 0.25);
+  }
+  .za-map-stage--ruta .za-map-panel {
+    margin-top: 0;
+    border-radius: 0;
+    &::before {
+      display: none;
+    }
+  }
+}

@@ -65,6 +65,31 @@ describe('/api/admin/profiles', () => {
     expect(pub.body.profiles.map((p: { slug: string }) => p.slug)).toContain('patinete-electrico');
   });
 
+  it('guarda la velocidad del perfil (también en uno a pie) y rechaza una fuera de 1–8 km/h', async () => {
+    const a = await api().post({
+      ...patinete,
+      name: 'Patinete lento',
+      settings: { ...patinete.settings, speedKmh: 6 },
+    });
+    expect(a.status).toBe(201);
+    expect(a.body.settings.speedKmh).toBe(6);
+    const b = await api().post({
+      ...patinete,
+      name: 'Paseo a pie',
+      settings: { orsProfile: 'foot-walking', speedKmh: 4.5 },
+    });
+    expect(b.body.settings).toEqual({ orsProfile: 'foot-walking', speedKmh: 4.5 });
+    expect(
+      (
+        await api().post({
+          ...patinete,
+          name: 'Cohete',
+          settings: { orsProfile: 'wheelchair', speedKmh: 30 },
+        })
+      ).status,
+    ).toBe(400);
+  });
+
   it('settings no válidos (orsProfile "bici", maxKerbM 0.5) → 400', async () => {
     expect((await api().post({ ...patinete, settings: { orsProfile: 'bici' } })).status).toBe(400);
     expect(

@@ -50,11 +50,13 @@ test('preguntar con el teclado muestra la explicación y pinta la ruta; Buscar r
   await expect(page.locator('.leaflet-overlay-pane path')).not.toHaveCount(0);
   expect(bodies[0]).toMatchObject({ message: 'Del Pilar a la Aljafería con el carrito', history: [] });
 
+  // «Buscar ruta» enseña la ruta del asistente; «Cambiar búsqueda», el formulario con su origen, destino y perfil.
   await page.getByRole('tab', { name: 'Buscar ruta' }).click();
+  await expect(page.getByRole('heading', { name: 'Tu ruta' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cambiar búsqueda' }).click();
   await expect(page.getByRole('combobox', { name: 'Origen' })).toHaveValue(pilar.label);
   await expect(page.getByRole('combobox', { name: 'Destino' })).toHaveValue(aljaferia.label);
   await expect(page.getByRole('radio', { name: /Carrito/ })).toBeChecked();
-  await expect(page.getByRole('heading', { name: 'Tu ruta' })).toBeVisible();
 });
 
 test('el asistente pregunta y se puede responder', async ({ page }) => {

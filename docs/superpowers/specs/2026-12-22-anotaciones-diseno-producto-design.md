@@ -57,3 +57,38 @@ que funcione igual en todos los navegadores.
 Decisiones mías (Claude): un intento automático por combinación (si falla, no se repite en bucle; el botón sí
 reintenta); el globo se construye con elementos DOM y botones reales (Leaflet no renderiza Angular); el diálogo de
 guardar vive en la página del mapa, no en el globo, para tener foco atrapado y Escape como en el resto de diálogos.
+
+## Entrega 3 — La ruta, aparte de la búsqueda
+
+Quejas que resuelve: búsqueda e instrucciones mezcladas en un solo panel; pasos sin iconos; en el móvil la ruta se
+pierde al bajar a los pasos; el mapa sigue lleno de obras y avisos que no tocan tu ruta; «escaleras ≈ 1 m» sin decir
+dónde; el tiempo siempre «a pie» aunque vayas en silla o con andador.
+
+**Panel con dos vistas** dentro de «Buscar ruta»:
+- *Búsqueda* (el formulario de siempre). Si ya hay una ruta para lo que está en el formulario, bajo «Calcular ruta»
+  aparece «Ver tu ruta · 12 min».
+- *Tu ruta*: botón «← Cambiar búsqueda» arriba; título «Tu ruta» con «De … a …»; resumen (tiempo a tu ritmo y
+  distancia); alertas (obras, ruta alternativa); «Ojo en el camino» con cada tramo de escaleras («Escaleras en el
+  paso 5, ≈ 6 m» + «Ver en el mapa»); avisos de vecinos cerca; pasos con flecha de giro (izquierda, derecha, ligera,
+  recto, rotonda, salida, llegada) y la marca «Escaleras» en el paso que las tiene.
+- Calcular con el botón lleva a *Tu ruta* con el foco en su título (como hoy). El cálculo automático **no** cambia de
+  vista (si estás rellenando el formulario no se te quita de delante): pinta la ruta en el mapa, muestra «Ver tu ruta»
+  y lo anuncia. «Cambiar búsqueda» vuelve al formulario con el foco en Origen; «Ver tu ruta» vuelve con el foco en el
+  título.
+
+**Mapa con ruta**: solo se pintan las obras del Ayuntamiento y los avisos de vecinos que están en tu ruta; vuelven
+todos al quitar la ruta. Cada tramo de escaleras tiene su marca (triángulo dorado). «Ver en el mapa» centra el mapa en
+ese tramo.
+
+**Móvil**: en *Tu ruta* el mapa se queda fijo arriba (sticky) mientras bajas por los pasos, así la ruta no se pierde.
+Una hoja arrastrable se descartó: es difícil de usar con lector de pantalla y con temblor de manos.
+
+**Tiempo por perfil**: cada perfil tiene `speedKmh` (silla 3,5; carrito 4; persona mayor 3; muletas o andador 2,5;
+ceguera o baja visión 3,5) y el Back-Office lo deja cambiar. La duración es distancia ÷ velocidad (sin velocidad, la de
+ORS). El resumen dice «a tu ritmo» en vez de «a pie».
+
+**Servidor**: cada paso lleva `type` (maniobra de ORS) y `at` (punto donde empieza); la ruta lleva `stairs`
+(`at`, `distanceM`, `stepIndex`) sacado de `extras.waytype.values`; `officialWorksOnRoute` lleva `id`, `lon`, `lat`.
+
+Decisiones mías (Claude): las velocidades son estimaciones prudentes y se explican en la memoria; juntar pasos de menos
+de 15 m y tutear las instrucciones van en la entrega 7, con el resto de la lista de usabilidad.

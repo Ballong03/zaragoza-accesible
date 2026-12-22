@@ -75,6 +75,32 @@ test('pulsar en el mapa abre un globo: «Ir hasta aquí» rellena el destino y l
   await popup.getByRole('button', { name: 'Ir hasta aquí' }).click();
   await expect(popup).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Destino' })).not.toHaveValue('');
-  await expect(page.getByRole('heading', { name: 'Tu ruta' })).toBeVisible();
+  // Calculada sola: sigue el formulario, la ruta está en el mapa y a un botón.
+  await page.getByRole('button', { name: /^Ver tu ruta/ }).click();
+  await expect(page.getByRole('heading', { name: 'Tu ruta' })).toBeFocused();
   expect(calls.length).toBe(1);
+});
+
+test('«Tu ruta» va aparte: pasos con flecha, escaleras situadas y «Cambiar búsqueda» vuelve al formulario', async ({ page }) => {
+  await mockMapApi(page, {
+    status: 200,
+    body: {
+      ...route('fallback'),
+      stairs: [{ at: [-0.8834, 41.6505], distanceM: 6, stepIndex: 0 }],
+    },
+  });
+  await page.goto('/');
+  await choosePlace(page, 'Origen', 'Plaza de España');
+  await choosePlace(page, 'Destino', 'Plaza Aragón');
+  await page.getByRole('button', { name: 'Calcular ruta' }).click();
+  await expect(page.getByRole('heading', { name: 'Tu ruta' })).toBeFocused();
+  // El formulario no está mientras ves la ruta.
+  await expect(page.getByRole('combobox', { name: 'Origen' })).toHaveCount(0);
+  await expect(page.locator('ol.za-route-list--steps svg.za-turn').first()).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Ojo en el camino' })).toContainText('Escaleras en el paso 1');
+  await expect(page.locator('.za-stairs-marker')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Ver en el mapa las escaleras del paso 1' }).click();
+  await page.getByRole('button', { name: 'Cambiar búsqueda' }).click();
+  await expect(page.getByRole('combobox', { name: 'Origen' })).toBeFocused();
+  await expect(page.getByRole('button', { name: /^Ver tu ruta/ })).toBeVisible();
 });

@@ -14,6 +14,8 @@ import type { LonLat, Place, PublicProfile, RouteResult } from '../../core/routi
 import { MapPage } from './map.page';
 import { MapView } from './map-view/map-view';
 import { IS_CRAWLER } from '../../core/startup/crawler';
+import { By } from '@angular/platform-browser';
+import { SavedPlacesService } from '../../core/places/saved-places.service';
 
 @Component({ selector: 'app-map-view', template: '' })
 class MapViewStub {
@@ -27,6 +29,8 @@ class MapViewStub {
   readonly officialFeatures = input<Record<string, unknown[]>>({});
   readonly officialWorks = input<unknown[]>([]);
   readonly centerChanged = output<{ lon: number; lat: number; zoom: number }>();
+  readonly canSave = input(false);
+  readonly pointAction = output<{ action: 'from' | 'to' | 'save'; point: LonLat }>();
 }
 
 const profiles: PublicProfile[] = [
@@ -59,6 +63,11 @@ function setup(opts: { loggedIn?: boolean; route?: () => Promise<RouteResult>; g
     reverse: vi.fn(async () => 'Basílica del Pilar'),
     getMobility: vi.fn(async () => ({ profile: 'carrito', overrides: { maxKerbM: 0.1 } })),
   };
+  const savedPlaces = {
+    places: signal([]),
+    load: async () => undefined,
+    create: vi.fn(async (name: string, p: Place) => ({ id: 1, name, ...p })),
+  };
   const user = signal(opts.loggedIn ? { id: '1', name: 'Ana', email: 'a@a.es', role: 'user' as const } : null);
   TestBed.configureTestingModule({
     imports: [MapPage],
@@ -70,12 +79,22 @@ function setup(opts: { loggedIn?: boolean; route?: () => Promise<RouteResult>; g
       { provide: AssistantApiService, useValue: { ask: vi.fn() } },
       { provide: OfficialLayersService, useValue: { layers: vi.fn(async () => []), features: vi.fn(async () => []) } },
       { provide: OfficialWorksService, useValue: { works: vi.fn(async () => [officialWork]) } },
+      { provide: SavedPlacesService, useValue: savedPlaces },
     ],
   }).overrideComponent(MapPage, { remove: { imports: [MapView] }, add: { imports: [MapViewStub] } });
   if (opts.geolocation !== undefined) {
     Object.defineProperty(navigator, 'geolocation', { value: opts.geolocation, configurable: true });
   }
-  return { api };
+  return { api, savedPlaces };
+}
+
+async function settle(f: { detectChanges(): void; whenStable(): Promise<unknown> }) {
+  for (let i = 0; i < 3; i++) {
+    f.detectChanges();
+    await f.whenStable();
+    await new Promise((r) => setTimeout(r));
+  }
+  f.detectChanges();
 }
 
 async function render() {
@@ -161,6 +180,53 @@ describe('MapPage', () => {
     expect(btn.getAttribute('aria-busy')).toBe('true');
   });
 
+  it('pulsar «Calcular ruta» mientras se calcula sola no lo repite y lleva el foco a la ruta cuando llega', async () => {
+    let resolve!: (r: RouteResult) => void;
+    const { api } = setup({ route: () => new Promise<RouteResult>((r) => (resolve = r)) });
+    const { f, el, page, submit } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await settle(f);
+    expect(api.route).toHaveBeenCalledTimes(1);
+    const btn = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(btn.disabled).toBe(false);
+    await submit();
+    expect(api.route).toHaveBeenCalledTimes(1);
+    resolve(result);
+    await settle(f);
+    expect(document.activeElement?.textContent).toContain('Tu ruta');
+  });
+
+  it('una ruta que llega cuando ya ha cambiado lo pedido no tapa la ruta del asistente', async () => {
+    let resolve!: (r: RouteResult) => void;
+    setup({ route: () => new Promise<RouteResult>((r) => (resolve = r)) });
+    const { f, el, page } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await settle(f);
+    const fromAssistant = { ...result, distance: 1234 };
+    (f.componentInstance as unknown as { showAssistantRoute(e: unknown): void }).showAssistantRoute({
+      from: aragon, to: espana, profile: 'silla-ruedas', route: fromAssistant,
+    });
+    await settle(f);
+    resolve(result);
+    await settle(f);
+    expect((f.componentInstance as unknown as { shownResult(): RouteResult | null }).shownResult()).toBe(fromAssistant);
+    expect(el.querySelector('app-route-result-panel')).not.toBeNull();
+  });
+
+  it('desde «Pregúntame», el globo del mapa vuelve a «Buscar ruta» y deja el foco en el campo rellenado', async () => {
+    setup();
+    const { f, el } = await render();
+    el.querySelector<HTMLButtonElement>('#tab-preguntar')!.click();
+    await settle(f);
+    const stub = f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub;
+    stub.pointAction.emit({ action: 'from', point: { lon: -0.878, lat: 41.656 } });
+    await settle(f);
+    expect(el.querySelector('#panel-buscar')!.hasAttribute('hidden')).toBe(false);
+    expect(document.activeElement).toBe(el.querySelector('#origen'));
+  });
+
   it('error 502 del API se muestra en role=alert y el botón vuelve a "Calcular ruta"', async () => {
     setup({
       route: async () => {
@@ -229,6 +295,91 @@ describe('MapPage', () => {
     expect(el.querySelector('[data-testid="aviso-mapa"]')).toBeNull();
     expect(el.querySelector('[data-testid="elegir-destino"]')!.getAttribute('aria-pressed')).toBe('false');
     expect(document.activeElement).toBe(el.querySelector('[data-testid="elegir-destino"]'));
+  });
+
+  it('con origen, destino y perfil la ruta se calcula sola, sin mover el foco, y se anuncia', async () => {
+    const { api } = setup();
+    const { el, f, page } = await render();
+    const input = el.querySelector<HTMLInputElement>('#destino')!;
+    input.focus();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await settle(f);
+    expect(api.route).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('app-route-result-panel')).not.toBeNull();
+    expect(document.activeElement).toBe(input);
+    expect(el.textContent).toContain('Ruta calculada.');
+  });
+
+  it('si el cálculo automático falla no se repite solo; cambiar el perfil lo vuelve a intentar', async () => {
+    const { api } = setup({
+      route: async () => {
+        throw new HttpErrorResponse({ status: 502, error: { error: 'No se ha podido calcular la ruta ahora mismo.' } });
+      },
+    });
+    const { el, f, page } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await settle(f);
+    await settle(f);
+    expect(api.route).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('No se ha podido calcular');
+    (f.componentInstance as unknown as { profileSlug: ReturnType<typeof signal<string>> }).profileSlug.set('carrito');
+    await settle(f);
+    expect(api.route).toHaveBeenCalledTimes(2);
+  });
+
+  it('«Salir desde aquí» e «Ir hasta aquí» del globo del mapa rellenan origen y destino', async () => {
+    setup();
+    const { f, page } = await render();
+    const stub = f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub;
+    stub.pointAction.emit({ action: 'to', point: { lon: -0.878, lat: 41.656 } });
+    await settle(f);
+    expect(page.to()).toEqual({ label: 'Basílica del Pilar', lon: -0.878, lat: 41.656 });
+    stub.pointAction.emit({ action: 'from', point: { lon: -0.88, lat: 41.65 } });
+    await settle(f);
+    expect(page.from()?.label).toBe('Basílica del Pilar');
+  });
+
+  it('el globo ofrece «Guardar lugar» solo con sesión', async () => {
+    setup();
+    const { f } = await render();
+    expect((f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub).canSave()).toBe(false);
+    TestBed.resetTestingModule();
+    setup({ loggedIn: true });
+    const r2 = await render();
+    expect((r2.f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub).canSave()).toBe(true);
+  });
+
+  it('«Guardar lugar» abre el diálogo, pide nombre, guarda y anuncia con el foco en el aviso', async () => {
+    const { savedPlaces } = setup({ loggedIn: true });
+    const { el, f } = await render();
+    const stub = f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub;
+    stub.pointAction.emit({ action: 'save', point: { lon: -0.878, lat: 41.656 } });
+    await settle(f);
+    const dialog = el.querySelector<HTMLDialogElement>('dialog')!;
+    expect(dialog.hasAttribute('open')).toBe(true);
+    expect(dialog.textContent).toContain('Basílica del Pilar');
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle(f);
+    expect(dialog.textContent).toContain('Escribe un nombre para el lugar.');
+    expect(savedPlaces.create).not.toHaveBeenCalled();
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await settle(f);
+    expect(dialog.hasAttribute('open')).toBe(false);
+    expect(document.activeElement).toBe(el.querySelector('h1'));
+    stub.pointAction.emit({ action: 'save', point: { lon: -0.878, lat: 41.656 } });
+    await settle(f);
+    const name = dialog.querySelector<HTMLInputElement>('#guardar-lugar-nombre')!;
+    name.value = 'Casa';
+    name.dispatchEvent(new Event('input'));
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle(f);
+    expect(savedPlaces.create).toHaveBeenCalledWith('Casa', { label: 'Basílica del Pilar', lon: -0.878, lat: 41.656 });
+    expect(dialog.hasAttribute('open')).toBe(false);
+    const notice = el.querySelector<HTMLElement>('.za-notice')!;
+    expect(notice.textContent).toContain('Guardado como «Casa»');
+    expect(document.activeElement).toBe(notice);
   });
 
   it('si un nuevo cálculo falla, la ruta anterior desaparece', async () => {

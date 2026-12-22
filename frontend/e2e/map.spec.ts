@@ -17,7 +17,8 @@ test('buscar origen y destino con el teclado, elegir perfil y calcular → pasos
   await expect(page.getByRole('listitem').filter({ hasText: 'Paseo de la Independencia' })).toBeVisible();
   await expect(page.getByText('Un 20 % del recorrido no tiene datos de superficie.')).toBeVisible();
   await expect(page.locator('app-route-result-panel [role="alert"]')).toHaveCount(0);
-  expect(calls[0]).toMatchObject({ profile: 'carrito', from: { lon: -0.8834, lat: 41.6517 } });
+  // Con origen y destino la ruta se calcula sola; la última petición es la del perfil elegido.
+  expect(calls.at(-1)).toMatchObject({ profile: 'carrito', from: { lon: -0.8834, lat: 41.6517 } });
 });
 
 test('una ruta fallback muestra la alerta con los problemas', async ({ page }) => {
@@ -57,4 +58,23 @@ test('usuario registrado guarda "Carrito de bebé" en Mi cuenta y el mapa lo usa
 
   await page.getByRole('link', { name: 'Mapa' }).click();
   await expect(page.getByRole('radio', { name: /Carrito/ })).toBeChecked();
+});
+
+test('pulsar en el mapa abre un globo: «Ir hasta aquí» rellena el destino y la ruta se calcula sola', async ({ page }) => {
+  const calls = await mockMapApi(page);
+  await page.goto('/');
+  await choosePlace(page, 'Origen', 'Plaza de España');
+  const map = page.getByRole('region', { name: 'Mapa de la ruta' });
+  const box = (await map.boundingBox())!;
+  await map.click({ position: { x: box.width - 200, y: box.height / 2 } });
+  const popup = page.locator('.za-point-popup');
+  await expect(popup.getByRole('button', { name: 'Salir desde aquí' })).toBeVisible();
+  // Sin sesión no se ofrece guardar.
+  await expect(popup.getByRole('button', { name: 'Guardar lugar' })).toHaveCount(0);
+  await expect(popup.getByRole('button', { name: 'Cerrar' })).toBeVisible();
+  await popup.getByRole('button', { name: 'Ir hasta aquí' }).click();
+  await expect(popup).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Destino' })).not.toHaveValue('');
+  await expect(page.getByRole('heading', { name: 'Tu ruta' })).toBeVisible();
+  expect(calls.length).toBe(1);
 });

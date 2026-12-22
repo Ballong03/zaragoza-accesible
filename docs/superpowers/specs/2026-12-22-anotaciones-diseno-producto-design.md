@@ -40,3 +40,20 @@ perfiles); el diseñador las valoró bien, no se tocan.
 Decisiones mías (Claude): el límite de 4 resultados y quitar «, España» se hace en el servidor para que valga también
 para el asistente; la ✕ es un `<button>` real con nombre accesible, no un `input type=search`, para controlar el foco y
 que funcione igual en todos los navegadores.
+
+## Entrega 2 — Pulsar en el mapa en cualquier momento
+
+- **Clic en el mapa** (sin el modo «Origen/Destino en el mapa» activo): aparece un marcador provisional y un globo con
+  «Salir desde aquí», «Ir hasta aquí» y, con sesión, «Guardar lugar». Cerrar el globo quita el marcador. Los clics en
+  chinchetas de avisos o puntos oficiales siguen abriendo su propio globo.
+- **Guardar lugar** abre un diálogo nativo (como los demás de la web) con el campo «Nombre» y la dirección del punto;
+  al guardar se anuncia «Guardado como «Casa»» y el lugar aparece en las sugerencias de Origen/Destino.
+- **Cálculo automático**: en cuanto hay origen, destino y perfil (y no hay ya una ruta para esa combinación ni se ha
+  intentado ya), la ruta se calcula sola. No mueve el foco (la persona puede estar rellenando el formulario); se
+  anuncia «Ruta calculada.» en una región viva. El botón «Calcular ruta» se queda: vuelve a intentarlo y lleva el foco
+  al resultado, como hasta ahora.
+- Los botones «Origen/Destino en el mapa» se quedan: son el camino con teclado.
+
+Decisiones mías (Claude): un intento automático por combinación (si falla, no se repite en bucle; el botón sí
+reintenta); el globo se construye con elementos DOM y botones reales (Leaflet no renderiza Angular); el diálogo de
+guardar vive en la página del mapa, no en el globo, para tener foco atrapado y Escape como en el resto de diálogos.

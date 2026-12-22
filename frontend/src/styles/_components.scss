@@ -646,3 +646,13 @@
     flex: none;
   }
 }
+
+// Aviso tras una acción del mapa (p. ej. al guardar un lugar).
+.za-notice {
+  margin: -0.25rem 0 1rem;
+  padding: 0.6rem 0.75rem;
+  border-left: 4px solid var(--za-ebro);
+  border-radius: 8px;
+  background: var(--za-cierzo);
+  font-weight: 600;
+}

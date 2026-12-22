@@ -34,7 +34,7 @@ const patchSchema = z
   });
 
 const NOT_FOUND = 'Usuario no encontrado.';
-const ADMIN_LOCK = 42_001;
+export const ADMIN_LOCK = 42_001;
 
 const selectAdminUsers = (db: Db) =>
   db

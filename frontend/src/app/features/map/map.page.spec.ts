@@ -223,6 +223,21 @@ describe('MapPage', () => {
     expect(el.querySelector('app-route-result-panel')).not.toBeNull();
   });
 
+  it('un aviso que llega con la navegación (cuenta borrada) se muestra y recibe el foco', async () => {
+    history.replaceState({ notice: 'Tu cuenta se ha borrado.' }, '');
+    try {
+      setup();
+      const { el, f } = await render();
+      await settle(f);
+      const n = el.querySelector<HTMLElement>('.za-notice')!;
+      expect(n.textContent).toContain('Tu cuenta se ha borrado.');
+      expect(document.activeElement).toBe(n);
+      expect((history.state as { notice?: string }).notice).toBeUndefined();
+    } finally {
+      history.replaceState(null, '');
+    }
+  });
+
   it('el globo del mapa deja el foco en el campo rellenado', async () => {
     setup();
     const { f, el } = await render();

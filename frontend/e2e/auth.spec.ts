@@ -95,7 +95,7 @@ test('«Mi cuenta» resume lo aportado y «Borrar mi cuenta» pide confirmar, bo
   await page.getByLabel('Contraseña').fill('contraseña1');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
-  await expect(page.getByRole('region', { name: 'Lo que has aportado' })).toContainText('sé el primero en avisar');
+  await expect(page.getByRole('region', { name: 'Lo que has aportado' })).toContainText('anímate a avisar');
 
   const abrir = page.getByRole('button', { name: 'Borrar mi cuenta' });
   await abrir.click();

@@ -123,7 +123,15 @@ export function createApp({
   );
   app.use('/api/me/mobility', mobilityRoutes({ db, jwtSecret: config.jwtSecret }));
   app.use('/api/me/places', placesRoutes({ db, jwtSecret: config.jwtSecret }));
-  app.use('/api/me', accountRoutes({ db, jwtSecret: config.jwtSecret, photos }));
+  app.use(
+    '/api/me',
+    accountRoutes({
+      db,
+      jwtSecret: config.jwtSecret,
+      photos,
+      ...(config.evaluatorAccess && { evaluatorEmail: config.evaluatorAccess.email }),
+    }),
+  );
   app.use(
     '/api/routes',
     rateLimit({

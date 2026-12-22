@@ -36,7 +36,7 @@ describe('AccountSummary', () => {
   });
 
   it('sin avisos anima a enviar el primero; con uno solo, frase en singular', async () => {
-    expect((await render(async () => base)).textContent).toContain('sé el primero en avisar');
+    expect((await render(async () => base)).textContent).toContain('anímate a avisar');
     TestBed.resetTestingModule();
     const el = await render(async () => ({ ...base, reports: { total: 1, pending: 0, accepted: 0, resolved: 1 } }));
     expect(el.textContent).toContain('Tu aviso ya está resuelto.');

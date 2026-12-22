@@ -70,7 +70,7 @@ export class AccountSummary {
 
   protected sentence(s: AccountStats): string {
     const r = s.reports;
-    if (r.total === 0) return 'Todavía no has enviado avisos. Si ves una obra o un ascensor roto, sé el primero en avisar: ayudas a quien va detrás.';
+    if (r.total === 0) return 'Todavía no has enviado avisos. Si ves una obra o un ascensor roto, anímate a avisar: ayudas a quien va detrás.';
     if (r.total === 1)
       return `Tu aviso ${r.resolved ? 'ya está resuelto' : r.accepted ? 'está publicado' : 'espera revisión'}. Gracias por ayudar a que otras personas se muevan mejor.`;
     const parts = [

@@ -30,7 +30,7 @@ export const DELETED_NOTICE = 'Tu cuenta se ha borrado. Gracias por usar Zaragoz
                  (change)="withReports.set($any($event.target).checked)" aria-describedby="borrar-avisos-ayuda" />
           <label for="borrar-avisos" class="form-check-label">Borrar también mis avisos</label>
           <div id="borrar-avisos-ayuda" class="form-text">
-            Si no, tus avisos siguen publicados sin ningún dato tuyo, porque ayudan a otras personas.
+            Si no, tus avisos siguen publicados sin tu nombre ni tu cuenta, porque ayudan a otras personas.
           </div>
         </div>
         @if (error(); as msg) {

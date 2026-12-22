@@ -22,7 +22,7 @@ describe('PrivacyPage', () => {
   });
 
   it('explica que al borrar la cuenta los avisos quedan sin datos de la persona', () => {
-    expect(render().textContent).toContain('Tus avisos quedan sin ningún dato tuyo');
+    expect(render().textContent).toContain('sin tu nombre ni tu cuenta');
   });
 
   it('da un email de contacto como enlace mailto', () => {

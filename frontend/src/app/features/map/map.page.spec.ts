@@ -232,6 +232,7 @@ describe('MapPage', () => {
       const n = el.querySelector<HTMLElement>('.za-notice')!;
       expect(n.textContent).toContain('Tu cuenta se ha borrado.');
       expect(document.activeElement).toBe(n);
+      expect((history.state as { notice?: string }).notice).toBeUndefined();
     } finally {
       history.replaceState(null, '');
     }

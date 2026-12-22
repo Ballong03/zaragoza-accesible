@@ -139,6 +139,8 @@ export class MapPage implements OnInit {
     // Aviso que trae la navegación (p. ej. «Tu cuenta se ha borrado»): se muestra y recibe el foco.
     const incoming = (typeof history !== 'undefined' ? (history.state as { notice?: unknown } | null) : null)?.notice;
     if (typeof incoming === 'string') {
+      // Se consume: al recargar o volver atrás no debe salir otra vez (se conserva navigationId, del router).
+      history.replaceState({ ...(history.state as object), notice: undefined }, '');
       this.notice.set(incoming);
       afterNextRender(() => this.noticeEl()?.nativeElement.focus(), { injector: this.injector });
     }

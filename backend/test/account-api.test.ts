@@ -123,6 +123,38 @@ describe('DELETE /api/me', () => {
     expect((await request(app).delete('/api/me').set(auth(admin.token)).send({})).status).toBe(204);
   });
 
+  it('la cuenta de evaluación no cuenta como otro administrador', async () => {
+    const { app: a } = await makeTestApp({
+      env: {
+        EVALUATOR_ACCESS_KEY: 'k'.repeat(40),
+        EVALUATOR_ACCESS_UNTIL: '2099-01-01',
+        EVALUATOR_EMAIL: 'eval@zaragoza-a-paso.invalid',
+      },
+    });
+    const admin = await newUser(a, db, 'admin');
+    await db.insert(users).values({
+      name: 'Evaluación',
+      email: 'eval@zaragoza-a-paso.invalid',
+      passwordHash: 'x',
+      role: 'admin',
+    });
+    expect((await request(a).delete('/api/me').set(auth(admin.token)).send({})).status).toBe(409);
+  });
+
+  it('al borrarse, su id desaparece de los avisos que aceptó', async () => {
+    const admin = await newUser(app, db, 'admin');
+    await newUser(app, db, 'admin');
+    const r = await insertReport(db, { ...pilar });
+    await db.update(reports).set({ acceptedBy: admin.id }).where(eq(reports.id, r.id));
+    expect((await request(app).delete('/api/me').set(auth(admin.token)).send({})).status).toBe(204);
+    const [row] = await db.select().from(reports).where(eq(reports.id, r.id));
+    expect(row!.acceptedBy).toBeNull();
+  });
+
+  it('una ruta inexistente de /api/me sin sesión → 404, no 401', async () => {
+    expect((await request(app).get('/api/me/no-existe')).status).toBe(404);
+  });
+
   it('deleteReports que no sea booleano → 400', async () => {
     const ana = await newUser(app, db);
     const res = await request(app)

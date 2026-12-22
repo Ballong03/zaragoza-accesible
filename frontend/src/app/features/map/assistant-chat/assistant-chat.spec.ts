@@ -128,7 +128,7 @@ describe('AssistantChat', () => {
     type('ruta');
     await send();
     button('Ver la ruta en el mapa')!.click();
-    expect(seen).toHaveBeenCalled();
+    expect(seen).toHaveBeenCalledWith(expect.objectContaining({ profile: 'carrito', from: { label: 'A', lon: 0, lat: 0 } }));
   });
 
   it('mientras piensa, el asistente muestra la burbuja de puntos con «El asistente está pensando…»', async () => {
@@ -285,6 +285,21 @@ describe('AssistantChat', () => {
     expect(api.ask).toHaveBeenCalledWith(expect.objectContaining({ message: 'Del Pilar a la Aljafería' }));
     expect(button('Dictar')!.getAttribute('aria-pressed')).toBe('false');
     expect(el.querySelector('ol[role="list"]')!.textContent).toContain('¿Vas en silla?');
+  });
+
+  it('si se cierra la ventana mientras dictas, deja de escuchar y no envía (lo oído se queda escrito)', async () => {
+    const created = fakeRecognition();
+    const api = setup(async () => ({ kind: 'question', text: '?' }));
+    const { f, el, button } = await render();
+    button('Dictar')!.click();
+    await settle(f);
+    created[0]!.onresult!(results(['Al Pilar', true]));
+    f.componentInstance.stopDictation();
+    created[0]!.onend!();
+    await settle(f);
+    expect(api.ask).not.toHaveBeenCalled();
+    expect(button('Dictar')!.getAttribute('aria-pressed')).toBe('false');
+    expect(el.querySelector<HTMLTextAreaElement>('#pregunta')!.value).toBe('Al Pilar');
   });
 
   it('si el navegador no deja dictar, lo explica', async () => {

@@ -28,6 +28,8 @@ interface Message {
     works: string | null;
     warnings: string[];
     nearby: string[];
+    /** La ruta en sí, para enseñar en el mapa justo esta con «Ver la ruta en el mapa». */
+    data: AssistantRoute;
   };
 }
 
@@ -46,7 +48,7 @@ const DICTATION_ERRORS: Record<string, string> = {
   'language-not-supported': 'Este navegador no puede dictar en español. Escribe tu pregunta.',
 };
 
-/** Pestaña «Pregúntame» (§7.2): conversación con el asistente de rutas, con dictado y lectura en voz alta. */
+/** Ventana «Pregúntame» (§7.2): conversación con el asistente de rutas, con dictado y lectura en voz alta. */
 @Component({
   selector: 'app-assistant-chat',
   imports: [Spinner],
@@ -59,8 +61,10 @@ export class AssistantChat implements OnDestroy {
 
   readonly profileSlug = input<string>('');
   readonly routeReady = output<AssistantRoute>();
-  /** «Ver la ruta en el mapa» de un mensaje con ruta. */
-  readonly viewRoute = output<void>();
+  /** «Ver la ruta en el mapa» de un mensaje con ruta: la de ese mensaje. */
+  readonly viewRoute = output<AssistantRoute>();
+  /** Ha llegado una respuesta (para avisar si la ventana está cerrada). */
+  readonly replied = output<void>();
   protected readonly intro =
     'Hola, soy el asistente de Zaragoza a Paso. Dime a dónde quieres ir y cómo te mueves, y te busco una ruta sin obstáculos.';
   /** Preguntas de ejemplo para empezar (fijas: no dependen de la IA). */
@@ -104,7 +108,8 @@ export class AssistantChat implements OnDestroy {
 
   /** Enter envía; Mayús + Enter salta de línea. */
   protected onKeydown(e: KeyboardEvent): void {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    // keyCode 229: Safari confirma así la escritura con IME (sin isComposing).
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       void this.send();
     }
@@ -127,6 +132,7 @@ export class AssistantChat implements OnDestroy {
       if (reply.kind === 'question') {
         this.messages.update((m) => [...m, user, { role: 'assistant', text: reply.text }]);
         this.announce(reply.text);
+        this.replied.emit();
       } else {
         const title = `De ${reply.from.label} a ${reply.to.label}`;
         const r = reply.route;
@@ -138,6 +144,7 @@ export class AssistantChat implements OnDestroy {
           works: r.officialWorksOnRoute?.length ? worksOnRouteMessage(r.officialWorksOnRoute) : null,
           warnings: r.warnings.map((w) => w.message),
           nearby: r.nearbyReports.map((n) => `${n.type.name}: ${n.description}`),
+          data: { from: reply.from, to: reply.to, profile: reply.profile, route: reply.route },
         };
         this.messages.update((m) => [
           ...m,
@@ -149,7 +156,8 @@ export class AssistantChat implements OnDestroy {
           },
         ]);
         this.announce(this.spokenText(info));
-        this.routeReady.emit({ from: reply.from, to: reply.to, profile: reply.profile, route: reply.route });
+        this.routeReady.emit(info.data);
+        this.replied.emit();
       }
       this.draft.set('');
     } catch (err) {
@@ -158,6 +166,19 @@ export class AssistantChat implements OnDestroy {
     } finally {
       this.sending.set(false);
     }
+  }
+
+  /** Al cerrar la ventana: deja de escuchar (si no, enviaría con la ventana cerrada). */
+  stopDictation(): void {
+    const r = this.recognition;
+    if (!r) return;
+    // Lo oído se queda escrito en la caja, pero no se envía.
+    r.onend = () => {
+      this.listening.set(false);
+      this.recognition = null;
+    };
+    if (r.abort) r.abort();
+    else r.stop();
   }
 
   protected toggleDictation(): void {

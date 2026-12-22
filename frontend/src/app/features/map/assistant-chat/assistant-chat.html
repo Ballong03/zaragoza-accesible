@@ -43,7 +43,7 @@
               }
             </ol>
           }
-          <button type="button" class="btn btn-sm btn-primary mb-2" (click)="viewRoute.emit()">Ver la ruta en el mapa</button>
+          <button type="button" class="btn btn-sm btn-primary mb-2" (click)="viewRoute.emit(r.data)">Ver la ruta en el mapa</button>
           @if (canSpeak) {
             <div class="d-flex gap-2">
               <button type="button" class="btn btn-sm btn-outline-primary"

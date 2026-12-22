@@ -111,7 +111,9 @@
     </svg>
     Pregúntame
   </button>
-  <dialog #chatDialog id="chat-asistente" class="za-chat-window" aria-labelledby="chat-titulo" (close)="onChatClosed()">
+  <!-- El clic en el velo cierra con ratón; con teclado ya cierran Escape y «Cerrar el asistente». -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+  <dialog #chatDialog id="chat-asistente" class="za-chat-window" aria-labelledby="chat-titulo" (close)="onChatClosed()" (click)="onChatBackdrop($event)">
     <header class="za-chat-window__head">
       <span class="za-chat-window__avatar" aria-hidden="true">
         <svg viewBox="0 0 24 24" focusable="false"><path d="M4 5h16v11H9l-5 4z" /></svg>
@@ -126,7 +128,7 @@
       </button>
     </header>
     <div class="za-chat-window__body">
-      <app-assistant-chat [profileSlug]="profileSlug()" (routeReady)="showAssistantRoute($event)" (viewRoute)="viewAssistantRoute()" />
+      <app-assistant-chat [profileSlug]="profileSlug()" (routeReady)="showAssistantRoute($event)" (viewRoute)="viewAssistantRoute($event)" (replied)="onAssistantReplied()" />
     </div>
   </dialog>
 

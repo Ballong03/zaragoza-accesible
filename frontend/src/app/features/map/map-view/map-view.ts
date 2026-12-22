@@ -64,6 +64,8 @@ export interface PointAction {
     .map.picking ::ng-deep .leaflet-marker-icon { cursor: crosshair; }
     .za-map-hint--pick { background: var(--za-ebro); font-weight: 600; }
     /* Origen y destino: las mismas marcas que el formulario (punto con halo y chincheta). */
+    /* Botones de zoom de 44 px (objetivo táctil). */
+    :host ::ng-deep .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }
     :host ::ng-deep .za-end-origen span {
       display: block; width: 18px; height: 18px; border-radius: 50%; background: #0b5f6e;
       border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(11, 95, 110, 0.3), 0 2px 6px rgba(0, 0, 0, 0.35);
@@ -244,7 +246,7 @@ export class MapView implements OnDestroy {
     add('Ir hasta aquí', 'to', 'btn-primary');
     if (this.canSave()) add('Guardar lugar', 'save', 'btn-outline-secondary');
     marker.addTo(this.menuLayer);
-    marker.bindPopup(box, { className: 'za-point-popup', autoPanPadding: [40, 40], minWidth: 190 }).openPopup();
+    marker.bindPopup(box, { className: 'za-point-popup', autoPanPadding: [40, 40], autoPanPaddingBottomRight: [210, 100], minWidth: 190 }).openPopup();
     marker.on('popupclose', () => this.menuLayer.removeLayer(marker));
   }
 
@@ -281,7 +283,8 @@ export class MapView implements OnDestroy {
       const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 992px)').matches;
       this.map.fitBounds(L.latLngBounds(bounds), {
         paddingTopLeft: wide ? [420, 40] : [40, 40],
-        paddingBottomRight: [40, 40],
+        // Abajo a la derecha está el botón «Pregúntame».
+        paddingBottomRight: wide ? [210, 100] : [40, 80],
         animate: false,
       });
     }
@@ -319,7 +322,7 @@ export class MapView implements OnDestroy {
       const name = `Ayuntamiento · ${w.title}`;
       L.marker([w.lat, w.lon], { icon, keyboard: true, title: name, alt: name })
         .bindTooltip(escapeHtml(name))
-        .bindPopup(() => this.officialWorkPopup(w), { className: 'za-official-popup' })
+        .bindPopup(() => this.officialWorkPopup(w), { className: 'za-official-popup', autoPanPaddingBottomRight: [210, 100] })
         .addTo(this.reportLayer);
     }
   }
@@ -349,7 +352,7 @@ export class MapView implements OnDestroy {
         });
         const name = `${OFFICIAL_NAME[slug]}: ${f.title}`;
         L.marker([f.lat, f.lon], { icon, keyboard: true, title: name, alt: name })
-          .bindPopup(() => this.officialPopup(slug, f), { className: 'za-official-popup' })
+          .bindPopup(() => this.officialPopup(slug, f), { className: 'za-official-popup', autoPanPaddingBottomRight: [210, 100] })
           .addTo(this.officialLayer);
       }
     }

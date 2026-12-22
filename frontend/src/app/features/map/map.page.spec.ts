@@ -645,14 +645,33 @@ describe('MapPage', () => {
     f.detectChanges();
     const chat = f.debugElement.query((d) => d.name === 'app-assistant-chat').componentInstance as {
       routeReady: { emit(v: unknown): void };
-      viewRoute: { emit(): void };
+      viewRoute: { emit(v: unknown): void };
     };
-    chat.routeReady.emit({ from: espana, to: aragon, profile: 'carrito', route: result });
+    const primera = { ...result, distanceM: 111 };
+    chat.routeReady.emit({ from: espana, to: aragon, profile: 'carrito', route: primera });
+    chat.routeReady.emit({ from: aragon, to: espana, profile: 'carrito', route: result });
     await settle(f);
-    chat.viewRoute.emit();
+    // Cambias el formulario: ya no hay ruta que enseñar…
+    (f.componentInstance as unknown as { to: { set(p: Place): void } }).to.set({ ...aragon, lon: -0.885 });
+    await settle(f);
+    // …y «Ver la ruta en el mapa» del primer mensaje enseña justo esa.
+    chat.viewRoute.emit({ from: espana, to: aragon, profile: 'carrito', route: primera });
     await settle(f);
     expect(el.querySelector<HTMLDialogElement>('dialog#chat-asistente')!.open).toBe(false);
     expect(document.activeElement?.textContent?.trim()).toBe('Tu ruta');
+    const stub = f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub;
+    expect(stub.route()).toBe(primera);
+  });
+
+  it('si el asistente responde con la ventana cerrada, la página lo anuncia', async () => {
+    setup();
+    const { el, f } = await render();
+    const chat = f.debugElement.query((d) => d.name === 'app-assistant-chat').componentInstance as {
+      replied: { emit(): void };
+    };
+    chat.replied.emit();
+    await settle(f);
+    expect(el.textContent).toContain('El asistente ha respondido. Abre «Pregúntame» para verlo.');
   });
 
   it('routeReady del asistente pinta la ruta y rellena origen, destino y perfil', async () => {

@@ -93,6 +93,7 @@ export class MapPage implements OnInit {
   private readonly panel = viewChild(RouteResultPanel);
   private readonly chatDialog = viewChild.required<ElementRef<HTMLDialogElement>>('chatDialog');
   private readonly chatButton = viewChild.required<ElementRef<HTMLButtonElement>>('chatButton');
+  private readonly chat = viewChild.required(AssistantChat);
   /** Ventana del asistente abierta. */
   protected readonly chatOpen = signal(false);
   private readonly chipOrigen = viewChild.required<ElementRef<HTMLButtonElement>>('chipOrigen');
@@ -310,17 +311,37 @@ export class MapPage implements OnInit {
     this.onChatClosed();
   }
 
+  /** Un clic fuera de la ventana (en el velo) la cierra, como en cualquier chat. */
+  protected onChatBackdrop(e: MouseEvent): void {
+    const d = this.chatDialog().nativeElement;
+    if (e.target !== d) return;
+    const r = d.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!inside) this.closeChat();
+  }
+
   /** Al cerrar (botón o Escape) el foco vuelve a «Pregúntame»; «Ver la ruta en el mapa» lo lleva luego a «Tu ruta». */
   protected onChatClosed(): void {
     if (!this.chatOpen()) return;
     this.chatOpen.set(false);
+    this.chat().stopDictation();
     this.chatButton().nativeElement.focus();
   }
 
-  /** «Ver la ruta en el mapa» desde el chat: se cierra y se va a «Tu ruta». */
-  protected viewAssistantRoute(): void {
+  /** «Ver la ruta en el mapa» desde el chat: se cierra y se va a «Tu ruta» de ese mensaje. */
+  protected viewAssistantRoute(e: AssistantRoute): void {
     this.closeChat();
+    this.showAssistantRoute(e);
     this.openRoute();
+  }
+
+  /** Respuesta del asistente con la ventana cerrada: su región viva no se oye, se avisa desde la página. */
+  protected onAssistantReplied(): void {
+    if (this.chatOpen()) return;
+    this.autoAnnouncement.set('');
+    afterNextRender(() => this.autoAnnouncement.set('El asistente ha respondido. Abre «Pregúntame» para verlo.'), {
+      injector: this.injector,
+    });
   }
 
   /** Intercambia origen y destino (la ruta mostrada deja de valer porque cambia la petición). */
@@ -338,6 +359,7 @@ export class MapPage implements OnInit {
 
   /** «Ver tu ruta»: vuelve a la vista de la ruta con el foco en su título. */
   protected openRoute(): void {
+    if (!this.shownResult()) return;
     this.pickMode.set(null);
     this.routeView.set(true);
     afterNextRender(() => this.panel()?.focusHeading(), { injector: this.injector });

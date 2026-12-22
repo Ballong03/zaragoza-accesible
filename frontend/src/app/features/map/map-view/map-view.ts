@@ -26,6 +26,14 @@ const DESTINATION_ICON = L.divIcon({
   tooltipAnchor: [0, -26],
 });
 
+/** Punto pulsado en el mapa, mientras se elige qué hacer con él. */
+const POINT_ICON = L.divIcon({ className: 'za-point-pick', html: '<span></span>', iconSize: [22, 22], iconAnchor: [11, 11] });
+
+export interface PointAction {
+  action: 'from' | 'to' | 'save';
+  point: LonLat;
+}
+
 /** Único componente que usa Leaflet. Pinta origen, destino y ruta, y avisa de los clics. */
 @Component({
   selector: 'app-map-view',
@@ -56,6 +64,12 @@ const DESTINATION_ICON = L.divIcon({
       display: block; width: 34px; height: 34px; fill: #9a3d1e; stroke: #fff; stroke-width: 1.5;
       filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
     }
+    :host ::ng-deep .za-point-pick span {
+      display: block; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #1d2433;
+      background: rgba(242, 182, 50, 0.85); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    :host ::ng-deep .za-point-menu { display: grid; gap: 8px; padding-top: 0.75rem; }
+    :host ::ng-deep .za-point-menu .btn { min-height: 44px; font-weight: 600; }
     /* Puntos oficiales: círculos con icono, distintos de las chinchetas de avisos. */
     :host ::ng-deep .za-official-marker {
       display: flex; align-items: center; justify-content: center; font-size: 14px; line-height: 1;
@@ -96,6 +110,10 @@ export class MapView implements OnDestroy {
   /** Obras del Ayuntamiento: avisos oficiales, siempre visibles. */
   readonly officialWorks = input<OfficialWork[]>([]);
   readonly centerChanged = output<{ lon: number; lat: number; zoom: number }>();
+  /** Con sesión, el globo de un punto del mapa ofrece también «Guardar lugar». */
+  readonly canSave = input(false);
+  /** Lo elegido en el globo que sale al pulsar un punto del mapa. */
+  readonly pointAction = output<PointAction>();
   private readonly zoom = signal(14);
   /** Zona visible del mapa: solo se pintan los puntos oficiales que caen dentro (y un margen). */
   private readonly bounds = signal<L.LatLngBounds | null>(null);
@@ -111,6 +129,8 @@ export class MapView implements OnDestroy {
   private readonly reportLayer = L.layerGroup();
   /** Capa propia para el punto de "Ver en el mapa": drawReports() no la borra. */
   private readonly focusLayer = L.layerGroup();
+  /** Marcador provisional del punto pulsado (con su globo de opciones). */
+  private readonly menuLayer = L.layerGroup();
 
   constructor() {
     afterNextRender(() => {
@@ -130,6 +150,11 @@ export class MapView implements OnDestroy {
         this.resizeObserver.observe(this.container().nativeElement);
       }
       this.layers.addTo(this.map);
+      this.menuLayer.addTo(this.map);
+      // Leaflet pone «Close popup» en inglés al botón de cerrar de los globos.
+      this.map.on('popupopen', (e: L.PopupEvent) => {
+        e.popup.getElement()?.querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', 'Cerrar');
+      });
       this.map.on('moveend', () => {
         if (!this.map) return;
         const c = this.map.getCenter();
@@ -139,6 +164,7 @@ export class MapView implements OnDestroy {
       });
       this.map.on('click', (e: L.LeafletMouseEvent) => {
         if (this.pickMode()) this.picked.emit({ lon: e.latlng.lng, lat: e.latlng.lat });
+        else this.openPointMenu(e.latlng);
       });
       this.redraw();
       this.drawReports();
@@ -147,6 +173,10 @@ export class MapView implements OnDestroy {
         this.map.setView([f.lat, f.lon], 18, { animate: false });
         L.circle([f.lat, f.lon], { radius: 20, color: '#9a3d1e', weight: 3, fillOpacity: 0.1 }).addTo(this.focusLayer);
       }
+    });
+    // Al entrar en el modo «elegir en el mapa» se cierra el globo de opciones que hubiera.
+    effect(() => {
+      if (this.pickMode()) this.menuLayer.clearLayers();
     });
     effect(() => {
       this.reports();
@@ -165,6 +195,33 @@ export class MapView implements OnDestroy {
       this.to();
       this.redraw();
     });
+  }
+
+  /** Globo con «Salir desde aquí», «Ir hasta aquí» y (con sesión) «Guardar lugar» en el punto pulsado. */
+  private openPointMenu(at: L.LatLng): void {
+    if (!this.map) return;
+    this.menuLayer.clearLayers();
+    const point: LonLat = { lon: at.lng, lat: at.lat };
+    const box = document.createElement('div');
+    box.className = 'za-point-menu';
+    const marker = L.marker(at, { icon: POINT_ICON, keyboard: false });
+    const add = (label: string, action: PointAction['action'], cls: string) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `btn ${cls}`;
+      b.textContent = label;
+      b.addEventListener('click', () => {
+        this.menuLayer.clearLayers();
+        this.pointAction.emit({ action, point });
+      });
+      box.append(b);
+    };
+    add('Salir desde aquí', 'from', 'btn-primary');
+    add('Ir hasta aquí', 'to', 'btn-primary');
+    if (this.canSave()) add('Guardar lugar', 'save', 'btn-outline-secondary');
+    marker.addTo(this.menuLayer);
+    marker.bindPopup(box, { className: 'za-point-popup', autoPanPadding: [40, 40], minWidth: 190 }).openPopup();
+    marker.on('popupclose', () => this.menuLayer.removeLayer(marker));
   }
 
   private redraw(): void {

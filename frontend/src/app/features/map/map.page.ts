@@ -3,13 +3,17 @@ import {
   afterNextRender,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
   OnInit,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { closeDialog, openDialog } from '../../core/dialog';
+import { SavedPlacesService } from '../../core/places/saved-places.service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { apiErrorMessage } from '../../core/api/api-error';
@@ -30,7 +34,7 @@ import { AssistantChat, type AssistantRoute } from './assistant-chat/assistant-c
 import { OfficialLayersPanel } from './official-layers/official-layers';
 import type { OfficialFeature, OfficialWork } from '../../core/official/official.models';
 import { OfficialWorksService } from '../../core/official/official-works.service';
-import { MapView } from './map-view/map-view';
+import { MapView, type PointAction } from './map-view/map-view';
 import { PlaceAutocomplete } from './place-autocomplete/place-autocomplete';
 import { RouteResultPanel } from './route-result/route-result-panel';
 import { IS_CRAWLER } from '../../core/startup/crawler';
@@ -47,7 +51,24 @@ const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe la dirección 
 export class MapPage implements OnInit {
   private readonly api = inject(RoutingApiService);
   private readonly crawler = inject(IS_CRAWLER);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
+  private readonly savedPlaces = inject(SavedPlacesService);
+  private readonly saveDialog = viewChild.required<ElementRef<HTMLDialogElement>>('saveDialog');
+  private readonly noticeEl = viewChild<ElementRef<HTMLElement>>('noticeEl');
+  /** Punto del mapa que se va a guardar como lugar (diálogo «Guardar lugar»). */
+  protected readonly saving = signal<Place | null>(null);
+  protected readonly saveName = signal('');
+  protected readonly saveTried = signal(false);
+  protected readonly saveError = signal<string | null>(null);
+  protected readonly saveBusy = signal(false);
+  /** Mensaje tras una acción del mapa (p. ej. «Guardado como «Casa».»). */
+  protected readonly notice = signal<string | null>(null);
+  /** Anuncio para lectores de pantalla cuando la ruta se calcula sola. */
+  protected readonly autoAnnouncement = signal('');
+  /** Última combinación origen-destino-perfil que se ha intentado calcular sola (no se repite si falla). */
+  private lastAutoKey: string | null = null;
+  /** Se pulsó «Calcular ruta» mientras ya se calculaba: el foco irá a la ruta cuando llegue. */
+  private focusPending = false;
   private readonly reportsApi = inject(ReportsApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
@@ -94,6 +115,21 @@ export class MapPage implements OnInit {
   protected readonly shownResult = computed(() =>
     this.result() && this.resultKey() === this.currentKey() ? this.result() : null,
   );
+
+  constructor() {
+    // Con origen, destino y perfil, la ruta se calcula sola (sin mover el foco: puede que sigas rellenando).
+    effect(() => {
+      const from = this.from();
+      const to = this.to();
+      const key = this.currentKey();
+      const busy = this.loading();
+      if (!from || !to || !this.profileSlug() || busy) return;
+      if (!isInZaragoza(from) || !isInZaragoza(to)) return;
+      if (key === untracked(this.resultKey) || key === this.lastAutoKey) return;
+      this.lastAutoKey = key;
+      untracked(() => void this.calculate({ auto: true }));
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     const q = this.route.snapshot.queryParamMap;
@@ -143,7 +179,20 @@ export class MapPage implements OnInit {
     const mode = this.pickMode();
     if (!mode) return;
     this.pickMode.set(null);
-    const target = mode === 'from' ? this.from : this.to;
+    await this.setFromMap(mode === 'from' ? this.from : this.to, p);
+  }
+
+  /** Lo elegido en el globo de un punto del mapa. */
+  async onPointAction(e: PointAction): Promise<void> {
+    this.notice.set(null);
+    if (e.action === 'save') {
+      await this.openSave(e.point);
+      return;
+    }
+    await this.setFromMap(e.action === 'from' ? this.from : this.to, e.point);
+  }
+
+  private async setFromMap(target: typeof this.from, p: LonLat): Promise<void> {
     const place: Place = { label: 'Punto en el mapa', ...p };
     target.set(place);
     try {
@@ -151,6 +200,46 @@ export class MapPage implements OnInit {
       if (label && target() === place) target.set({ ...place, label });
     } catch {
       /* se queda como "Punto en el mapa" */
+    }
+  }
+
+  private async openSave(p: LonLat): Promise<void> {
+    const place: Place = { label: 'Punto en el mapa', ...p };
+    this.saving.set(place);
+    this.saveName.set('');
+    this.saveTried.set(false);
+    this.saveError.set(null);
+    openDialog(this.saveDialog().nativeElement);
+    try {
+      const label = await this.api.reverse(p);
+      if (label && this.saving() === place) this.saving.set({ ...place, label });
+    } catch {
+      /* se guarda como "Punto en el mapa" */
+    }
+  }
+
+  protected closeSave(): void {
+    this.saving.set(null);
+    closeDialog(this.saveDialog().nativeElement);
+  }
+
+  protected async confirmSave(): Promise<void> {
+    const place = this.saving();
+    const name = this.saveName().trim();
+    this.saveTried.set(true);
+    if (!place || !name || this.saveBusy()) return;
+    this.saveBusy.set(true);
+    this.saveError.set(null);
+    try {
+      await this.savedPlaces.create(name, place);
+      this.closeSave();
+      this.notice.set(`Guardado como «${name}». Ya puedes elegirlo en Origen o Destino.`);
+      // El botón que abrió el diálogo estaba en el globo del mapa, que ya no existe: el foco va al aviso.
+      afterNextRender(() => this.noticeEl()?.nativeElement.focus(), { injector: this.injector });
+    } catch (err) {
+      this.saveError.set(apiErrorMessage(err));
+    } finally {
+      this.saveBusy.set(false);
     }
   }
 
@@ -202,8 +291,15 @@ export class MapPage implements OnInit {
     this.resultKey.set(requestKey(e.from, e.to, this.profileSlug()));
   }
 
-  protected async calculate(): Promise<void> {
+  protected async calculate(opts: { auto?: boolean } = {}): Promise<void> {
+    // Si ya se está calculando (p. ej. solo, al cambiar el perfil), pulsar el botón no lo repite:
+    // el foco irá a la ruta en cuanto llegue la de lo que hay ahora en el formulario.
+    if (this.loading()) {
+      if (!opts.auto) this.focusPending = true;
+      return;
+    }
     this.error.set(null);
+    this.autoAnnouncement.set('');
     this.result.set(null);
     const from = this.from();
     const to = this.to();
@@ -215,7 +311,8 @@ export class MapPage implements OnInit {
       this.error.set(OUTSIDE);
       return;
     }
-    if (this.loading()) return;
+    // Cualquier intento (a mano o solo) cuenta: si falla, no se repite solo en bucle.
+    this.lastAutoKey = requestKey(from, to, this.profileSlug());
     this.loading.set(true);
     try {
       const profile = this.profileSlug();
@@ -227,10 +324,20 @@ export class MapPage implements OnInit {
           ? { overrides: this.saved.overrides }
           : {}),
       });
-      this.resultKey.set(requestKey(from, to, profile));
+      const key = requestKey(from, to, profile);
+      this.resultKey.set(key);
       this.result.set(result);
-      afterNextRender(() => this.panel()?.focusHeading(), { injector: this.injector });
+      // Una ruta de algo que ya ha cambiado no se muestra: el foco espera a la siguiente.
+      if (key === this.currentKey()) {
+        if (!opts.auto || this.focusPending) {
+          this.focusPending = false;
+          afterNextRender(() => this.panel()?.focusHeading(), { injector: this.injector });
+        } else {
+          this.autoAnnouncement.set('Ruta calculada.');
+        }
+      }
     } catch (err) {
+      this.focusPending = false;
       this.error.set(apiErrorMessage(err));
     } finally {
       this.loading.set(false);

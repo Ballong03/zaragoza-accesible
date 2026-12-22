@@ -150,7 +150,8 @@ export class MapView implements OnDestroy {
   constructor() {
     afterNextRender(() => {
       this.map = L.map(this.container().nativeElement, { center: CENTER, zoom: 14, zoomControl: false });
-      L.control.zoom({ position: 'bottomright' }).addTo(this.map);
+      // Arriba a la derecha: abajo está el botón del asistente. Con nombres en español.
+      L.control.zoom({ position: 'topright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(this.map);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',

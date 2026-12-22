@@ -91,12 +91,12 @@ export class MapPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
   private readonly panel = viewChild(RouteResultPanel);
-  private readonly tabBuscar = viewChild.required<ElementRef<HTMLButtonElement>>('tabBuscar');
-  private readonly tabPreguntar = viewChild.required<ElementRef<HTMLButtonElement>>('tabPreguntar');
+  private readonly chatDialog = viewChild.required<ElementRef<HTMLDialogElement>>('chatDialog');
+  private readonly chatButton = viewChild.required<ElementRef<HTMLButtonElement>>('chatButton');
+  /** Ventana del asistente abierta. */
+  protected readonly chatOpen = signal(false);
   private readonly chipOrigen = viewChild.required<ElementRef<HTMLButtonElement>>('chipOrigen');
   private readonly chipDestino = viewChild.required<ElementRef<HTMLButtonElement>>('chipDestino');
-  /** Pestaña del panel: buscador clásico o asistente (§7.2). */
-  protected readonly mode = signal<'buscar' | 'preguntar'>('buscar');
   /** Capas del Ayuntamiento encendidas, con sus puntos (§8.3). */
   protected readonly official = signal<Record<string, OfficialFeature[]>>({});
   protected readonly mapCenter = signal<{ lon: number; lat: number } | null>(null);
@@ -209,8 +209,6 @@ export class MapPage implements OnInit {
     this.notice.set(null);
     // Usar el globo es cambiar la búsqueda: se vuelve al formulario.
     this.routeView.set(false);
-    // El formulario y sus avisos están en «Buscar ruta»: si estabas en «Pregúntame», se vuelve a ella.
-    this.mode.set('buscar');
     if (e.action === 'save') {
       await this.openSave(e.point);
       return;
@@ -298,14 +296,31 @@ export class MapPage implements OnInit {
     );
   }
 
-  /** Patrón ARIA de pestañas: las flechas cambian de pestaña y mueven el foco. */
-  protected onTabKey(e: KeyboardEvent): void {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
-    e.preventDefault();
-    const next =
-      e.key === 'Home' ? 'buscar' : e.key === 'End' ? 'preguntar' : this.mode() === 'buscar' ? 'preguntar' : 'buscar';
-    this.mode.set(next);
-    (next === 'buscar' ? this.tabBuscar() : this.tabPreguntar()).nativeElement.focus();
+  protected openChat(): void {
+    // Modal: el foco queda dentro, Escape cierra y al cerrar vuelve al botón «Pregúntame».
+    const dialog = this.chatDialog().nativeElement;
+    openDialog(dialog);
+    this.chatOpen.set(true);
+    // Se empieza escribiendo: el foco va a la caja de la pregunta.
+    dialog.querySelector<HTMLTextAreaElement>('#pregunta')?.focus();
+  }
+
+  protected closeChat(): void {
+    closeDialog(this.chatDialog().nativeElement);
+    this.onChatClosed();
+  }
+
+  /** Al cerrar (botón o Escape) el foco vuelve a «Pregúntame»; «Ver la ruta en el mapa» lo lleva luego a «Tu ruta». */
+  protected onChatClosed(): void {
+    if (!this.chatOpen()) return;
+    this.chatOpen.set(false);
+    this.chatButton().nativeElement.focus();
+  }
+
+  /** «Ver la ruta en el mapa» desde el chat: se cierra y se va a «Tu ruta». */
+  protected viewAssistantRoute(): void {
+    this.closeChat();
+    this.openRoute();
   }
 
   /** Intercambia origen y destino (la ruta mostrada deja de valer porque cambia la petición). */

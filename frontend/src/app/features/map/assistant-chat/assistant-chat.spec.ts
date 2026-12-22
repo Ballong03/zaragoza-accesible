@@ -58,7 +58,8 @@ async function render(profileSlug = 'silla-ruedas') {
     t.dispatchEvent(new Event('input'));
     f.detectChanges();
   };
-  const button = (name: string) => [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === name);
+  const button = (name: string) =>
+    [...el.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent!.trim()) === name);
   const send = async () => {
     button('Enviar')!.click();
     await settle(f);
@@ -77,16 +78,57 @@ describe('AssistantChat', () => {
   it('enviar añade el mensaje del usuario y la respuesta; la última respuesta está en aria-live', async () => {
     const api = setup(async () => ({ kind: 'question', text: '¿Vas a pie o en silla?' }));
     const { el, type, send } = await render('carrito');
-    expect(el.querySelector('label[for="pregunta"]')?.textContent).toContain('Escribe lo que necesitas');
-    expect(el.querySelector('#pregunta')?.getAttribute('aria-describedby')).toBe('pregunta-ejemplo');
+    expect(el.querySelector('label[for="pregunta"]')?.textContent).toContain('Escribe tu pregunta');
     type('Quiero ir al Pilar');
     await send();
     expect(api.ask).toHaveBeenCalledWith({ message: 'Quiero ir al Pilar', history: [], profileSlug: 'carrito' });
     const items = [...el.querySelectorAll('ol[role="list"] > li')].map((li) => li.textContent!.trim());
-    expect(items[0]).toContain('Quiero ir al Pilar');
-    expect(items[1]).toContain('¿Vas a pie o en silla?');
+    // El primero es la presentación del asistente.
+    expect(items[0]).toContain('Hola, soy el asistente de Zaragoza a Paso');
+    expect(items[1]).toContain('Quiero ir al Pilar');
+    expect(items[2]).toContain('¿Vas a pie o en silla?');
     expect(el.querySelector('[aria-live="polite"]')?.textContent).toContain('¿Vas a pie o en silla?');
     expect(el.querySelector<HTMLTextAreaElement>('#pregunta')!.value).toBe('');
+  });
+
+  it('sin conversación se presenta y ofrece tres preguntas de ejemplo que se envían al pulsarlas', async () => {
+    const api = setup(async () => ({ kind: 'question', text: '¿Desde dónde sales?' }));
+    const { el, f } = await render();
+    const ejemplos = [...el.querySelectorAll<HTMLButtonElement>('[aria-label="Preguntas de ejemplo"] button')];
+    expect(ejemplos.map((b) => b.textContent!.trim())).toEqual([
+      'Del Pilar a la Aljafería con el carrito',
+      'A la estación Delicias en silla de ruedas',
+      'Al Parque Grande sin escaleras',
+    ]);
+    ejemplos[2].click();
+    await settle(f);
+    expect(api.ask).toHaveBeenCalledWith(expect.objectContaining({ message: 'Al Parque Grande sin escaleras', history: [] }));
+    expect(el.querySelector('[aria-label="Preguntas de ejemplo"]')).toBeNull();
+    expect(document.activeElement).toBe(el.querySelector('#pregunta'));
+  });
+
+  it('Enter envía y Mayús + Enter no', async () => {
+    const api = setup(async () => ({ kind: 'question', text: 'Vale' }));
+    const { el, f, type } = await render();
+    type('Hola');
+    const ta = el.querySelector<HTMLTextAreaElement>('#pregunta')!;
+    ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }));
+    await settle(f);
+    expect(api.ask).not.toHaveBeenCalled();
+    ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle(f);
+    expect(api.ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('una ruta lleva «Ver la ruta en el mapa», que avisa al mapa', async () => {
+    setup(async () => ({ kind: 'route', from: { label: 'A', lon: 0, lat: 0 }, to: { label: 'B', lon: 1, lat: 1 }, profile: 'carrito', explanation: 'Ok', route: { distanceM: 1, durationS: 1, geometry: [], steps: [], warnings: [], nearbyReports: [], status: 'ok' } }) as never);
+    const { f, type, send, button } = await render();
+    const seen = vi.fn();
+    f.componentInstance.viewRoute.subscribe(seen);
+    type('ruta');
+    await send();
+    button('Ver la ruta en el mapa')!.click();
+    expect(seen).toHaveBeenCalled();
   });
 
   it('mientras piensa, el asistente muestra la burbuja de puntos con «El asistente está pensando…»', async () => {

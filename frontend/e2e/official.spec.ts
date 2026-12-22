@@ -60,7 +60,7 @@ test('aparcamiento con zoom de ciudad muestra el aviso de acercarse y no pinta m
   await expect(page.getByRole('status').filter({ hasText: 'Acércate para ver las plazas de aparcamiento' })).toBeVisible();
   await expect(markers(page, 'aparcamiento-pmr')).toHaveCount(0);
   // Leaflet ignora un segundo clic de zoom mientras dura la animación del primero.
-  const zoomIn = page.getByRole('button', { name: 'Zoom in' });
+  const zoomIn = page.getByRole('button', { name: 'Acercar' });
   const map = page.locator('.leaflet-container');
   await zoomIn.click();
   await expect(map).not.toHaveClass(/leaflet-zoom-anim/);

@@ -1,5 +1,5 @@
 import { Spinner } from '../../../shared/spinner/spinner';
-import { Component, inject, input, OnDestroy, output, signal } from '@angular/core';
+import { Component, ElementRef, inject, input, OnDestroy, output, signal } from '@angular/core';
 import { AssistantApiService } from '../../../core/assistant/assistant-api.service';
 import type { ChatTurn } from '../../../core/assistant/assistant.models';
 import { apiErrorMessage } from '../../../core/api/api-error';
@@ -55,9 +55,20 @@ const DICTATION_ERRORS: Record<string, string> = {
 })
 export class AssistantChat implements OnDestroy {
   private readonly api = inject(AssistantApiService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly profileSlug = input<string>('');
   readonly routeReady = output<AssistantRoute>();
+  /** «Ver la ruta en el mapa» de un mensaje con ruta. */
+  readonly viewRoute = output<void>();
+  protected readonly intro =
+    'Hola, soy el asistente de Zaragoza a Paso. Dime a dónde quieres ir y cómo te mueves, y te busco una ruta sin obstáculos.';
+  /** Preguntas de ejemplo para empezar (fijas: no dependen de la IA). */
+  protected readonly suggestions = [
+    'Del Pilar a la Aljafería con el carrito',
+    'A la estación Delicias en silla de ruedas',
+    'Al Parque Grande sin escaleras',
+  ];
 
   protected readonly messages = signal<Message[]>([]);
   protected readonly draft = signal('');
@@ -81,6 +92,22 @@ export class AssistantChat implements OnDestroy {
 
   protected onInput(e: Event): void {
     this.draft.set((e.target as HTMLTextAreaElement).value);
+  }
+
+  /** Una pregunta de ejemplo: se envía tal cual. */
+  protected ask(text: string): void {
+    this.draft.set(text);
+    // Los ejemplos desaparecen al enviar: el foco pasa a la caja de la pregunta para no perderse.
+    this.host.nativeElement.querySelector<HTMLTextAreaElement>('#pregunta')?.focus();
+    void this.send();
+  }
+
+  /** Enter envía; Mayús + Enter salta de línea. */
+  protected onKeydown(e: KeyboardEvent): void {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      void this.send();
+    }
   }
 
   protected async send(): Promise<void> {

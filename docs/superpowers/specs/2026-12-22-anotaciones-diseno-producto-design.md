@@ -92,3 +92,28 @@ ORS). El resumen dice «a tu ritmo» en vez de «a pie».
 
 Decisiones mías (Claude): las velocidades son estimaciones prudentes y se explican en la memoria; juntar pasos de menos
 de 15 m y tutear las instrucciones van en la entrega 7, con el resto de la lista de usabilidad.
+
+## Entrega 4 — Asistente flotante
+
+Quejas que resuelve: el asistente está mezclado con la búsqueda (pestaña «Pregúntame») y parece un formulario, no un
+chat; no se sabe qué es hasta usarlo.
+
+- **Botón flotante** abajo a la derecha del mapa, con icono de bocadillo y el texto «Pregúntame» (el texto ayuda a
+  saber qué es; un icono solo no lo explica). Los botones de zoom de Leaflet pasan arriba a la derecha para no
+  chocar con él. Desaparecen las pestañas: el panel es solo la búsqueda y la ruta.
+- **Ventana de chat**: `<dialog>` nativo con `showModal()` (foco atrapado, Escape cierra, al cerrar el foco vuelve al
+  botón). En escritorio, ventana de 400 px abajo a la derecha sin oscurecer el mapa; en el móvil, a pantalla
+  completa. Cabecera con avatar, «Asistente de Zaragoza a Paso», una línea «Te busco rutas accesibles por Zaragoza.
+  No le cuentes datos personales.» y botón «Cerrar el asistente». La conversación se conserva al cerrar y abrir.
+- **Presentación y preguntas de ejemplo**: sin conversación, un primer mensaje del asistente («Hola, soy el asistente
+  de Zaragoza a Paso. Dime a dónde quieres ir y cómo te mueves, y te busco una ruta sin obstáculos.») y tres botones
+  que envían su pregunta: «Del Pilar a la Aljafería con el carrito», «A la estación Delicias en silla de ruedas»,
+  «Al Parque Grande sin escaleras».
+- **Caja de texto de chat**: campo «Escribe tu pregunta» con botones de icono «Dictar» (micrófono, `aria-pressed`) y
+  «Enviar» (avión de papel), con nombre accesible y 44 px; Enter envía y Mayús+Enter salta de línea. «Usar mi
+  ubicación» queda como ficha debajo.
+- **Ruta del asistente**: se pinta en el mapa y en el panel, como hasta ahora; el mensaje lleva «Ver la ruta en el
+  mapa», que cierra el chat y lleva a «Tu ruta» (en el móvil el chat tapa el mapa).
+
+Decisiones mías (Claude): `showModal()` también en escritorio, por el foco atrapado y Escape gratis; el fondo es
+transparente para seguir viendo el mapa. Las preguntas de ejemplo son fijas (no dependen de la IA).

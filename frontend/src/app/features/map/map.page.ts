@@ -135,6 +135,10 @@ export class MapPage implements OnInit {
   );
 
   constructor() {
+    // Sin ruta para lo que hay en el formulario no hay vista «Tu ruta»: si luego llega una sola, no salta a ella.
+    effect(() => {
+      if (!this.shownResult()) untracked(() => this.routeView.set(false));
+    });
     // Con origen, destino y perfil, la ruta se calcula sola (sin mover el foco: puede que sigas rellenando).
     effect(() => {
       const from = this.from();
@@ -319,12 +323,20 @@ export class MapPage implements OnInit {
 
   /** «Ver tu ruta»: vuelve a la vista de la ruta con el foco en su título. */
   protected openRoute(): void {
+    this.pickMode.set(null);
     this.routeView.set(true);
     afterNextRender(() => this.panel()?.focusHeading(), { injector: this.injector });
   }
 
   protected showOnMap([lon, lat]: [number, number]): void {
     this.flyTo.set({ lon, lat, n: (this.flyTo()?.n ?? 0) + 1 });
+    const s = this.shownResult()?.stairs?.find((x) => x.at[0] === lon && x.at[1] === lat);
+    // Se vacía antes para que se vuelva a anunciar aunque se pulse dos veces.
+    this.autoAnnouncement.set('');
+    afterNextRender(
+      () => this.autoAnnouncement.set(s ? `Mapa centrado en las escaleras del paso ${s.stepIndex + 1}.` : 'Mapa centrado.'),
+      { injector: this.injector },
+    );
   }
 
   /** Una ruta del asistente se pinta en el mapa y deja el buscador con el mismo origen, destino y perfil. */
@@ -381,6 +393,7 @@ export class MapPage implements OnInit {
         const wanted = !opts.auto || this.focusPendingKey === key;
         this.focusPendingKey = null;
         if (wanted) {
+          this.pickMode.set(null);
           this.routeView.set(true);
           afterNextRender(() => this.panel()?.focusHeading(), { injector: this.injector });
         } else {

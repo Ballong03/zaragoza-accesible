@@ -161,7 +161,11 @@ export class MapView implements OnDestroy {
       // Leaflet mide su contenedor al crearse; si el layout crece después (pantalla completa, giro del móvil),
       // hay que avisarle o deja una franja gris sin teselas.
       if (typeof ResizeObserver !== 'undefined') {
-        this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize({ animate: false }));
+        // Al cambiar de tamaño (p. ej. al pasar a «Tu ruta» en el móvil) se vuelve a encuadrar la ruta.
+        this.resizeObserver = new ResizeObserver(() => {
+          this.map?.invalidateSize({ animate: false });
+          if (this.route()) this.redraw();
+        });
         this.resizeObserver.observe(this.container().nativeElement);
       }
       this.layers.addTo(this.map);

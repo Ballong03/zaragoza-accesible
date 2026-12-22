@@ -115,12 +115,13 @@
     <div class="mb-3">
       <label for="perfil-ritmo" class="form-label">Ritmo medio (km/h)</label>
       <input id="perfil-ritmo" type="text" inputmode="decimal" class="form-control" placeholder="Por ejemplo, 3,5"
-             [value]="speed() === null ? '' : ('' + speed()).replace('.', ',')" (change)="setSpeed($event)"
-             aria-describedby="perfil-ritmo-ayuda"
+             [value]="speedText()" (input)="speedText.set(value($event))"
+             [class.is-invalid]="submitted() && !!speedError()"
+             [attr.aria-describedby]="submitted() && speedError() ? 'perfil-ritmo-ayuda perfil-ritmo-error' : 'perfil-ritmo-ayuda'"
              [attr.aria-invalid]="!!(submitted() && speedError())" />
       <div id="perfil-ritmo-ayuda" class="form-text">Para calcular el tiempo de la ruta. Vacío: el de OpenRouteService.</div>
       @if (submitted() && speedError()) {
-        <div class="invalid-feedback d-block">La velocidad debe estar entre 1 y 8 km/h.</div>
+        <div id="perfil-ritmo-error" class="invalid-feedback d-block">La velocidad debe estar entre 1 y 8 km/h.</div>
       }
     </div>
     <div class="form-check mb-2">

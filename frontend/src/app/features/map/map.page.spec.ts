@@ -446,6 +446,37 @@ describe('MapPage', () => {
     expect(stub.flyTo()).not.toBe(first);
   });
 
+  it('calcular apaga «elegir en el mapa»; si la ruta deja de valer, la siguiente calculada sola no salta a «Tu ruta»', async () => {
+    setup();
+    const { el, f, page, submit, ver } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await settle(f);
+    el.querySelector<HTMLButtonElement>('[data-testid="elegir-origen"]')!.click();
+    f.detectChanges();
+    await submit();
+    await settle(f);
+    expect(el.querySelector('app-route-result-panel')).not.toBeNull();
+    expect((f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub).pickMode()).toBeNull();
+    // Cambia el destino desde fuera del formulario (p. ej. el asistente o el globo): la ruta deja de valer.
+    page.to.set({ ...aragon, lon: -0.885 });
+    await settle(f);
+    expect(el.querySelector('app-route-result-panel')).toBeNull();
+    expect(ver()).not.toBeNull();
+  });
+
+  it('«Ver en el mapa» de unas escaleras lo anuncia', async () => {
+    setup({ route: async () => ({ ...result, stairs: [{ at: [-0.881, 41.651], distanceM: 6, stepIndex: 2 }] }) });
+    const { el, f, page, submit } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await submit();
+    await settle(f);
+    el.querySelector<HTMLButtonElement>('[aria-label="Ver en el mapa las escaleras del paso 3"]')!.click();
+    await settle(f);
+    expect(el.textContent).toContain('Mapa centrado en las escaleras del paso 3.');
+  });
+
   it('si un nuevo cálculo falla, la ruta anterior desaparece', async () => {
     let fail = false;
     setup({

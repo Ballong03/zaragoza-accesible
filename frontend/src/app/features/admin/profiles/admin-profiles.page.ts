@@ -31,7 +31,12 @@ export class AdminProfilesPage implements OnInit {
   protected readonly inclinePct = signal(6);
   protected readonly kerbCm = signal(3);
   protected readonly shortest = signal(false);
-  protected readonly speed = signal<number | null>(null);
+  /** Lo que hay escrito en «Ritmo medio» (con coma o punto); vacío = el de ORS. */
+  protected readonly speedText = signal('');
+  protected readonly speed = computed<number | null>(() => {
+    const raw = this.speedText().trim().replace(',', '.');
+    return raw === '' ? null : Number(raw);
+  });
   protected readonly active = signal(true);
   protected readonly submitted = signal(false);
   protected readonly formError = signal<string | null>(null);
@@ -79,12 +84,6 @@ export class AdminProfilesPage implements OnInit {
     return p.settings.maxKerbM === undefined ? null : Math.round(p.settings.maxKerbM * 100);
   }
 
-  /** Campo de velocidad: vacío → null. */
-  protected setSpeed(e: Event): void {
-    const raw = this.value(e).trim().replace(',', '.');
-    this.speed.set(raw === '' ? null : Number(raw));
-  }
-
   protected value(e: Event): string {
     return (e.target as HTMLInputElement).value;
   }
@@ -102,7 +101,7 @@ export class AdminProfilesPage implements OnInit {
     this.inclinePct.set(p?.settings.maxInclinePct ?? 6);
     this.kerbCm.set(p ? (this.kerbCmOf(p) ?? 3) : 3);
     this.shortest.set(p?.settings.preference === 'shortest');
-    this.speed.set(p?.settings.speedKmh ?? null);
+    this.speedText.set(p?.settings.speedKmh ? String(p.settings.speedKmh).replace('.', ',') : '');
     this.active.set(p?.active ?? true);
     this.submitted.set(false);
     this.formError.set(null);

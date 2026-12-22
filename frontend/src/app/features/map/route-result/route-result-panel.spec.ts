@@ -189,7 +189,7 @@ describe('RouteResultPanel · vista «Tu ruta»', () => {
     const { el } = renderFull(base);
     const txt = el.textContent!.replace(/\s+/g, ' ');
     expect(txt).toContain('De Plaza de España a Plaza Aragón');
-    expect(txt).toContain('a tu ritmo en silla de ruedas');
+    expect(txt).toContain('a tu ritmo (Silla de ruedas)');
     expect(txt).not.toContain('a pie');
   });
 

@@ -122,14 +122,19 @@ describe('AdminProfilesPage', () => {
     set('#perfil-nombre', 'Patinete eléctrico');
     set('#perfil-icono', '🛴');
     const ritmo = el.querySelector<HTMLInputElement>('#perfil-ritmo')!;
+    ritmo.value = 'abc';
+    ritmo.dispatchEvent(new Event('input'));
+    // Lo escrito no se pierde aunque no sea un número.
+    expect(ritmo.value).toBe('abc');
     ritmo.value = '20';
-    ritmo.dispatchEvent(new Event('change'));
+    ritmo.dispatchEvent(new Event('input'));
     btnIn(el.querySelector('dialog')!, 'Guardar').click();
     await settle();
     expect(api.createProfile).not.toHaveBeenCalled();
     expect(el.querySelector('dialog')!.textContent).toContain('La velocidad debe estar entre 1 y 8 km/h.');
+    expect(ritmo.getAttribute('aria-describedby')).toContain('perfil-ritmo-error');
     ritmo.value = '3,5';
-    ritmo.dispatchEvent(new Event('change'));
+    ritmo.dispatchEvent(new Event('input'));
     btnIn(el.querySelector('dialog')!, 'Guardar').click();
     await settle();
     expect((api.createProfile.mock.calls[0]![0] as { settings: { speedKmh: number } }).settings.speedKmh).toBe(3.5);

@@ -12,7 +12,7 @@
   }
   <p class="za-route-summary">
     <span class="visually-hidden">Unos </span><strong class="za-route-duration">{{ formatDuration(r.durationS) }}</strong>
-    <span class="za-route-distance">a tu ritmo{{ profileName() ? ' en ' + profileName()!.toLowerCase() : '' }} · {{ formatDistance(r.distanceM) }}</span>
+    <span class="za-route-distance">a tu ritmo{{ profileName() ? ' (' + profileName() + ')' : '' }} · {{ formatDistance(r.distanceM) }}</span>
   </p>
 
   @if (r.status === 'fallback') {

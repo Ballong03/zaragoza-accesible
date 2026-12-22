@@ -46,11 +46,11 @@
           <button type="button" class="za-chip" data-testid="usar-ubicacion" (click)="useMyLocation()">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2" class="za-chip__fill" /><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" /></svg>Mi ubicación
           </button>
-          <button type="button" class="za-chip" data-testid="elegir-origen" [attr.aria-pressed]="pickMode() === 'from'"
+          <button #chipOrigen type="button" class="za-chip" data-testid="elegir-origen" [attr.aria-pressed]="pickMode() === 'from'"
                   (click)="pickOnMap('from')">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" /></svg>Origen en el mapa
           </button>
-          <button type="button" class="za-chip" data-testid="elegir-destino" [attr.aria-pressed]="pickMode() === 'to'"
+          <button #chipDestino type="button" class="za-chip" data-testid="elegir-destino" [attr.aria-pressed]="pickMode() === 'to'"
                   (click)="pickOnMap('to')">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" /></svg>Destino en el mapa
           </button>
@@ -58,7 +58,7 @@
         @if (pickMode(); as mode) {
           <div class="za-pick-hint" data-testid="aviso-mapa">
             <p class="mb-0" aria-hidden="true">Pulsa en el mapa para elegir el {{ mode === 'from' ? 'origen' : 'destino' }}.</p>
-            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="pickMode.set(null)">Cancelar</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelPick()">Cancelar</button>
           </div>
         }
         @if (geoMessage(); as msg) {

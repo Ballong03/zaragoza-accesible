@@ -228,6 +228,7 @@ describe('MapPage', () => {
     f.detectChanges();
     expect(el.querySelector('[data-testid="aviso-mapa"]')).toBeNull();
     expect(el.querySelector('[data-testid="elegir-destino"]')!.getAttribute('aria-pressed')).toBe('false');
+    expect(document.activeElement).toBe(el.querySelector('[data-testid="elegir-destino"]'));
   });
 
   it('si un nuevo cálculo falla, la ruta anterior desaparece', async () => {

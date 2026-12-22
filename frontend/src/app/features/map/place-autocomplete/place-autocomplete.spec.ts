@@ -65,6 +65,30 @@ describe('PlaceAutocomplete', () => {
     return { f, el, input, type, key, options };
   }
 
+  it('la ✕ cancela la búsqueda en camino: su respuesta no vuelve a abrir la lista', async () => {
+    const { f, el, input, type } = render();
+    type('Aljaf');
+    await vi.advanceTimersByTimeAsync(300);
+    el.querySelector<HTMLButtonElement>('button[aria-label="Borrar Origen"]')!.click();
+    f.detectChanges();
+    queries[0]?.out.next([aljaferia]);
+    await vi.advanceTimersByTimeAsync(300);
+    f.detectChanges();
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('con lugares guardados, la ✕ no abre la lista al devolver el foco', () => {
+    saved.set([{ id: 1, name: 'Casa', label: 'Calle Mayor', lon: -0.88, lat: 41.65 }]);
+    const { f, el, input, type } = render();
+    type('Cas');
+    input.blur();
+    f.detectChanges();
+    el.querySelector<HTMLButtonElement>('button[aria-label="Borrar Origen"]')!.click();
+    f.detectChanges();
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('la ✕ borra el texto y el lugar, cierra la lista y deja el foco en el campo', async () => {
     const { f, el, input, type } = render();
     expect(el.querySelector('button[aria-label="Borrar Origen"]')).toBeNull();

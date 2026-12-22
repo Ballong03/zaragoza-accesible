@@ -32,6 +32,8 @@ export class PlaceAutocomplete {
   protected readonly text = signal('');
   /** Texto del último lugar elegido que se ha mostrado en el campo. */
   private shownLabel: string | null = null;
+  /** El foco vuelve al campo desde la ✕: no se abre la lista. */
+  private skipFocusOpen = false;
   /** null = lista cerrada; [] = búsqueda sin resultados. */
   protected readonly results = signal<Place[] | null>(null);
   protected readonly activeIndex = signal(-1);
@@ -113,6 +115,7 @@ export class PlaceAutocomplete {
 
   /** Con el campo vacío, enfocarlo enseña los lugares guardados. */
   protected onFocus(): void {
+    if (this.skipFocusOpen) return;
     if (!this.text().trim()) this.savedShown.set(true);
   }
 
@@ -145,8 +148,13 @@ export class PlaceAutocomplete {
     this.value.set(null);
     this.shownLabel = null;
     this.activeIndex.set(-1);
+    // Cancela la búsqueda que esté en camino: si no, su respuesta volvería a abrir la lista.
+    this.queries.next('');
     this.close();
+    // Igual con ratón que con teclado: al volver el foco no se abre la lista de lugares guardados.
+    this.skipFocusOpen = true;
     field.focus();
+    this.skipFocusOpen = false;
   }
 
   protected choose(place: Place): void {

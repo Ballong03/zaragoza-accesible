@@ -45,6 +45,7 @@ const DESTINATION_ICON = L.divIcon({
       background: var(--za-tinta); color: #fff; border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.9rem;
       box-shadow: 0 4px 12px rgba(29, 36, 51, 0.3);
     }
+    .map.picking ::ng-deep .leaflet-marker-icon { cursor: crosshair; }
     .za-map-hint--pick { background: var(--za-ebro); font-weight: 600; }
     /* Origen y destino: las mismas marcas que el formulario (punto con halo y chincheta). */
     :host ::ng-deep .za-end-origen span {

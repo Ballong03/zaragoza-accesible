@@ -38,6 +38,10 @@
   position: relative;
   .form-control {
     padding-right: 2.75rem;
+    // El icono de error de Bootstrap quedaría debajo de la ✕: el borde rojo y el mensaje bastan.
+    &.is-invalid {
+      background-image: none;
+    }
   }
 }
 .za-ac-clear {

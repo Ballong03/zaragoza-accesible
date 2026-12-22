@@ -109,9 +109,9 @@ describe('caché del buscador', () => {
 });
 
 describe('GET /api/geocode/reverse', () => {
-  it('devuelve la etiqueta, o null si ORS no encuentra nada', async () => {
+  it('devuelve la etiqueta sin «, España», o null si ORS no encuentra nada', async () => {
     const { app } = await setup((o) => {
-      o.reverseLabel = 'Basílica del Pilar, Zaragoza';
+      o.reverseLabel = 'Basílica del Pilar, Zaragoza, España';
     });
     const res = await request(app)
       .get('/api/geocode/reverse')

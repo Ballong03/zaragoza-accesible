@@ -57,6 +57,7 @@ export class MapPage implements OnInit {
   private readonly crawler = inject(IS_CRAWLER);
   protected readonly auth = inject(AuthService);
   private readonly savedPlaces = inject(SavedPlacesService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('panelTitle');
   private readonly saveDialog = viewChild.required<ElementRef<HTMLDialogElement>>('saveDialog');
   private readonly noticeEl = viewChild<ElementRef<HTMLElement>>('noticeEl');
@@ -356,6 +357,8 @@ export class MapPage implements OnInit {
   protected showAssistantPlace(p: { lon: number; lat: number; title: string }): void {
     this.closeChat();
     this.focus.set({ lon: p.lon, lat: p.lat });
+    // En el móvil el mapa queda arriba, fuera de la vista: se lleva a la vista.
+    this.host.nativeElement.querySelector('.za-map-stage__map')?.scrollIntoView?.({ block: 'nearest' });
     this.autoAnnouncement.set('');
     afterNextRender(() => this.autoAnnouncement.set(`Mapa centrado en ${p.title}, marcado con un círculo.`), {
       injector: this.injector,
@@ -431,6 +434,8 @@ export class MapPage implements OnInit {
     this.notice.set(null);
     this.autoAnnouncement.set('');
     this.result.set(null);
+    // El círculo de un sitio que marcó el asistente ya no hace falta con una ruta nueva.
+    this.focus.set(null);
     const from = this.from();
     const to = this.to();
     if (!from || !to) {

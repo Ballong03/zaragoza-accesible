@@ -94,6 +94,12 @@ function normalizeParsed(raw: Record<string, unknown>): ParsedRequest {
   if (raw?.kind === 'places' && PLACE_LAYERS.includes(raw.layer as PlaceLayer)) {
     return { kind: 'places', layer: raw.layer as PlaceLayer, near: str(raw.near) };
   }
+  if (raw?.kind === 'places') {
+    return {
+      kind: 'question',
+      text: 'Puedo buscar aseos públicos o plazas PMR cercanas. ¿Cuál de las dos buscas?',
+    };
+  }
   return { kind: 'question', text: str(raw?.text) ?? ASK_DESTINATION };
 }
 

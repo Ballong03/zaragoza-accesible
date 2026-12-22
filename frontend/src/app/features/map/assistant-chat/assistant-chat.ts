@@ -83,7 +83,7 @@ export class AssistantChat implements OnDestroy {
     'Del Pilar a la Aljafería con el carrito',
     'A la estación Delicias en silla de ruedas',
     'Al Parque Grande sin escaleras',
-    '¿Hay aseos accesibles cerca del Mercado Central?',
+    '¿Hay aseos públicos cerca del Mercado Central?',
   ];
 
   protected readonly messages = signal<Message[]>([]);
@@ -262,7 +262,7 @@ export class AssistantChat implements OnDestroy {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         this.here.set({ lon: coords.longitude, lat: coords.latitude });
-        this.geoStatus.set('Usaré tu ubicación como punto de salida.');
+        this.geoStatus.set('Usaré tu ubicación como punto de salida o para buscar cerca de ti.');
       },
       () => this.geoStatus.set(GEO_ERROR),
       { timeout: 10_000, maximumAge: 60_000 },

@@ -174,7 +174,9 @@ El resumen usa lo que ya existe.
   cómo recuperarla (Google o escribir al email de contacto). Diego decidió dejar el restablecimiento por email como
   trabajo futuro: la app no tiene servicio de correo.
 - **Una sola acción principal**: «Avisar de un problema» de la cabecera pasa a contorno; la rellena es «Calcular ruta».
-- **Avisos**: filtro «Todos / Cerca de mí / En mi ruta» (radios). «Cerca de mí» pide la ubicación y deja los de
+- **Avisos**: filtro «Todos / Cerca de mí / En mi ruta» (radios). Elegir «Cerca de mí» no pide la ubicación (con
+  las flechas se pasa por esa opción sin querer): se pide con «Usar mi ubicación». Una sola región viva, siempre en
+  la página, anuncia el resultado; los números de las pestañas cuentan lo filtrado. «Cerca de mí» deja los de
   menos de 1 km, del más cercano al más lejano, con la distancia; «En mi ruta» usa la última ruta vista en el mapa
   (en memoria); si no hay, invita a calcular una. Sin avisos de vecinos: «Sé el primero en avisar».
 - «Datos del Ayuntamiento» del mapa pasa a «Mostrar en el mapa: aseos, plazas PMR y obras».

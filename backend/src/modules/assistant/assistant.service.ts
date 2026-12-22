@@ -58,7 +58,9 @@ const PLACES_RADIUS_M = 2000;
 const notFound = (text: string) =>
   `No encuentro "${text}" en Zaragoza. ¿Puedes darme otra referencia?`;
 const EXPLANATION_MAX = 1200;
-const MY_LOCATION = /^(mi ubicaci[oó]n|donde estoy|aqu[ií])$/i;
+/** «mi ubicación», «aquí», «aquí cerca», «donde estoy ahora», «mi posición», «cerca de mí»… */
+const MY_LOCATION =
+  /^(mi (ubicaci[oó]n|posici[oó]n)|donde estoy( ahora)?|aqu[ií]( cerca| mismo)?|cerca de m[ií]|por aqu[ií])$/i;
 
 /** Límites de las preferencias dichas al asistente (solo perfiles de silla de ruedas). */
 const PREFERENCE_LIMITS: Record<Preference, (o: Required<MobilityOverrides>) => MobilityOverrides> =
@@ -98,7 +100,7 @@ export async function runAssistant(
   if (parsed.kind === 'places') {
     const near = parsed.near?.trim() || null;
     let at: Place;
-    if (!near || MY_LOCATION.test(near) || /cerca de m[ií]/i.test(near)) {
+    if (!near || MY_LOCATION.test(near)) {
       if (!req.here) return { kind: 'question', text: ASK_NEAR };
       at = { label: 'tu ubicación', ...req.here };
     } else {

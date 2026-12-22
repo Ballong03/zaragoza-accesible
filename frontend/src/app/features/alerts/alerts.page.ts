@@ -65,13 +65,13 @@ export function metersBetween(a: Point, b: Point): number {
     <section role="tabpanel" class="za-card p-3 p-md-4" [id]="'panel-' + active()" [attr.aria-labelledby]="'tab-' + active()">
       <app-choice-group class="d-block mb-3" legend="Mostrar" name="filtro-avisos" [options]="filters"
                         [value]="filter()" (valueChange)="setFilter($any($event))" />
-      @if (filterMessage(); as m) {
-        <p class="mb-3" role="status">
-          {{ m }}
-          @if (filter() === 'ruta' && !lastRoute()) { <a routerLink="/">Calcular una ruta</a> }
-        </p>
-      } @else if (filter() !== 'todos') {
-        <p class="visually-hidden" role="status">{{ filterSummary() }}</p>
+      <!-- Una sola región viva, siempre en la página: los lectores no anuncian una que aparece ya con texto. -->
+      <p role="status" [class.mb-3]="!!filterMessage()" [class.visually-hidden]="!filterMessage()">{{ statusText() }}</p>
+      @if (filter() === 'cerca' && (here() === null || here() === 'error')) {
+        <button type="button" class="btn btn-outline-primary mb-3" (click)="locate()">Usar mi ubicación</button>
+      }
+      @if (filter() === 'ruta' && !lastRoute()) {
+        <p class="mb-3"><a routerLink="/">Calcular una ruta</a></p>
       }
       @if (active() === 'usuarios') {
         @switch (reports().status) {
@@ -167,8 +167,8 @@ export class AlertsPage {
     if (f === 'cerca') {
       const h = this.here();
       if (h === 'buscando') return 'Buscando tu ubicación…';
-      if (h === 'error' || h === null)
-        return 'No hemos podido saber dónde estás. Revisa el permiso de ubicación del navegador.';
+      if (h === null) return 'Pulsa «Usar mi ubicación» para ver los avisos a menos de 1 km de ti.';
+      if (h === 'error') return 'No hemos podido saber dónde estás. Revisa el permiso de ubicación del navegador.';
     }
     if (f === 'ruta' && !this.lastRoute()) return 'Todavía no has calculado ninguna ruta.';
     return null;
@@ -185,6 +185,10 @@ export class AlertsPage {
       new Set<string | number | undefined>((this.lastRoute()?.officialWorksOnRoute ?? []).map((x) => x.id)),
     );
   });
+  /** Lo que dice la región viva: por qué no se puede filtrar aún, o cuántos quedan. Vacía con «Todos». */
+  protected readonly statusText = computed(() =>
+    this.filter() === 'todos' ? '' : (this.filterMessage() ?? this.filterSummary()),
+  );
   /** Resumen para el lector al filtrar: cuántos quedan. */
   protected readonly filterSummary = computed(() => {
     const n = this.active() === 'usuarios' ? this.reportItems().length : this.workItems().length;
@@ -212,9 +216,15 @@ export class AlertsPage {
     return formatDistance(metersBetween(h, p));
   }
 
+  /**
+   * Cambiar de opción no pide la ubicación (con las flechas se pasa por «Cerca de mí» sin querer, y el diálogo de
+   * permiso sería un cambio de contexto inesperado): se pide con el botón «Usar mi ubicación».
+   */
   protected setFilter(f: Filter): void {
     this.filter.set(f);
-    if (f !== 'cerca' || (this.here() && this.here() !== 'error')) return;
+  }
+
+  protected locate(): void {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       this.here.set('error');
       return;
@@ -250,7 +260,10 @@ export class AlertsPage {
   /** Total de la pestaña; null mientras carga o si ha fallado (sin un «0» engañoso). */
   protected count(t: Tab): { value: number } | null {
     const s = t === 'usuarios' ? this.reports() : this.works();
-    return s.status === 'ok' ? { value: s.items.length } : null;
+    if (s.status !== 'ok') return null;
+    // Con un filtro aplicado, lo que se ve; si el filtro aún no puede aplicarse, el total.
+    if (this.filter() === 'todos' || this.filterMessage()) return { value: s.items.length };
+    return { value: (t === 'usuarios' ? this.reportItems() : this.workItems()).length };
   }
 
   protected select(t: Tab): void {

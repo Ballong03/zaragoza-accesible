@@ -35,5 +35,8 @@ describe('textos del Ayuntamiento en lenguaje normal', () => {
       'Avenida de Valencia, 9',
     );
     expect(worksAddress('CALLE ALBARDÍN', 'EMPRESARIUM PG.IND., 0')).toBe('Calle Albardín');
+    expect(worksAddress('CALLE MAYOR, 12', 'MAYOR, 12')).toBe('Calle Mayor, 12');
+    expect(worksAddress('CALLE MAYOR', 'MAYOR, 12 AL 20')).toBe('Calle Mayor, 12 al 20');
+    expect(readable('ALHAMA NULL')).toBe('Alhama');
   });
 });

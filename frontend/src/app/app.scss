@@ -146,9 +146,12 @@
     color: $za-tinta;
     background: $za-oro;
   }
+  // Página actual: relleno y subrayado, distinto del hover.
   &--active {
     color: $za-tinta;
     background: $za-oro;
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 }
 

@@ -192,6 +192,11 @@ describe('AlertsPage', () => {
         f();
         await new Promise((r) => setTimeout(r));
       }
+      if (label === 'cerca') [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Usar mi ubicación')?.click();
+      for (let i = 0; i < 2; i++) {
+        f();
+        await new Promise((r) => setTimeout(r));
+      }
     };
 
     it('metersBetween da metros razonables', () => {
@@ -208,6 +213,20 @@ describe('AlertsPage', () => {
       expect(items[0]!.textContent).toContain('Valla en la acera del Coso');
       expect(items[0]!.textContent).toMatch(/A \d+\u00a0m de ti/);
       expect(r.el.querySelector('[role="status"]')!.textContent).toContain('1 aviso a menos de 1 km de ti');
+    });
+
+    it('elegir «Cerca de mí» no pide la ubicación hasta pulsar «Usar mi ubicación»; la región viva está siempre', async () => {
+      const ask = vi.fn();
+      Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: ask } });
+      setup(async () => [obras], async () => []);
+      const r = await render();
+      const status = r.el.querySelector('[role="status"]')!;
+      expect(status.textContent!.trim()).toBe('');
+      r.el.querySelector<HTMLInputElement>('#filtro-avisos-cerca')!.click();
+      r.f.detectChanges();
+      expect(ask).not.toHaveBeenCalled();
+      expect(r.el.querySelector('[role="status"]')).toBe(status);
+      expect(status.textContent).toContain('Pulsa «Usar mi ubicación»');
     });
 
     it('«Cerca de mí» sin permiso de ubicación lo explica', async () => {

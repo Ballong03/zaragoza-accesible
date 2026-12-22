@@ -18,6 +18,7 @@ describe('tuteo', () => {
       'Entra en la rotonda y toma la 2ª salida',
     );
     expect(tuteo('Mantenga a la izquierda')).toBe('Mantente a la izquierda');
+    expect(tuteo('Continúe a Calle Alfonso I')).toBe('Sigue por Calle Alfonso I');
     // Lo que ya va de tú no cambia.
     expect(tuteo('Camina hacia el oeste en Paseo de Echegaray y Caballero')).toBe(
       'Camina hacia el oeste en Paseo de Echegaray y Caballero',
@@ -46,6 +47,19 @@ describe('mergeShortSteps', () => {
       ['Llegas a tu destino', 0, 10],
     ]);
     expect(indexOf).toEqual([0, 1, 1, 2]);
+  });
+
+  it('si el corto era «recto», el paso juntado lleva la flecha del giro que sigue', () => {
+    const { steps } = mergeShortSteps([
+      st('Camina hacia el norte', 40, 11),
+      st('Sigue recto', 5, 6),
+      st('Gira a la derecha', 100, 1),
+      st('Llegas a tu destino', 0, 10),
+    ]);
+    expect(steps[1]).toMatchObject({
+      instruction: 'Sigue recto y enseguida gira a la derecha',
+      type: 1,
+    });
   });
 
   it('varios cortos seguidos se encadenan; el último corto antes de la llegada no se junta con ella', () => {

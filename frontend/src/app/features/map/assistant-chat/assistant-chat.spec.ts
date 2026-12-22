@@ -138,7 +138,7 @@ describe('AssistantChat', () => {
       'Del Pilar a la Aljafería con el carrito',
       'A la estación Delicias en silla de ruedas',
       'Al Parque Grande sin escaleras',
-      '¿Hay aseos accesibles cerca del Mercado Central?',
+      '¿Hay aseos públicos cerca del Mercado Central?',
     ]);
     ejemplos[2].click();
     await settle(f);

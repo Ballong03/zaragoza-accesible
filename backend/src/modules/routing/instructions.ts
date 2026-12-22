@@ -4,6 +4,7 @@
  */
 const RULES: [RegExp, string][] = [
   [/^Gire\b/, 'Gira'],
+  [/^Continúe a\b/, 'Sigue por'],
   [/^Continúe\b/, 'Sigue'],
   [/^Mant[eé]ngase\b/, 'Mantente'],
   [/^Mantenga\b/, 'Mantente'],
@@ -50,8 +51,13 @@ export function mergeShortSteps<T extends MergeableStep>(
   steps.forEach((st, i) => {
     let cur = st;
     if (pending) {
+      // Si el primero era «recto» (6), la flecha y la calle son las del giro que sigue.
+      const straight = pending.type === 6;
       cur = {
         ...pending,
+        ...(straight
+          ? { type: st.type, ...('name' in st ? { name: (st as { name?: unknown }).name } : {}) }
+          : {}),
         instruction: `${pending.instruction} y enseguida ${lowerFirst(st.instruction)}`,
         distanceM: pending.distanceM + st.distanceM,
         durationS: pending.durationS + st.durationS,

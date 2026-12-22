@@ -26,8 +26,9 @@ const isRoman = (w: string) =>
 /** «CALLE DE LA RIBERA» → «Calle de la Ribera». Solo toca textos sin minúsculas; siglas sin vocales (PMR, XXI) se quedan. */
 export function titleCase(text: string): string {
   if (/\p{Ll}/u.test(text)) return text;
-  let first = true;
-  return text.replace(/[\p{L}]+/gu, (w) => {
+  // Partículas en minúscula salvo al principio del texto («Al 20» no, «12 al 20» sí).
+  return text.replace(/[\p{L}]+/gu, (w, offset: number) => {
+    const first = offset === 0;
     const lower = w.toLowerCase();
     const out =
       (!hasVowel(w) && w.length > 1) || isRoman(w)
@@ -35,7 +36,6 @@ export function titleCase(text: string): string {
         : !first && SMALL.has(lower)
           ? lower
           : lower.charAt(0).toUpperCase() + lower.slice(1);
-    first = false;
     return out;
   });
 }
@@ -43,7 +43,7 @@ export function titleCase(text: string): string {
 /** Mayúsculas a tipo título, abreviaturas desarrolladas, «null» fuera y espacios limpios. */
 export function readable(text: string): string {
   let s = text
-    .replace(/\bnull\b/g, '')
+    .replace(/\bnull\b/gi, '')
     .replace(/\s+,/g, ',')
     .replace(/\s+/g, ' ')
     .trim();
@@ -57,7 +57,7 @@ export function readable(text: string): string {
 
 /** Plazas PMR: «ALBERTO CASAÑAL SHAKERY 17» → «Alberto Casañal Shakery, 17». */
 export function streetAndNumber(street: string, number: string): string {
-  const n = number.replace(/\bnull\b/g, '').trim();
+  const n = number.replace(/\bnull\b/gi, '').trim();
   const st = readable(street);
   return n && st ? `${st}, ${readable(n)}` : st || readable(n);
 }
@@ -69,5 +69,6 @@ export function streetAndNumber(street: string, number: string): string {
 export function worksAddress(title: string, street: string): string {
   const t = readable(title);
   const n = /,\s*([^,]+)$/.exec(street)?.[1]?.trim();
-  return n && n !== '0' && /\d/.test(n) ? `${t}, ${n}` : t;
+  // Si el título ya trae un número, no se repite.
+  return n && n !== '0' && /\d/.test(n) && !/\d/.test(t) ? `${t}, ${readable(n)}` : t;
 }

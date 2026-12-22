@@ -31,7 +31,7 @@
       <div class="mb-4">
         <label for="password" class="form-label">Contraseña</label>
         <div class="input-group">
-          <input #pw id="password" type="password" class="form-control" formControlName="password"
+          <input #pw id="password" type="password" class="form-control rounded-end-0" formControlName="password"
                  autocomplete="new-password" [class.is-invalid]="invalid('password')"
                  [attr.aria-invalid]="invalid('password')"
                  [attr.aria-describedby]="invalid('password') ? 'password-help password-error' : 'password-help'" />

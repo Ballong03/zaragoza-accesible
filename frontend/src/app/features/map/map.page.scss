@@ -103,3 +103,22 @@
     box-shadow: 0 1px 4px rgba(29, 36, 51, 0.2);
   }
 }
+
+// Móvil, vista «Tu ruta»: el mapa se queda arriba mientras bajas por los pasos, para no perder la ruta.
+@media (max-width: 991.98px) {
+  .za-map-stage--ruta .za-map-stage__map {
+    position: sticky;
+    top: 0;
+    z-index: 600;
+    height: 40vh;
+    min-height: 240px;
+    box-shadow: 0 6px 16px rgba(29, 36, 51, 0.25);
+  }
+  .za-map-stage--ruta .za-map-panel {
+    margin-top: 0;
+    border-radius: 0;
+    &::before {
+      display: none;
+    }
+  }
+}

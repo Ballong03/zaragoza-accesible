@@ -37,6 +37,7 @@ import { OfficialWorksService } from '../../core/official/official-works.service
 import { MapView, type PointAction } from './map-view/map-view';
 import { PlaceAutocomplete } from './place-autocomplete/place-autocomplete';
 import { RouteResultPanel } from './route-result/route-result-panel';
+import { formatDuration } from './route-result/route-format';
 import { IS_CRAWLER } from '../../core/startup/crawler';
 
 const OUTSIDE = 'El origen y el destino deben estar dentro de Zaragoza.';
@@ -66,6 +67,22 @@ export class MapPage implements OnInit {
   protected readonly notice = signal<string | null>(null);
   /** Anuncio para lectores de pantalla cuando la ruta se calcula sola. */
   protected readonly autoAnnouncement = signal('');
+  /** Panel en la vista «Tu ruta» (si hay ruta para lo que está en el formulario) o en la búsqueda. */
+  protected readonly routeView = signal(false);
+  protected readonly formatDuration = formatDuration;
+  /** Punto en el que centrar el mapa («Ver en el mapa» de unas escaleras); el contador repite el mismo punto. */
+  protected readonly flyTo = signal<{ lon: number; lat: number; n: number } | null>(null);
+  protected readonly profileName = computed(
+    () => this.profiles().find((p) => p.slug === this.shownResult()?.profile)?.name ?? null,
+  );
+  /** Con ruta, el mapa solo enseña los avisos y las obras de esa ruta; sin ella, todos. */
+  protected readonly mapReports = computed(() => this.shownResult()?.nearbyReports ?? this.activeReports());
+  protected readonly mapWorks = computed(() => {
+    const r = this.shownResult();
+    if (!r) return this.officialWorks();
+    const ids = new Set((r.officialWorksOnRoute ?? []).map((w) => w.id));
+    return this.officialWorks().filter((w) => ids.has(w.id));
+  });
   /** Última combinación origen-destino-perfil que se ha intentado calcular sola (no se repite si falla). */
   private lastAutoKey: string | null = null;
   /** Se pulsó «Calcular ruta» mientras ya se calculaba: el foco irá a la ruta de esa combinación cuando llegue. */
@@ -186,6 +203,8 @@ export class MapPage implements OnInit {
   /** Lo elegido en el globo de un punto del mapa. */
   async onPointAction(e: PointAction): Promise<void> {
     this.notice.set(null);
+    // Usar el globo es cambiar la búsqueda: se vuelve al formulario.
+    this.routeView.set(false);
     // El formulario y sus avisos están en «Buscar ruta»: si estabas en «Pregúntame», se vuelve a ella.
     this.mode.set('buscar');
     if (e.action === 'save') {
@@ -292,6 +311,22 @@ export class MapPage implements OnInit {
     this.to.set(from);
   }
 
+  /** «← Cambiar búsqueda»: vuelve al formulario (la ruta sigue en el mapa) con el foco en Origen. */
+  protected backToSearch(): void {
+    this.routeView.set(false);
+    afterNextRender(() => document.getElementById('origen')?.focus(), { injector: this.injector });
+  }
+
+  /** «Ver tu ruta»: vuelve a la vista de la ruta con el foco en su título. */
+  protected openRoute(): void {
+    this.routeView.set(true);
+    afterNextRender(() => this.panel()?.focusHeading(), { injector: this.injector });
+  }
+
+  protected showOnMap([lon, lat]: [number, number]): void {
+    this.flyTo.set({ lon, lat, n: (this.flyTo()?.n ?? 0) + 1 });
+  }
+
   /** Una ruta del asistente se pinta en el mapa y deja el buscador con el mismo origen, destino y perfil. */
   showAssistantRoute(e: AssistantRoute): void {
     this.error.set(null);
@@ -301,6 +336,7 @@ export class MapPage implements OnInit {
     if (this.profiles().some((p) => p.slug === e.profile)) this.profileSlug.set(e.profile);
     this.result.set(e.route);
     this.resultKey.set(requestKey(e.from, e.to, this.profileSlug()));
+    this.routeView.set(true);
   }
 
   protected async calculate(opts: { auto?: boolean } = {}): Promise<void> {
@@ -345,6 +381,7 @@ export class MapPage implements OnInit {
         const wanted = !opts.auto || this.focusPendingKey === key;
         this.focusPendingKey = null;
         if (wanted) {
+          this.routeView.set(true);
           afterNextRender(() => this.panel()?.focusHeading(), { injector: this.injector });
         } else {
           this.autoAnnouncement.set('Ruta calculada.');

@@ -1,7 +1,7 @@
-<div class="za-map-stage">
+<div class="za-map-stage" [class.za-map-stage--ruta]="routeView() && !!shownResult()">
   <div class="za-map-stage__map">
-    <app-map-view [route]="shownResult()" [from]="from()" [to]="to()" [pickMode]="pickMode()" [reports]="activeReports()" [focus]="focus()"
-                  [officialFeatures]="official()" [officialWorks]="officialWorks()"
+    <app-map-view [route]="shownResult()" [from]="from()" [to]="to()" [pickMode]="pickMode()" [reports]="mapReports()" [focus]="focus()"
+                  [officialFeatures]="official()" [officialWorks]="mapWorks()" [flyTo]="flyTo()"
                   [canSave]="!!auth.user()" (pointAction)="onPointAction($event)"
                   (picked)="onPicked($event)" (centerChanged)="mapCenter.set($event)" />
   </div>
@@ -20,6 +20,10 @@
     </div>
 
     <div role="tabpanel" id="panel-buscar" aria-labelledby="tab-buscar" [hidden]="mode() !== 'buscar'">
+      @if (routeView() && shownResult(); as r) {
+        <app-route-result-panel [result]="r" [fromLabel]="from()?.label ?? null" [toLabel]="to()?.label ?? null"
+                                [profileName]="profileName()" (back)="backToSearch()" (showOnMap)="showOnMap($event)" />
+      } @else {
       <form (ngSubmit)="calculate()" novalidate aria-describedby="ayuda-ruta">
         <p id="ayuda-ruta" class="visually-hidden">
           Escribe el origen y el destino o márcalos en el mapa, elige tu perfil y pulsa Calcular ruta.
@@ -84,6 +88,12 @@
           @if (loading()) { <app-spinner /> }{{ loading() ? 'Calculando…' : 'Calcular ruta' }}
         </button>
       </form>
+      @if (shownResult(); as r) {
+        <button #verRuta type="button" class="btn btn-outline-primary w-100 mt-2 za-btn-ver-ruta" (click)="openRoute()">
+          Ver tu ruta · {{ formatDuration(r.durationS) }}
+        </button>
+      }
+      }
 
       <div class="visually-hidden" aria-live="polite">{{ autoAnnouncement() }}</div>
       <div class="visually-hidden" aria-live="polite">
@@ -92,9 +102,6 @@
           @case ('to') { Pulsa en el mapa para elegir el destino }
         }
       </div>
-      @if (shownResult(); as r) {
-        <app-route-result-panel [result]="r" />
-      }
 
     </div>
 

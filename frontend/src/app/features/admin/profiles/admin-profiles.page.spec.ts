@@ -114,6 +114,27 @@ describe('AdminProfilesPage', () => {
     expect(el.querySelector('[role="status"]')?.textContent).toContain('Perfil guardado.');
   });
 
+  it('el ritmo medio admite coma decimal, se envía como speedKmh y fuera de 1–8 km/h da error', async () => {
+    const api = setup();
+    const { el, btnIn, set, settle } = await render();
+    btnIn(el, 'Nuevo perfil').click();
+    await settle();
+    set('#perfil-nombre', 'Patinete eléctrico');
+    set('#perfil-icono', '🛴');
+    const ritmo = el.querySelector<HTMLInputElement>('#perfil-ritmo')!;
+    ritmo.value = '20';
+    ritmo.dispatchEvent(new Event('change'));
+    btnIn(el.querySelector('dialog')!, 'Guardar').click();
+    await settle();
+    expect(api.createProfile).not.toHaveBeenCalled();
+    expect(el.querySelector('dialog')!.textContent).toContain('La velocidad debe estar entre 1 y 8 km/h.');
+    ritmo.value = '3,5';
+    ritmo.dispatchEvent(new Event('change'));
+    btnIn(el.querySelector('dialog')!, 'Guardar').click();
+    await settle();
+    expect((api.createProfile.mock.calls[0]![0] as { settings: { speedKmh: number } }).settings.speedKmh).toBe(3.5);
+  });
+
   it('un perfil "A pie" no envía maxInclinePct ni maxKerbM', async () => {
     const api = setup();
     const { el, btnIn, set, settle } = await render();

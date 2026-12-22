@@ -26,6 +26,14 @@ const DESTINATION_ICON = L.divIcon({
   tooltipAnchor: [0, -26],
 });
 
+/** Escaleras en la ruta: triángulo dorado de aviso. */
+const STAIRS_ICON = L.divIcon({
+  className: 'za-stairs-marker',
+  html: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5 22.5 21h-21z" /><path d="M7 18h3v-3h3v-3h3" class="za-stairs-steps" /></svg>',
+  iconSize: [30, 30],
+  iconAnchor: [15, 22],
+});
+
 /** Punto pulsado en el mapa, mientras se elige qué hacer con él. */
 const POINT_ICON = L.divIcon({ className: 'za-point-pick', html: '<span></span>', iconSize: [22, 22], iconAnchor: [11, 11] });
 
@@ -64,6 +72,11 @@ export interface PointAction {
       display: block; width: 34px; height: 34px; fill: #9a3d1e; stroke: #fff; stroke-width: 1.5;
       filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
     }
+    :host ::ng-deep .za-stairs-marker svg {
+      display: block; width: 30px; height: 30px; fill: #f2b632; stroke: #1d2433; stroke-width: 1.6; stroke-linejoin: round;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+    }
+    :host ::ng-deep .za-stairs-marker .za-stairs-steps { fill: none; stroke-width: 1.8; }
     :host ::ng-deep .za-point-pick span {
       display: block; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #1d2433;
       background: rgba(242, 182, 50, 0.85); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
@@ -104,6 +117,8 @@ export class MapView implements OnDestroy {
   readonly reports = input<PublicReport[]>([]);
   /** Si se indica, el mapa se centra ahí con zoom de calle y lo resalta. */
   readonly focus = input<LonLat | null>(null);
+  /** Centra el mapa en este punto (p. ej. «Ver en el mapa» de unas escaleras); `n` cambia en cada petición. */
+  readonly flyTo = input<{ lon: number; lat: number; n: number } | null>(null);
   readonly picked = output<LonLat>();
   /** Capas del Ayuntamiento encendidas (slug → puntos). */
   readonly officialFeatures = input<Record<string, OfficialFeature[]>>({});
@@ -174,6 +189,10 @@ export class MapView implements OnDestroy {
         L.circle([f.lat, f.lon], { radius: 20, color: '#9a3d1e', weight: 3, fillOpacity: 0.1 }).addTo(this.focusLayer);
       }
     });
+    effect(() => {
+      const p = this.flyTo();
+      if (p && this.map) this.map.setView([p.lat, p.lon], 19, { animate: false });
+    });
     // Al entrar en el modo «elegir en el mapa» se cierra el globo de opciones que hubiera.
     effect(() => {
       if (this.pickMode()) this.menuLayer.clearLayers();
@@ -235,6 +254,11 @@ export class MapView implements OnDestroy {
       L.polyline(line, { color: '#fff', weight: 11, opacity: 1 }).addTo(this.layers);
       L.polyline(line, { color: '#0b5f6e', weight: 6, opacity: 1 }).addTo(this.layers);
       bounds.push(...line);
+      for (const s of route.stairs ?? []) {
+        L.marker([s.at[1], s.at[0]], { icon: STAIRS_ICON, keyboard: false })
+          .bindTooltip(`Escaleras (≈ ${s.distanceM} m)`)
+          .addTo(this.layers);
+      }
     }
     for (const [place, icon, name] of [
       [this.from(), ORIGIN_ICON, 'Origen'],

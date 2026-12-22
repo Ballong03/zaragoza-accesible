@@ -31,6 +31,7 @@ export class AdminProfilesPage implements OnInit {
   protected readonly inclinePct = signal(6);
   protected readonly kerbCm = signal(3);
   protected readonly shortest = signal(false);
+  protected readonly speed = signal<number | null>(null);
   protected readonly active = signal(true);
   protected readonly submitted = signal(false);
   protected readonly formError = signal<string | null>(null);
@@ -49,6 +50,11 @@ export class AdminProfilesPage implements OnInit {
     return this.isWheelchair() && (!Number.isInteger(v) || v < 0 || v > 15)
       ? 'Entre 0 y 15.'
       : null;
+  });
+  /** Velocidad vacía = la de OpenRouteService. */
+  protected readonly speedError = computed(() => {
+    const v = this.speed();
+    return v !== null && (!Number.isFinite(v) || v < 1 || v > 8) ? 'Entre 1 y 8 km/h.' : null;
   });
   protected readonly kerbError = computed(() => {
     const v = this.kerbCm();
@@ -73,6 +79,12 @@ export class AdminProfilesPage implements OnInit {
     return p.settings.maxKerbM === undefined ? null : Math.round(p.settings.maxKerbM * 100);
   }
 
+  /** Campo de velocidad: vacío → null. */
+  protected setSpeed(e: Event): void {
+    const raw = this.value(e).trim().replace(',', '.');
+    this.speed.set(raw === '' ? null : Number(raw));
+  }
+
   protected value(e: Event): string {
     return (e.target as HTMLInputElement).value;
   }
@@ -90,6 +102,7 @@ export class AdminProfilesPage implements OnInit {
     this.inclinePct.set(p?.settings.maxInclinePct ?? 6);
     this.kerbCm.set(p ? (this.kerbCmOf(p) ?? 3) : 3);
     this.shortest.set(p?.settings.preference === 'shortest');
+    this.speed.set(p?.settings.speedKmh ?? null);
     this.active.set(p?.active ?? true);
     this.submitted.set(false);
     this.formError.set(null);
@@ -102,13 +115,15 @@ export class AdminProfilesPage implements OnInit {
 
   protected async save(): Promise<void> {
     this.submitted.set(true);
-    if (this.nameError() || this.iconError() || this.inclineError() || this.kerbError()) return;
+    if (this.nameError() || this.iconError() || this.inclineError() || this.kerbError() || this.speedError()) return;
     const settings: ProfileSettings = { orsProfile: this.orsProfile() };
     if (this.isWheelchair()) {
       settings.maxInclinePct = this.inclinePct();
       settings.maxKerbM = this.kerbCm() / 100;
     }
     if (this.shortest()) settings.preference = 'shortest';
+    const speed = this.speed();
+    if (speed !== null) settings.speedKmh = speed;
     const body: ProfileInput = {
       name: this.name().trim(),
       icon: this.icon().trim(),

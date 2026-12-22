@@ -25,6 +25,7 @@ class MapViewStub {
   readonly pickMode = input<'from' | 'to' | null>(null);
   readonly reports = input<PublicReport[]>([]);
   readonly focus = input<LonLat | null>(null);
+  readonly flyTo = input<{ lon: number; lat: number; n: number } | null>(null);
   readonly picked = output<LonLat>();
   readonly officialFeatures = input<Record<string, unknown[]>>({});
   readonly officialWorks = input<unknown[]>([]);
@@ -110,12 +111,19 @@ async function render() {
   const page = f.componentInstance as unknown as { from: ReturnType<typeof signal<Place | null>>; to: ReturnType<typeof signal<Place | null>> };
   const el = f.nativeElement as HTMLElement;
   const submit = async () => {
-    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    el.querySelector('#panel-buscar form')!.dispatchEvent(new Event('submit'));
     f.detectChanges();
     await f.whenStable();
     f.detectChanges();
   };
-  return { f, el, page, submit };
+  /** «← Cambiar búsqueda» de la vista «Tu ruta». */
+  const back = () => {
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Cambiar búsqueda'))!.click();
+    f.detectChanges();
+  };
+  /** Botón «Ver tu ruta» que hay en el formulario cuando ya hay una ruta para lo escrito. */
+  const ver = () => el.querySelector<HTMLButtonElement>('.za-btn-ver-ruta');
+  return { f, el, page, submit, back, ver };
 }
 
 describe('MapPage', () => {
@@ -299,14 +307,16 @@ describe('MapPage', () => {
 
   it('con origen, destino y perfil la ruta se calcula sola, sin mover el foco, y se anuncia', async () => {
     const { api } = setup();
-    const { el, f, page } = await render();
+    const { el, f, page, ver } = await render();
     const input = el.querySelector<HTMLInputElement>('#destino')!;
     input.focus();
     page.from.set(espana);
     page.to.set(aragon);
     await settle(f);
     expect(api.route).toHaveBeenCalledTimes(1);
-    expect(el.querySelector('app-route-result-panel')).not.toBeNull();
+    // Sigue en el formulario (no se te quita de delante); la ruta está en el mapa y a un botón.
+    expect(el.querySelector('app-route-result-panel')).toBeNull();
+    expect(ver()!.textContent).toContain('Ver tu ruta');
     expect(document.activeElement).toBe(input);
     expect(el.textContent).toContain('Ruta calculada.');
   });
@@ -382,6 +392,60 @@ describe('MapPage', () => {
     expect(document.activeElement).toBe(notice);
   });
 
+  it('con ruta, el mapa solo enseña los avisos y las obras de esa ruta; sin ruta, todos', async () => {
+    const other = { ...officialWork, id: 'zgz-2', title: 'OTRA OBRA' };
+    setup({ route: async () => ({ ...result, nearbyReports: [], officialWorksOnRoute: [{ id: 'zgz-1', title: 'CALLE DEL CARMEN', address: null, tramo: null }] }) });
+    TestBed.overrideProvider(OfficialWorksService, { useValue: { works: vi.fn(async () => [officialWork, other]) } });
+    const { f, page, submit, back } = await render();
+    const stub = f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub;
+    expect(stub.reports()).toEqual([activeReport]);
+    expect(stub.officialWorks()).toHaveLength(2);
+    page.from.set(espana);
+    page.to.set(aragon);
+    await submit();
+    expect(stub.reports()).toEqual([]);
+    expect((stub.officialWorks() as { id: string }[]).map((w) => w.id)).toEqual(['zgz-1']);
+    back();
+    page.to.set(null);
+    f.detectChanges();
+    expect(stub.reports()).toEqual([activeReport]);
+    expect(stub.officialWorks()).toHaveLength(2);
+  });
+
+  it('«Cambiar búsqueda» lleva el foco a Origen y «Ver tu ruta» lo devuelve al título', async () => {
+    setup();
+    const { el, f, page, submit, back, ver } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await submit();
+    await settle(f);
+    back();
+    await settle(f);
+    expect(document.activeElement).toBe(el.querySelector('#origen'));
+    expect(ver()!.textContent).toContain('Ver tu ruta · 12 min');
+    ver()!.click();
+    await settle(f);
+    expect(document.activeElement?.textContent).toContain('Tu ruta');
+  });
+
+  it('«Ver en el mapa» de unas escaleras centra el mapa en su punto, también si se pulsa dos veces', async () => {
+    setup({ route: async () => ({ ...result, stairs: [{ at: [-0.881, 41.651], distanceM: 6, stepIndex: 0 }] }) });
+    const { el, f, page, submit } = await render();
+    page.from.set(espana);
+    page.to.set(aragon);
+    await submit();
+    await settle(f);
+    const stub = f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub;
+    const btn = el.querySelector<HTMLButtonElement>('[aria-label="Ver en el mapa las escaleras del paso 1"]')!;
+    btn.click();
+    f.detectChanges();
+    const first = stub.flyTo();
+    expect(first).toMatchObject({ lon: -0.881, lat: 41.651 });
+    btn.click();
+    f.detectChanges();
+    expect(stub.flyTo()).not.toBe(first);
+  });
+
   it('si un nuevo cálculo falla, la ruta anterior desaparece', async () => {
     let fail = false;
     setup({
@@ -390,45 +454,53 @@ describe('MapPage', () => {
         return result;
       },
     });
-    const { el, page, submit } = await render();
+    const { el, page, submit, back, ver } = await render();
     page.from.set(espana);
     page.to.set(aragon);
     await submit();
     expect(el.querySelector('app-route-result-panel')).not.toBeNull();
+    back();
+    expect(ver()).not.toBeNull();
     fail = true;
     await submit();
+    expect(ver()).toBeNull();
     expect(el.querySelector('app-route-result-panel')).toBeNull();
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('Saturado');
   });
 
   it('cambiar origen, destino o perfil borra la ruta mostrada', async () => {
     setup();
-    const { el, f, page, submit } = await render();
+    const { el, f, page, submit, back, ver } = await render();
     page.from.set(espana);
     page.to.set(aragon);
     await submit();
     expect(el.querySelector('app-route-result-panel')).not.toBeNull();
+    back();
+    expect(ver()).not.toBeNull();
     el.querySelector<HTMLInputElement>('#perfil-carrito')!.click();
     f.detectChanges();
-    expect(el.querySelector('app-route-result-panel')).toBeNull();
+    expect(ver()).toBeNull();
     await submit();
+    back();
+    expect(ver()).not.toBeNull();
     page.to.set({ ...aragon, label: 'Otro sitio', lon: -0.88 });
     f.detectChanges();
-    expect(el.querySelector('app-route-result-panel')).toBeNull();
+    expect(ver()).toBeNull();
   });
 
   it('el botón Intercambiar cambia origen por destino y borra la ruta mostrada', async () => {
     setup();
-    const { el, f, page, submit } = await render();
+    const { el, f, page, submit, back, ver } = await render();
     page.from.set(espana);
     page.to.set(aragon);
     await submit();
     expect(el.querySelector('app-route-result-panel')).not.toBeNull();
+    back();
     el.querySelector<HTMLButtonElement>('button[aria-label="Intercambiar origen y destino"]')!.click();
     f.detectChanges();
     expect(page.from()).toEqual(aragon);
     expect(page.to()).toEqual(espana);
-    expect(el.querySelector('app-route-result-panel')).toBeNull();
+    expect(ver()).toBeNull();
     expect(el.querySelector<HTMLInputElement>('#origen')!.value).toBe(aragon.label);
   });
 
@@ -555,6 +627,12 @@ describe('MapPage', () => {
     const page = f.componentInstance as unknown as { from: () => Place | null; to: () => Place | null };
     expect(page.from()).toEqual(espana);
     expect(page.to()).toEqual(aragon);
+    // En «Buscar ruta» se ve la ruta; con «Cambiar búsqueda», el formulario con el perfil del asistente.
+    el.querySelector<HTMLButtonElement>('#tab-buscar')!.click();
+    f.detectChanges();
+    expect(el.querySelector('app-route-result-panel')).not.toBeNull();
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Cambiar búsqueda'))!.click();
+    f.detectChanges();
     expect(el.querySelector<HTMLInputElement>('input[name="perfil"]:checked')!.value).toBe('carrito');
   });
 

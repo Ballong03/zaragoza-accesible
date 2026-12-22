@@ -153,3 +153,72 @@ describe('RouteResultPanel', () => {
     expect(render({ ...base, officialWorksOnRoute: [] }).querySelector('.za-works-alert')).toBeNull();
   });
 });
+
+describe('RouteResultPanel · vista «Tu ruta»', () => {
+  const withStairs: RouteResult = {
+    ...base,
+    steps: [
+      { ...base.steps[0]!, type: 11, at: [-0.88, 41.65] },
+      { ...base.steps[1]!, type: 1, at: [-0.881, 41.651] },
+      { instruction: 'Llegas a tu destino', name: '-', distanceM: 0, durationS: 0, type: 10, at: [-0.882, 41.652] },
+    ],
+    stairs: [{ at: [-0.8805, 41.6505], distanceM: 6, stepIndex: 1 }],
+  };
+
+  function renderFull(result: RouteResult) {
+    const f = TestBed.createComponent(RouteResultPanel);
+    f.componentRef.setInput('result', result);
+    f.componentRef.setInput('fromLabel', 'Plaza de España');
+    f.componentRef.setInput('toLabel', 'Plaza Aragón');
+    f.componentRef.setInput('profileName', 'Silla de ruedas');
+    f.detectChanges();
+    return { f, el: f.nativeElement as HTMLElement };
+  }
+
+  it('«← Cambiar búsqueda» avisa al padre', () => {
+    const { f, el } = renderFull(base);
+    let back = 0;
+    f.componentInstance.back.subscribe(() => back++);
+    const btn = [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Cambiar búsqueda'))!;
+    expect(btn.type).toBe('button');
+    btn.click();
+    expect(back).toBe(1);
+  });
+
+  it('dice de dónde a dónde y que el tiempo es a tu ritmo con el perfil', () => {
+    const { el } = renderFull(base);
+    const txt = el.textContent!.replace(/\s+/g, ' ');
+    expect(txt).toContain('De Plaza de España a Plaza Aragón');
+    expect(txt).toContain('a tu ritmo en silla de ruedas');
+    expect(txt).not.toContain('a pie');
+  });
+
+  it('«Ojo en el camino» sitúa las escaleras en su paso y «Ver en el mapa» manda su punto', () => {
+    const { f, el } = renderFull(withStairs);
+    const seen: [number, number][] = [];
+    f.componentInstance.showOnMap.subscribe((p) => seen.push(p));
+    expect(el.querySelector('h3#ojo-en-el-camino')?.textContent).toContain('Ojo en el camino');
+    const item = el.querySelector('[aria-labelledby="ojo-en-el-camino"] li')!;
+    expect(item.textContent!.replace(/\s+/g, ' ')).toContain('Escaleras en el paso 2 (≈ 6 m)');
+    const ver = item.querySelector('button')!;
+    expect(ver.getAttribute('aria-label')).toBe('Ver en el mapa las escaleras del paso 2');
+    ver.click();
+    expect(seen).toEqual([[-0.8805, 41.6505]]);
+    // El paso 2 lleva la marca de escaleras; el 1 no.
+    const steps = el.querySelectorAll('ol.za-route-list--steps > li');
+    expect(steps[1]!.textContent).toContain('Escaleras');
+    expect(steps[0]!.textContent).not.toContain('Escaleras');
+  });
+
+  it('cada paso lleva una flecha (oculta al lector) según la maniobra', () => {
+    const { el } = renderFull(withStairs);
+    const icons = [...el.querySelectorAll('ol.za-route-list--steps > li svg.za-turn')];
+    expect(icons).toHaveLength(3);
+    expect(icons.every((i) => i.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(icons.map((i) => i.getAttribute('data-turn'))).toEqual(['depart', 'right', 'arrive']);
+  });
+
+  it('sin escaleras no hay «Ojo en el camino»', () => {
+    expect(renderFull(base).el.querySelector('#ojo-en-el-camino')).toBeNull();
+  });
+});

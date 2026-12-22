@@ -7,10 +7,12 @@ import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { GoogleButton } from '../../../shared/google-button/google-button';
 import { safeReturnUrl } from '../return-url';
+import { PasswordToggle } from '../../../shared/password-toggle/password-toggle';
+import { CONTACT_EMAIL } from '../../../core/contact/contact';
 
 @Component({
   selector: 'app-login-page',
-  imports: [Spinner, ReactiveFormsModule, RouterLink, Logo, GoogleButton],
+  imports: [Spinner, ReactiveFormsModule, RouterLink, Logo, GoogleButton, PasswordToggle],
   templateUrl: './login.page.html',
 })
 export class LoginPage {
@@ -23,6 +25,9 @@ export class LoginPage {
     password: ['', Validators.required],
   });
   protected readonly returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('volver'));
+  /** Llega desde «Avisar de un problema» sin sesión: se explica por qué hace falta cuenta. */
+  protected readonly fromReport = this.returnUrl.startsWith('/avisar');
+  protected readonly contact = CONTACT_EMAIL;
   protected readonly submitted = signal(false);
   protected readonly loading = signal(false);
   protected readonly serverError = signal<string | null>(null);

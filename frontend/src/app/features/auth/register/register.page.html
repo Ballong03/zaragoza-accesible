@@ -30,10 +30,13 @@
 
       <div class="mb-4">
         <label for="password" class="form-label">Contraseña</label>
-        <input id="password" type="password" class="form-control" formControlName="password"
-               autocomplete="new-password" [class.is-invalid]="invalid('password')"
-               [attr.aria-invalid]="invalid('password')"
-               [attr.aria-describedby]="invalid('password') ? 'password-help password-error' : 'password-help'" />
+        <div class="input-group">
+          <input #pw id="password" type="password" class="form-control" formControlName="password"
+                 autocomplete="new-password" [class.is-invalid]="invalid('password')"
+                 [attr.aria-invalid]="invalid('password')"
+                 [attr.aria-describedby]="invalid('password') ? 'password-help password-error' : 'password-help'" />
+          <app-password-toggle [field]="pw" />
+        </div>
         <div id="password-help" class="form-text">Mínimo 8 caracteres.</div>
         @if (invalid('password')) {
           <div id="password-error" class="invalid-feedback d-block">{{ error('password') }}</div>

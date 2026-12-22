@@ -137,16 +137,18 @@
   margin-left: 0.5rem;
   padding: 0.5rem 1.15rem;
   border-radius: 999px;
-  background: $za-oro;
-  color: $za-tinta;
+  // Contorno, no relleno: la acción principal de la página es «Calcular ruta» (una sola rellena).
+  border: 2px solid $za-oro;
+  color: #fff;
   font-weight: 700;
   text-decoration: none;
   &:hover {
     color: $za-tinta;
-    background: #f5c55a;
+    background: $za-oro;
   }
   &--active {
-    box-shadow: inset 0 0 0 2px $za-tinta;
+    color: $za-tinta;
+    background: $za-oro;
   }
 }
 

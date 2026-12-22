@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-const CONTACT = 'diegoballonga@gmail.com';
+import { CONTACT_EMAIL as CONTACT } from '../../core/contact/contact';
 
 /** Política de privacidad: qué datos guarda la app, para qué y cómo pedir que se borren. */
 @Component({

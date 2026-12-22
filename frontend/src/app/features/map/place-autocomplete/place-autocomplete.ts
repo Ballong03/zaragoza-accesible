@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, model, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, map, of, Subject, switchMap } from 'rxjs';
 import { SavedPlacesService, type SavedPlace } from '../../../core/places/saved-places.service';
@@ -25,6 +25,8 @@ export class PlaceAutocomplete {
   readonly describedBy = input<string | null>(null);
   /** Ofrecer los lugares guardados (solo en Origen y Destino del formulario de ruta). */
   readonly showSaved = input(false);
+  /** Cada vez que se escribe en el campo (para quitar un error que ya no aplica). */
+  readonly typed = output<void>();
 
   private readonly api = inject(RoutingApiService);
   private readonly queries = new Subject<string>();
@@ -106,6 +108,7 @@ export class PlaceAutocomplete {
   protected onInput(event: Event): void {
     const text = (event.target as HTMLInputElement).value;
     this.text.set(text);
+    this.typed.emit();
     if (this.value()) this.value.set(null);
     this.savedShown.set(true);
     this.activeIndex.set(-1);

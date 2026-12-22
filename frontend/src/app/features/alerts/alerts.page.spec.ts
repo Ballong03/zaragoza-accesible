@@ -4,7 +4,9 @@ import { OfficialWorksService } from '../../core/official/official-works.service
 import type { OfficialWork } from '../../core/official/official.models';
 import { ReportsApiService } from '../../core/reports/reports-api.service';
 import type { PublicReport } from '../../core/reports/reports.models';
-import { AlertsPage } from './alerts.page';
+import { AlertsPage, metersBetween } from './alerts.page';
+import { LastRouteService } from '../../core/routing/last-route.service';
+import type { RouteResult } from '../../core/routing/routing.models';
 
 const obras: PublicReport = {
   id: '1', lon: -0.881, lat: 41.651, description: 'Valla en la acera del Coso', status: 'aceptado', hasPhoto: false,
@@ -155,7 +157,9 @@ describe('AlertsPage', () => {
   it('vacías muestran «No hay avisos …»', async () => {
     setup(async () => [], async () => []);
     const { panel } = await render();
-    expect(panel().textContent).toContain('No hay avisos de usuarios activos.');
+    expect(panel().textContent).toContain('No hay avisos de vecinos activos.');
+    const first = panel().querySelector<HTMLAnchorElement>('a[href="/avisar"]')!;
+    expect(first.textContent!.trim()).toBe('Sé el primero en avisar');
     const r2 = await render('/avisos?ver=ayuntamiento');
     expect(r2.panel().textContent).toContain('No hay avisos del Ayuntamiento activos.');
   });
@@ -166,5 +170,74 @@ describe('AlertsPage', () => {
     expect(el.querySelector('app-skeleton-list')).not.toBeNull();
     expect(tabs()[0]!.textContent!.trim()).toBe('De usuarios');
     expect(tabs()[1]!.textContent!.trim()).toBe('Del Ayuntamiento');
+  });
+
+  describe('filtros «Cerca de mí» y «En mi ruta»', () => {
+    const realGeo = navigator.geolocation;
+    afterEach(() => Object.defineProperty(navigator, 'geolocation', { value: realGeo, configurable: true }));
+    const geo = (ok: boolean) =>
+      Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition: (yes: PositionCallback, no: PositionErrorCallback) =>
+            ok
+              ? yes({ coords: { longitude: -0.881, latitude: 41.6515 } } as GeolocationPosition)
+              : no({} as GeolocationPositionError),
+        },
+      });
+    const lejos: PublicReport = { ...obras, id: '3', description: 'Bordillo alto en Valdespartera', lon: -0.92, lat: 41.62 };
+    const choose = async (el: HTMLElement, f: () => void, label: string) => {
+      el.querySelector<HTMLInputElement>(`#filtro-avisos-${label}`)!.click();
+      for (let i = 0; i < 2; i++) {
+        f();
+        await new Promise((r) => setTimeout(r));
+      }
+    };
+
+    it('metersBetween da metros razonables', () => {
+      expect(Math.round(metersBetween({ lon: -0.881, lat: 41.651 }, { lon: -0.881, lat: 41.652 }))).toBe(111);
+    });
+
+    it('«Cerca de mí» deja los de menos de 1 km, ordenados, con la distancia', async () => {
+      geo(true);
+      setup(async () => [lejos, obras], async () => [oficial]);
+      const r = await render();
+      await choose(r.el, () => r.f.detectChanges(), 'cerca');
+      const items = [...r.panel().querySelectorAll('.za-alerts__item')];
+      expect(items).toHaveLength(1);
+      expect(items[0]!.textContent).toContain('Valla en la acera del Coso');
+      expect(items[0]!.textContent).toMatch(/A \d+\u00a0m de ti/);
+      expect(r.el.querySelector('[role="status"]')!.textContent).toContain('1 aviso a menos de 1 km de ti');
+    });
+
+    it('«Cerca de mí» sin permiso de ubicación lo explica', async () => {
+      geo(false);
+      setup(async () => [obras], async () => []);
+      const r = await render();
+      await choose(r.el, () => r.f.detectChanges(), 'cerca');
+      expect(r.panel().textContent).toContain('No hemos podido saber dónde estás');
+      expect(r.panel().querySelectorAll('.za-alerts__item')).toHaveLength(0);
+    });
+
+    it('«En mi ruta» sin ruta invita a calcularla; con ruta deja solo sus avisos y obras', async () => {
+      setup(async () => [obras, ascensor], async () => [oficial]);
+      let r = await render();
+      await choose(r.el, () => r.f.detectChanges(), 'ruta');
+      expect(r.panel().textContent).toContain('Todavía no has calculado ninguna ruta.');
+      expect(r.panel().querySelector('a[href="/"]')!.textContent).toContain('Calcular una ruta');
+
+      TestBed.inject(LastRouteService).route.set({
+        nearbyReports: [ascensor],
+        officialWorksOnRoute: [],
+      } as unknown as RouteResult);
+      r.f.detectChanges();
+      await new Promise((x) => setTimeout(x));
+      r.f.detectChanges();
+      const items = [...r.panel().querySelectorAll('.za-alerts__item')];
+      expect(items.map((i) => i.textContent)).toEqual([expect.stringContaining('Ascensor parado')]);
+      r = await render('/avisos?ver=ayuntamiento');
+      await choose(r.el, () => r.f.detectChanges(), 'ruta');
+      expect(r.panel().textContent).toContain('No hay obras ni cortes en tu ruta.');
+    });
   });
 });

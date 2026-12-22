@@ -91,7 +91,46 @@ describe('AssistantChat', () => {
     expect(el.querySelector<HTMLTextAreaElement>('#pregunta')!.value).toBe('');
   });
 
-  it('sin conversación se presenta y ofrece tres preguntas de ejemplo que se envían al pulsarlas', async () => {
+  it('aseos cercanos: lista con distancia, detalles y «Ver en el mapa» que emite el punto', async () => {
+    setup(async () => ({
+      kind: 'places',
+      layer: 'aseos',
+      layerName: 'aseos públicos',
+      near: { label: 'Mercado Central', lon: -0.88, lat: 41.65 },
+      places: [
+        { title: 'Casa de los Morlanes', address: 'Plaza San Carlos, 4', lon: -0.879, lat: 41.654, distanceM: 230, details: 'Accesible' },
+      ],
+    }));
+    const { el, f, type, send, button } = await render();
+    const shown: unknown[] = [];
+    f.componentInstance.showPlace.subscribe((p) => shown.push(p));
+    type('¿Aseos cerca del Mercado Central?');
+    await send();
+    const last = [...el.querySelectorAll('ol[role="list"] > li')].at(-1)!;
+    expect(last.textContent).toContain('Estos son los aseos públicos más cercanos a Mercado Central:');
+    expect(last.textContent).toContain('Casa de los Morlanes');
+    expect(last.textContent).toContain('a 230\u00a0m');
+    expect(last.textContent).toContain('Plaza San Carlos, 4');
+    expect(el.querySelector('[aria-live="polite"]')?.textContent).toContain('Casa de los Morlanes, a 230');
+    button('Ver en el mapa: Casa de los Morlanes')!.click();
+    expect(shown).toEqual([{ lon: -0.879, lat: 41.654, title: 'Casa de los Morlanes' }]);
+  });
+
+  it('sin aseos cerca lo dice', async () => {
+    setup(async () => ({
+      kind: 'places',
+      layer: 'aseos',
+      layerName: 'aseos públicos',
+      near: { label: 'tu ubicación', lon: -0.88, lat: 41.65 },
+      places: [],
+    }));
+    const { el, type, send } = await render();
+    type('aseos cerca de mí');
+    await send();
+    expect(el.textContent).toContain('No hay aseos públicos a menos de 2\u00a0km de tu ubicación');
+  });
+
+  it('sin conversación se presenta y ofrece cuatro preguntas de ejemplo que se envían al pulsarlas', async () => {
     const api = setup(async () => ({ kind: 'question', text: '¿Desde dónde sales?' }));
     const { el, f } = await render();
     const ejemplos = [...el.querySelectorAll<HTMLButtonElement>('[aria-label="Preguntas de ejemplo"] button')];
@@ -99,6 +138,7 @@ describe('AssistantChat', () => {
       'Del Pilar a la Aljafería con el carrito',
       'A la estación Delicias en silla de ruedas',
       'Al Parque Grande sin escaleras',
+      '¿Hay aseos accesibles cerca del Mercado Central?',
     ]);
     ejemplos[2].click();
     await settle(f);
@@ -184,7 +224,7 @@ describe('AssistantChat', () => {
 
   it('503 → mensaje en role=alert y el texto escrito se conserva', async () => {
     setup(async () => {
-      throw new HttpErrorResponse({ status: 503, error: { error: 'El asistente no está disponible ahora. Usa la pestaña "Buscar ruta".' } });
+      throw new HttpErrorResponse({ status: 503, error: { error: 'El asistente no está disponible ahora. Cierra esta ventana y busca la ruta con el formulario «¿A dónde vas?».' } });
     });
     const { el, type, send } = await render();
     type('Del Pilar a la Aljafería');

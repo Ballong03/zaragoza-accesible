@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { mobilityProfiles, userMobility } from '../src/db/schema.js';
+import { mobilityProfiles, officialFeatures, userMobility } from '../src/db/schema.js';
 import type { ExplainInput, ParsedRequest, ParseInput } from '../src/modules/ai/ai-provider.js';
 import type { OrsGeojson } from '../src/modules/routing/route-analysis.js';
 import { closeTestDb, getTestDb, resetDb } from './helpers/db.js';
@@ -193,7 +193,7 @@ describe('POST /api/assistant', () => {
     const res = await ask({ message: 'x' });
     expect(res.status).toBe(503);
     expect(res.body.error).toBe(
-      'El asistente no está disponible ahora. Usa la pestaña "Buscar ruta".',
+      'El asistente no está disponible ahora. Cierra esta ventana y busca la ruta con el formulario «¿A dónde vas?».',
     );
   });
 
@@ -220,5 +220,98 @@ describe('POST /api/assistant', () => {
     const res = await ask({ message: 'x' });
     expect(res.status).toBe(429);
     expect(res.body.error).toBe('Has hecho muchas preguntas seguidas. Espera unos minutos.');
+  });
+
+  describe('aseos y plazas PMR del Ayuntamiento', () => {
+    const aseo = (sourceId: string, title: string, lon: number, lat: number) => ({
+      layerSlug: 'aseos',
+      sourceId,
+      location: { x: lon, y: lat },
+      title,
+      address: 'Calle Prueba, 1',
+      properties: { accesibilidad: 'Accesible para silla de ruedas', horario: '10 a 20 h' },
+    });
+    const mercado = { label: 'Mercado Central, Zaragoza', lon: -0.8806, lat: 41.6555 };
+
+    it('«¿aseos cerca del Mercado Central?» devuelve los 3 más cercanos a menos de 2 km, ordenados', async () => {
+      const db = await getTestDb();
+      await db
+        .insert(officialFeatures)
+        .values([
+          aseo('1', 'Lejos', -0.95, 41.62),
+          aseo('2', 'Segundo', -0.878, 41.656),
+          aseo('3', 'Primero', -0.8805, 41.6556),
+          aseo('4', 'Tercero', -0.875, 41.657),
+          aseo('5', 'Cuarto', -0.87, 41.66),
+        ]);
+      const ai = fakeAi({ parsed: { kind: 'places', layer: 'aseos', near: 'Mercado Central' } });
+      const { ask } = await setup(ai, (ors) => {
+        ors.placesByText = { 'Mercado Central': [mercado] };
+      });
+      const res = await ask({ message: '¿Hay aseos accesibles cerca del Mercado Central?' });
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        kind: 'places',
+        layer: 'aseos',
+        layerName: 'aseos públicos',
+        near: mercado,
+      });
+      expect(res.body.places.map((p: { title: string }) => p.title)).toEqual([
+        'Primero',
+        'Segundo',
+        'Tercero',
+      ]);
+      expect(res.body.places[0]).toEqual({
+        title: 'Primero',
+        address: 'Calle Prueba, 1',
+        lon: expect.any(Number),
+        lat: expect.any(Number),
+        distanceM: expect.any(Number),
+        details: 'Accesible para silla de ruedas · 10 a 20 h',
+      });
+      expect(res.body.places[0].distanceM).toBeLessThan(20);
+      // No se pide explicación ni ruta.
+      expect(ai.calls.map((c) => c.op)).toEqual(['parseRouteRequest']);
+    });
+
+    it('«cerca de mí» usa here; sin here pregunta dónde', async () => {
+      const db = await getTestDb();
+      await db.insert(officialFeatures).values([
+        {
+          layerSlug: 'aparcamiento-pmr',
+          sourceId: 'p',
+          location: { x: -0.8806, y: 41.6555 },
+          title: 'Plaza PMR · Coso, 1',
+          address: 'Coso, 1',
+          properties: { plazas: 2 },
+        },
+      ]);
+      const ai = fakeAi({
+        parsed: { kind: 'places', layer: 'aparcamiento-pmr', near: 'mi ubicación' },
+      });
+      const { ask } = await setup(ai);
+      const sin = await ask({ message: 'plazas pmr cerca de mí' });
+      expect(sin.body).toEqual({
+        kind: 'question',
+        text: expect.stringContaining('¿Cerca de dónde?'),
+      });
+      const con = await ask({
+        message: 'plazas pmr cerca de mí',
+        here: { lon: -0.8806, lat: 41.6556 },
+      });
+      expect(con.body.near.label).toBe('tu ubicación');
+      expect(con.body.places).toEqual([
+        expect.objectContaining({ title: 'Plaza PMR · Coso, 1', details: '2 plazas' }),
+      ]);
+    });
+
+    it('sin nada a menos de 2 km, la lista va vacía', async () => {
+      const db = await getTestDb();
+      await db.insert(officialFeatures).values([aseo('1', 'Lejos', -0.95, 41.62)]);
+      const ai = fakeAi({ parsed: { kind: 'places', layer: 'aseos', near: 'mi ubicación' } });
+      const { ask } = await setup(ai);
+      const res = await ask({ message: 'aseos cerca', here: { lon: -0.8806, lat: 41.6556 } });
+      expect(res.body.places).toEqual([]);
+    });
   });
 });

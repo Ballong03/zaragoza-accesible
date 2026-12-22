@@ -1,5 +1,6 @@
 import { isInZaragoza } from '../routing/zaragoza.js';
 import { plainText } from './plain-text.js';
+import { readable, streetAndNumber, worksAddress } from './readable.js';
 
 export type LayerSlug = 'obras' | 'aparcamiento-pmr' | 'aseos';
 export const LAYER_SLUGS: LayerSlug[] = ['obras', 'aparcamiento-pmr', 'aseos'];
@@ -129,8 +130,12 @@ const obras: Source = {
         return {
           sourceId: String(r['id']),
           ...p,
-          title: text(r['title']) || 'Obra o corte',
-          address: orNull(text(r['calle'])),
+          title: readable(text(r['title'])) || 'Obra o corte',
+          address: orNull(
+            text(r['title'])
+              ? worksAddress(text(r['title']), text(r['calle']))
+              : readable(text(r['calle'])),
+          ),
           properties: {
             tipo: orNull(text((r['tipo'] as Row | undefined)?.['title'])),
             tramo: orNull(text(r['tramo'])),
@@ -157,7 +162,7 @@ const aparcamiento: Source = {
       rows.map((r) => {
         const p = point(r['geometry']);
         if (!p || r['id'] === undefined) return null;
-        const address = [text(r['calle_1']), text(r['num_calle1'])].filter(Boolean).join(' ');
+        const address = streetAndNumber(text(r['calle_1']), text(r['num_calle1']));
         const plazas = typeof r['plazas'] === 'number' ? r['plazas'] : Number(r['plazas']) || null;
         return {
           sourceId: String(r['id']),
@@ -192,8 +197,8 @@ const aseos: Source = {
         return {
           sourceId: String(r['id']),
           ...p,
-          title: text(r['title']) || 'Aseo público',
-          address: orNull(text(r['calle'])),
+          title: readable(text(r['title'])) || 'Aseo público',
+          address: orNull(readable(text(r['calle']))),
           properties: {
             horario: orNull(text(r['horario'])),
             accesibilidad: orNull(text(r['accesibilidad'])),

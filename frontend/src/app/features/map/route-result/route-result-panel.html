@@ -35,7 +35,7 @@
     <ul class="za-ojo" role="list" aria-labelledby="ojo-en-el-camino">
       @for (s of r.stairs; track $index) {
         <li>
-          <span>Escaleras en el paso {{ s.stepIndex + 1 }} (≈ {{ s.distanceM }} m)</span>
+          <span>Escaleras en el paso {{ s.stepIndex + 1 }} (≈&nbsp;{{ s.distanceM }}&nbsp;m)</span>
           <button type="button" class="btn btn-sm btn-outline-primary" (click)="showOnMap.emit(s.at)"
                   [attr.aria-label]="'Ver en el mapa las escaleras del paso ' + (s.stepIndex + 1)">Ver en el mapa</button>
         </li>

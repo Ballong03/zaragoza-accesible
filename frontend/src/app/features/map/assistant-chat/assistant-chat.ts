@@ -1,7 +1,8 @@
 import { Spinner } from '../../../shared/spinner/spinner';
 import { Component, ElementRef, inject, input, OnDestroy, output, signal } from '@angular/core';
 import { AssistantApiService } from '../../../core/assistant/assistant-api.service';
-import type { ChatTurn } from '../../../core/assistant/assistant.models';
+import type { ChatTurn, NearbyPlace } from '../../../core/assistant/assistant.models';
+import { formatDistance } from '../route-result/route-format';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { worksOnRouteMessage } from '../../../core/official/official.models';
 import type { LonLat, Place, RouteResult } from '../../../core/routing/routing.models';
@@ -31,6 +32,13 @@ interface Message {
     /** La ruta en sí, para enseñar en el mapa justo esta con «Ver la ruta en el mapa». */
     data: AssistantRoute;
   };
+  /** Solo en respuestas con aseos o plazas PMR cercanas. */
+  places?: { intro: string; items: NearbyPlace[] };
+}
+
+/** Un lugar en una frase, para el lector de pantalla y «Escuchar». */
+function placeText(p: NearbyPlace): string {
+  return [`${p.title}, a ${formatDistance(p.distanceM)}`, p.address, p.details].filter(Boolean).join('. ') + '.';
 }
 
 const NO_EXPLANATION = 'No he podido redactar la explicación; estos son los pasos';
@@ -65,13 +73,17 @@ export class AssistantChat implements OnDestroy {
   readonly viewRoute = output<AssistantRoute>();
   /** Ha llegado una respuesta (para avisar si la ventana está cerrada). */
   readonly replied = output<void>();
+  /** «Ver en el mapa» de un aseo o una plaza PMR. */
+  readonly showPlace = output<{ lon: number; lat: number; title: string }>();
   protected readonly intro =
-    'Hola, soy el asistente de Zaragoza a Paso. Dime a dónde quieres ir y cómo te mueves, y te busco una ruta sin obstáculos.';
+    'Hola, soy el asistente de Zaragoza a Paso. Dime a dónde quieres ir y cómo te mueves, y te busco una ruta sin obstáculos. También te digo dónde hay aseos públicos o plazas PMR cerca.';
+  protected readonly formatDistance = formatDistance;
   /** Preguntas de ejemplo para empezar (fijas: no dependen de la IA). */
   protected readonly suggestions = [
     'Del Pilar a la Aljafería con el carrito',
     'A la estación Delicias en silla de ruedas',
     'Al Parque Grande sin escaleras',
+    '¿Hay aseos accesibles cerca del Mercado Central?',
   ];
 
   protected readonly messages = signal<Message[]>([]);
@@ -129,7 +141,19 @@ export class AssistantChat implements OnDestroy {
         ...(this.profileSlug() ? { profileSlug: this.profileSlug() } : {}),
       });
       const user: Message = { role: 'user', text: message };
-      if (reply.kind === 'question') {
+      if (reply.kind === 'places') {
+        const intro = reply.places.length
+          ? `Estos son los ${reply.layerName} más cercanos a ${reply.near.label}:`
+          : `No hay ${reply.layerName} a menos de 2\u00a0km de ${reply.near.label}, según los datos del Ayuntamiento.`;
+        const spoken = [intro, ...reply.places.map((p) => placeText(p))].join(' ');
+        this.messages.update((m) => [
+          ...m,
+          user,
+          { role: 'assistant', text: spoken, places: { intro, items: reply.places } },
+        ]);
+        this.announce(spoken);
+        this.replied.emit();
+      } else if (reply.kind === 'question') {
         this.messages.update((m) => [...m, user, { role: 'assistant', text: reply.text }]);
         this.announce(reply.text);
         this.replied.emit();

@@ -19,7 +19,12 @@ describe('toRouteResult', () => {
     expect(r.durationS).toBeGreaterThan(0);
     expect(r.geometry[0]![0]).toBeCloseTo(-0.88, 1);
     expect(r.geometry[0]![1]).toBeCloseTo(41.65, 1);
-    expect(r.steps).toHaveLength(13);
+    // ORS da 13 pasos; los de menos de 15 m se juntan con el siguiente.
+    expect(r.steps).toHaveLength(11);
+    // Salvo la salida, la llegada y el último antes de llegar (no se junta con la llegada).
+    for (const st of r.steps.slice(1, -2)) expect(st.distanceM).toBeGreaterThanOrEqual(15);
+    // De tú, no de usted.
+    expect(r.steps.map((x) => x.instruction).join(' ')).not.toMatch(/\bGire\b|su destino/);
     expect(r.steps[0]).toEqual({
       instruction: expect.stringMatching(/^[A-ZÁÉÍÓÚ]/),
       name: expect.any(String),

@@ -21,6 +21,7 @@ import { ReportsApiService } from '../../core/reports/reports-api.service';
 import type { PublicReport } from '../../core/reports/reports.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { RoutingApiService } from '../../core/routing/routing-api.service';
+import { LastRouteService } from '../../core/routing/last-route.service';
 import {
   isInZaragoza,
   type LonLat,
@@ -42,6 +43,8 @@ import { IS_CRAWLER } from '../../core/startup/crawler';
 
 const OUTSIDE = 'El origen y el destino deben estar dentro de Zaragoza.';
 const GEO_ERROR = 'No se ha podido obtener tu ubicación. Escribe la dirección o márcala en el mapa.';
+
+const MISSING = 'Elige el origen y el destino.';
 
 @Component({
   selector: 'app-map-page',
@@ -136,6 +139,12 @@ export class MapPage implements OnInit {
   );
 
   constructor() {
+    // La última ruta vista se recuerda (en memoria) para el filtro «En mi ruta» de Avisos.
+    const lastRoute = inject(LastRouteService);
+    effect(() => {
+      const r = this.shownResult();
+      if (r) lastRoute.route.set(r);
+    });
     // Aviso que trae la navegación (p. ej. «Tu cuenta se ha borrado»): se muestra y recibe el foco.
     const incoming = (typeof history !== 'undefined' ? (history.state as { notice?: unknown } | null) : null)?.notice;
     if (typeof incoming === 'string') {
@@ -343,6 +352,16 @@ export class MapPage implements OnInit {
     this.openRoute();
   }
 
+  /** «Ver en el mapa» de un aseo o una plaza PMR del asistente: se cierra el chat y se marca el sitio. */
+  protected showAssistantPlace(p: { lon: number; lat: number; title: string }): void {
+    this.closeChat();
+    this.focus.set({ lon: p.lon, lat: p.lat });
+    this.autoAnnouncement.set('');
+    afterNextRender(() => this.autoAnnouncement.set(`Mapa centrado en ${p.title}, marcado con un círculo.`), {
+      injector: this.injector,
+    });
+  }
+
   /** Respuesta del asistente con la ventana cerrada: su región viva no se oye, se avisa desde la página. */
   protected onAssistantReplied(): void {
     if (this.chatOpen()) return;
@@ -384,6 +403,11 @@ export class MapPage implements OnInit {
     );
   }
 
+  /** Al escribir en Origen o Destino, el error «Elige el origen y el destino» ya no aplica. */
+  protected clearMissingError(): void {
+    if (this.error() === MISSING) this.error.set(null);
+  }
+
   /** Una ruta del asistente se pinta en el mapa y deja el buscador con el mismo origen, destino y perfil. */
   showAssistantRoute(e: AssistantRoute): void {
     this.error.set(null);
@@ -410,7 +434,7 @@ export class MapPage implements OnInit {
     const from = this.from();
     const to = this.to();
     if (!from || !to) {
-      this.error.set('Elige el origen y el destino.');
+      this.error.set(MISSING);
       return;
     }
     if (!isInZaragoza(from) || !isInZaragoza(to)) {

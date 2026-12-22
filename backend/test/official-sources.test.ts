@@ -33,8 +33,8 @@ describe('SOURCES', () => {
     expect(out.map((f) => f.sourceId)).toEqual(['25688', '28004', '28052']);
     const first = out[0]!;
     expect(first).toMatchObject({
-      title: 'DR. BLANCO CORDERO',
-      address: 'BLANCO CORDERO (DR.), 11',
+      title: 'Doctor Blanco Cordero',
+      address: 'Doctor Blanco Cordero, 11',
       lon: expect.closeTo(-0.868, 3),
       lat: expect.closeTo(41.6522, 3),
     });
@@ -79,8 +79,8 @@ describe('SOURCES', () => {
       expect(new URL(u).searchParams.get('rows')).toBe('500');
     expect(out).toHaveLength(3);
     expect(out[0]).toMatchObject({
-      title: 'Plaza PMR · COSO 1',
-      address: 'COSO 1',
+      title: 'Plaza PMR · Coso, 1',
+      address: 'Coso, 1',
       properties: { plazas: 2, horario: 'permanente', tipoReserva: 'R14 Plaza Movilidad Reducida' },
     });
   });
@@ -97,7 +97,7 @@ describe('SOURCES', () => {
     expect(out).toHaveLength(3);
     const pilar = out.find((f) => f.sourceId === '5026')!;
     expect(pilar.title).toBe('Ayuntamiento de Zaragoza. Plaza del Pilar');
-    expect(pilar.address).toBe('Pza. del Pilar , 18');
+    expect(pilar.address).toBe('Plaza del Pilar, 18');
     for (const v of Object.values(pilar.properties)) expect(String(v)).not.toMatch(/<[a-z/]/i);
     expect(String(pilar.properties['horario'])).toContain(
       'Oficina de Relaciones con la Ciudadanía',

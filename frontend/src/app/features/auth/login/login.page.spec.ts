@@ -45,6 +45,37 @@ describe('LoginPage', () => {
     expect(btn.returnUrl()).toBe('/avisar');
   });
 
+  it('desde «Avisar» explica por qué hace falta cuenta; sin volver, no', async () => {
+    await TestBed.inject(Router).navigateByUrl('/?volver=%2Favisar');
+    expect(render().el.textContent).toContain('Para avisar de un problema necesitas una cuenta');
+  });
+
+  it('sin volver no explica lo de avisar', () => {
+    expect(render().el.textContent).not.toContain('Para avisar de un problema');
+  });
+
+  it('«Mostrar contraseña» es un interruptor que enseña y oculta la contraseña', () => {
+    const { f, el } = render();
+    const b = [...el.querySelectorAll('button')].find((x) => x.textContent!.includes('Mostrar contraseña'))!;
+    const pw = el.querySelector<HTMLInputElement>('#password')!;
+    expect(b.getAttribute('aria-pressed')).toBe('false');
+    expect(b.getAttribute('aria-controls')).toBe('password');
+    b.click();
+    f.detectChanges();
+    expect(pw.type).toBe('text');
+    expect(b.getAttribute('aria-pressed')).toBe('true');
+    b.click();
+    f.detectChanges();
+    expect(pw.type).toBe('password');
+  });
+
+  it('«¿Has olvidado tu contraseña?» explica cómo recuperarla con un email de contacto', () => {
+    const { el } = render();
+    const d = el.querySelector('details.za-forgot')!;
+    expect(d.querySelector('summary')!.textContent).toContain('¿Has olvidado tu contraseña?');
+    expect(d.querySelector('a[href^="mailto:"]')).not.toBeNull();
+  });
+
   it('cada input tiene un <label> asociado y su autocomplete', () => {
     const { el } = render();
     for (const [id, ac] of [

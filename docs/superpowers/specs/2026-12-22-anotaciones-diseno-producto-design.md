@@ -150,3 +150,31 @@ El resumen usa lo que ya existe.
   igual sobre el mapa oscuro.
 - Sin elección guardada, si el sistema cambia de modo con la página abierta, la app cambia también.
 - Pruebas: axe sin fallos serios en todas las pantallas en oscuro (`e2e/dark.spec.ts`).
+
+## Entrega 7 — Orden de lectura y lista de usabilidad
+
+- **Orden de lectura**: en el HTML del mapa, el panel (título y formulario) va antes que el mapa; en el móvil el
+  mapa se sigue viendo arriba (CSS `order`). «Saltar al contenido» lleva a `<main>`, que ahora empieza por el
+  formulario. Las obras ya solo salen las de tu ruta (entrega 3).
+- **Indicaciones**: de tú siempre (las plantillas de usted de OpenRouteService se pasan a tuteo en el servidor) y
+  los pasos de menos de 15 m se juntan con el siguiente («Gira a la izquierda y enseguida gira a la derecha…»), sin
+  juntar la salida ni la llegada; las escaleras se reindexan al paso nuevo.
+- **Distancias y tiempos** con espacio de no separación («850 m», «12 min»): no se parten de línea.
+- El error «Elige el origen y el destino» se borra en cuanto se escribe en Origen o Destino.
+- **Textos del Ayuntamiento en lenguaje normal** al importarlos: mayúsculas a tipo título (las siglas y los
+  números romanos se quedan), abreviaturas desarrolladas («C/» → «Calle», «Pza.» → «Plaza»), sin «null», y en las
+  obras la dirección sale del título bien escrito más el número («Calle Jerónimo Cáncer, 8» en lugar de
+  «CANCER JERONIMO, 8»). Se aplica en la próxima sincronización.
+- **Asistente**: la explicación de la IA ya no repite los problemas ni los avisos (se muestran aparte, encima); a la
+  IA no le llega texto escrito por vecinos. Sabe buscar **aseos públicos y plazas PMR** cerca de un sitio o de tu
+  ubicación (los 3 más cercanos a menos de 2 km, con distancia, dirección, accesibilidad u horario, y «Ver en el
+  mapa», que marca el sitio). Si se le pide otra cosa, dice lo que sabe hacer.
+- **Acceso**: al llegar desde «Avisar de un problema», una línea explica por qué hace falta cuenta; «Mostrar
+  contraseña» (interruptor con `aria-pressed`) en el acceso y el registro; «¿Has olvidado tu contraseña?» explica
+  cómo recuperarla (Google o escribir al email de contacto). Diego decidió dejar el restablecimiento por email como
+  trabajo futuro: la app no tiene servicio de correo.
+- **Una sola acción principal**: «Avisar de un problema» de la cabecera pasa a contorno; la rellena es «Calcular ruta».
+- **Avisos**: filtro «Todos / Cerca de mí / En mi ruta» (radios). «Cerca de mí» pide la ubicación y deja los de
+  menos de 1 km, del más cercano al más lejano, con la distancia; «En mi ruta» usa la última ruta vista en el mapa
+  (en memoria); si no hay, invita a calcular una. Sin avisos de vecinos: «Sé el primero en avisar».
+- «Datos del Ayuntamiento» del mapa pasa a «Mostrar en el mapa: aseos, plazas PMR y obras».

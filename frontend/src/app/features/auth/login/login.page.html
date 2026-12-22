@@ -2,6 +2,10 @@
   <div class="za-card za-auth__card">
     <app-logo class="za-auth__logo" [size]="48" />
     <h1 class="mb-4">Iniciar sesión</h1>
+    @if (fromReport) {
+      <p class="alert alert-info">Para avisar de un problema necesitas una cuenta: así podemos revisar tu aviso y
+        contarte cuándo se resuelve.</p>
+    }
 
     @if (serverError(); as msg) {
       <div class="alert alert-danger" role="alert">{{ msg }}</div>
@@ -22,13 +26,23 @@
 
       <div class="mb-4">
         <label for="password" class="form-label">Contraseña</label>
-        <input id="password" type="password" class="form-control" formControlName="password"
-               autocomplete="current-password" [class.is-invalid]="invalid('password')"
-               [attr.aria-invalid]="invalid('password')"
-               [attr.aria-describedby]="invalid('password') ? 'password-error' : null" />
-        @if (invalid('password')) {
-          <div id="password-error" class="invalid-feedback">Introduce tu contraseña.</div>
-        }
+        <div class="input-group has-validation">
+          <input #pw id="password" type="password" class="form-control" formControlName="password"
+                 autocomplete="current-password" [class.is-invalid]="invalid('password')"
+                 [attr.aria-invalid]="invalid('password')"
+                 [attr.aria-describedby]="invalid('password') ? 'password-error' : null" />
+          <app-password-toggle [field]="pw" />
+          @if (invalid('password')) {
+            <div id="password-error" class="invalid-feedback">Introduce tu contraseña.</div>
+          }
+        </div>
+        <details class="za-forgot mt-2">
+          <summary>¿Has olvidado tu contraseña?</summary>
+          <p class="mt-2 mb-0">
+            Si te registraste con Google, usa «Continuar con Google». Si no, escríbenos a
+            <a [href]="'mailto:' + contact">{{ contact }}</a> desde el email de tu cuenta y te ayudamos a recuperarla.
+          </p>
+        </details>
       </div>
 
       <button type="submit" class="btn btn-primary w-100" [disabled]="loading()"

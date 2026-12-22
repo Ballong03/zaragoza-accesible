@@ -1,11 +1,17 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
-import { mobilityProfiles, userMobility, type MobilityOverrides } from '../../db/schema.js';
+import {
+  mobilityProfiles,
+  officialFeatures,
+  userMobility,
+  type MobilityOverrides,
+} from '../../db/schema.js';
 import { HttpError } from '../../middleware/error-handler.js';
 import {
   AiUnavailableError,
   type AiProvider,
   type ChatTurn,
+  type PlaceLayer,
   type Preference,
 } from '../ai/ai-provider.js';
 import { listActiveProfiles } from '../profiles/profiles.routes.js';
@@ -14,8 +20,19 @@ import type { OrsClient, Place } from '../routing/ors-client.js';
 import type { RouteResult } from '../routing/route-analysis.js';
 import { computeRoute, orsToHttpError } from '../routing/routing.service.js';
 
+export interface NearbyPlace {
+  title: string;
+  address: string | null;
+  lon: number;
+  lat: number;
+  distanceM: number;
+  /** Horario y accesibilidad (aseos) o número de plazas (PMR), en texto corto. */
+  details: string | null;
+}
+
 export type AssistantReply =
   | { kind: 'question'; text: string }
+  | { kind: 'places'; layer: PlaceLayer; layerName: string; near: Place; places: NearbyPlace[] }
   | {
       kind: 'route';
       from: Place;
@@ -27,9 +44,17 @@ export type AssistantReply =
     };
 
 export const ASSISTANT_UNAVAILABLE =
-  'El asistente no está disponible ahora. Usa la pestaña "Buscar ruta".';
+  'El asistente no está disponible ahora. Cierra esta ventana y busca la ruta con el formulario «¿A dónde vas?».';
 const ASK_ORIGIN = '¿Desde dónde sales? Escribe una dirección o pulsa "Usar mi ubicación".';
 const ASK_DESTINATION = '¿A dónde quieres ir?';
+const ASK_NEAR = '¿Cerca de dónde? Escribe un sitio de Zaragoza o pulsa "Usar mi ubicación".';
+const LAYER_NAMES: Record<PlaceLayer, string> = {
+  aseos: 'aseos públicos',
+  'aparcamiento-pmr': 'plazas de aparcamiento PMR',
+};
+/** Lugares más cercanos que se devuelven, y hasta qué distancia. */
+const PLACES_MAX = 3;
+const PLACES_RADIUS_M = 2000;
 const notFound = (text: string) =>
   `No encuentro "${text}" en Zaragoza. ¿Puedes darme otra referencia?`;
 const EXPLANATION_MAX = 1200;
@@ -70,6 +95,25 @@ export async function runAssistant(
   }
   if (parsed.kind === 'question')
     return { kind: 'question', text: String(parsed.text).slice(0, 500) };
+  if (parsed.kind === 'places') {
+    const near = parsed.near?.trim() || null;
+    let at: Place;
+    if (!near || MY_LOCATION.test(near) || /cerca de m[ií]/i.test(near)) {
+      if (!req.here) return { kind: 'question', text: ASK_NEAR };
+      at = { label: 'tu ubicación', ...req.here };
+    } else {
+      const found = await geocode(deps.ors, near);
+      if (!found) return { kind: 'question', text: notFound(near) };
+      at = found;
+    }
+    return {
+      kind: 'places',
+      layer: parsed.layer,
+      layerName: LAYER_NAMES[parsed.layer],
+      near: at,
+      places: await nearestPlaces(deps.db, parsed.layer, at),
+    };
+  }
 
   const origin = parsed.origin?.trim() || null;
   const destination = parsed.destination?.trim() || null;
@@ -119,11 +163,7 @@ export async function runAssistant(
       distanceM: route.distanceM,
       durationS: route.durationS,
       steps: route.steps.map((s) => ({ instruction: s.instruction, distanceM: s.distanceM })),
-      nearbyReports: route.nearbyReports.map((r) => ({
-        typeName: r.type.name,
-        description: r.description,
-      })),
-      fallbackWarnings: route.status === 'fallback' ? route.warnings.map((w) => w.message) : [],
+      fallback: route.status === 'fallback',
     });
     explanation = text.trim().slice(0, EXPLANATION_MAX) || null;
   } catch {
@@ -154,4 +194,39 @@ async function savedOverrides(
     .innerJoin(mobilityProfiles, eq(mobilityProfiles.id, userMobility.profileId))
     .where(eq(userMobility.userId, userId));
   return row && row.slug === profileSlug ? { ...(row.overrides as MobilityOverrides) } : {};
+}
+
+/** Los lugares de la capa más cercanos a un punto (hasta 3, a menos de 2 km), del más cercano al más lejano. */
+async function nearestPlaces(db: Db, layer: PlaceLayer, at: LonLat): Promise<NearbyPlace[]> {
+  const point = sql`ST_SetSRID(ST_MakePoint(${at.lon}, ${at.lat}), 4326)`;
+  const distance = sql<number>`ST_Distance(${officialFeatures.location}::geography, ${point}::geography)`;
+  const rows = await db
+    .select({
+      title: officialFeatures.title,
+      address: officialFeatures.address,
+      lon: sql<number>`ST_X(${officialFeatures.location})`.mapWith(Number),
+      lat: sql<number>`ST_Y(${officialFeatures.location})`.mapWith(Number),
+      distanceM: distance.mapWith(Number),
+      properties: officialFeatures.properties,
+    })
+    .from(officialFeatures)
+    .where(
+      and(
+        eq(officialFeatures.layerSlug, layer),
+        sql`ST_DWithin(${officialFeatures.location}::geography, ${point}::geography, ${PLACES_RADIUS_M})`,
+      ),
+    )
+    .orderBy(distance)
+    .limit(PLACES_MAX);
+  return rows.map(({ properties, ...r }) => {
+    const p = (properties ?? {}) as Record<string, unknown>;
+    const s = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+    const details =
+      layer === 'aseos'
+        ? [s(p['accesibilidad']), s(p['horario'])].filter(Boolean).join(' · ') || null
+        : typeof p['plazas'] === 'number'
+          ? `${p['plazas']} ${p['plazas'] === 1 ? 'plaza' : 'plazas'}`
+          : null;
+    return { ...r, distanceM: Math.round(r.distanceM), details: details?.slice(0, 200) ?? null };
+  });
 }

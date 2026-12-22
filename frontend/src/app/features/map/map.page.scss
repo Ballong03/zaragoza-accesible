@@ -26,8 +26,14 @@
   font-size: 17px;
 }
 
-// Móvil: mapa arriba y el panel «monta» encima con esquinas redondeadas.
+// Móvil: mapa arriba y el panel «monta» encima con esquinas redondeadas. En el HTML el panel va antes, para que
+// se lea y se tabule primero (el mapa es lo de menos para un lector de pantalla).
+.za-map-stage {
+  display: flex;
+  flex-direction: column;
+}
 .za-map-stage__map {
+  order: -1;
   height: 45vh;
   min-height: 280px;
 }

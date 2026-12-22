@@ -1,3 +1,4 @@
+import { mergeShortSteps, tuteo } from './instructions.js';
 export const DATA_NOTICE =
   'Ruta calculada con datos de OpenStreetMap y avisos de la comunidad. Algunos tramos pueden no tener información de accesibilidad completa.';
 
@@ -133,14 +134,17 @@ export function toRouteResult(
   const geometry: [number, number][] = feature.geometry.coordinates.map(([lon, lat]) => [lon, lat]);
   const mps = opts.speedKmh && opts.speedKmh > 0 ? opts.speedKmh / 3.6 : null;
   const rawSteps = p.segments.flatMap((s) => s.steps);
-  const steps: RouteStep[] = rawSteps.map((st) => ({
-    instruction: st.instruction,
-    name: st.name,
-    distanceM: st.distance,
-    durationS: mps ? st.distance / mps : st.duration,
-    type: st.type ?? 6,
-    at: geometry[st.way_points?.[0] ?? 0] ?? geometry[0]!,
-  }));
+  const merged = mergeShortSteps(
+    rawSteps.map((st) => ({
+      instruction: tuteo(st.instruction),
+      name: st.name,
+      distanceM: st.distance,
+      durationS: mps ? st.distance / mps : st.duration,
+      type: st.type ?? 6,
+      at: geometry[st.way_points?.[0] ?? 0] ?? geometry[0]!,
+    })),
+  );
+  const steps: RouteStep[] = merged.steps;
   const stairs = (extras['waytype']?.values ?? [])
     .filter(([, , value]) => value === WAYTYPE_STEPS)
     .map(([start, end]) => {
@@ -153,7 +157,7 @@ export function toRouteResult(
       return {
         at: geometry[start]!,
         distanceM: Math.max(1, Math.round(m)),
-        stepIndex: Math.max(0, stepIndex),
+        stepIndex: merged.indexOf[Math.max(0, stepIndex)] ?? 0,
       };
     })
     .filter((x) => x.at);

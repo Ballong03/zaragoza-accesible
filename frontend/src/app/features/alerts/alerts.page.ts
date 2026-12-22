@@ -8,6 +8,9 @@ import { formatDate } from '../../core/reports/report-format';
 import { ReportsApiService } from '../../core/reports/reports-api.service';
 import type { PublicReport } from '../../core/reports/reports.models';
 import { SkeletonList } from '../../shared/skeleton-list/skeleton-list';
+import { ChoiceGroup, type ChoiceOption } from '../../shared/choice-group/choice-group';
+import { LastRouteService } from '../../core/routing/last-route.service';
+import { formatDistance } from '../map/route-result/route-format';
 
 type Tab = 'usuarios' | 'ayuntamiento';
 const TABS: Tab[] = ['usuarios', 'ayuntamiento'];
@@ -15,10 +18,29 @@ const TABS: Tab[] = ['usuarios', 'ayuntamiento'];
 /** Estado de una lista: cargando (null), con datos, o con error. */
 type Load<T> = { status: 'loading' } | { status: 'ok'; items: T[] } | { status: 'error' };
 
+type Filter = 'todos' | 'cerca' | 'ruta';
+const FILTERS: ChoiceOption[] = [
+  { value: 'todos', label: 'Todos' },
+  { value: 'cerca', label: 'Cerca de mí' },
+  { value: 'ruta', label: 'En mi ruta' },
+];
+/** «Cerca de mí»: a menos de 1 km, del más cercano al más lejano. */
+export const NEAR_M = 1000;
+
+interface Point { lon: number; lat: number }
+/** Distancia aproximada en metros (equirectangular: sobra para una ciudad). */
+export function metersBetween(a: Point, b: Point): number {
+  const r = 6_371_000;
+  const toRad = Math.PI / 180;
+  const x = (b.lon - a.lon) * toRad * Math.cos(((a.lat + b.lat) / 2) * toRad);
+  const y = (b.lat - a.lat) * toRad;
+  return Math.sqrt(x * x + y * y) * r;
+}
+
 /** Avisos activos en texto: los de usuarios y los del Ayuntamiento, en dos pestañas. */
 @Component({
   selector: 'app-alerts-page',
-  imports: [RouterLink, SkeletonList],
+  imports: [RouterLink, SkeletonList, ChoiceGroup],
   host: { class: 'd-block za-page-narrow' },
   template: `
     <h1>Avisos</h1>
@@ -41,13 +63,28 @@ type Load<T> = { status: 'loading' } | { status: 'ok'; items: T[] } | { status: 
     </div>
 
     <section role="tabpanel" class="za-card p-3 p-md-4" [id]="'panel-' + active()" [attr.aria-labelledby]="'tab-' + active()">
+      <app-choice-group class="d-block mb-3" legend="Mostrar" name="filtro-avisos" [options]="filters"
+                        [value]="filter()" (valueChange)="setFilter($any($event))" />
+      @if (filterMessage(); as m) {
+        <p class="mb-3" role="status">
+          {{ m }}
+          @if (filter() === 'ruta' && !lastRoute()) { <a routerLink="/">Calcular una ruta</a> }
+        </p>
+      } @else if (filter() !== 'todos') {
+        <p class="visually-hidden" role="status">{{ filterSummary() }}</p>
+      }
       @if (active() === 'usuarios') {
         @switch (reports().status) {
           @case ('loading') { <app-skeleton-list /> }
           @case ('error') { <p class="mb-0" role="alert">No se han podido cargar los avisos.</p> }
           @default {
             @if (reportItems().length === 0) {
-              <p class="mb-0">No hay avisos de usuarios activos.</p>
+              @if (filter() === 'todos') {
+                <p>No hay avisos de vecinos activos. Si ves un problema en la calle, avísanos: ayudará a otras personas.</p>
+                <a class="btn btn-outline-primary" routerLink="/avisar">Sé el primero en avisar</a>
+              } @else if (!filterMessage()) {
+                <p class="mb-0">No hay avisos de vecinos {{ filter() === 'cerca' ? 'a menos de 1 km de ti' : 'en tu ruta' }}.</p>
+              }
             } @else {
               <ul class="list-unstyled mb-0 za-alerts">
                 @for (r of reportItems(); track r.id) {
@@ -56,6 +93,7 @@ type Load<T> = { status: 'loading' } | { status: 'ok'; items: T[] } | { status: 
                       <span aria-hidden="true">{{ r.type.icon }}</span> <strong>{{ r.type.name }}</strong>:
                       {{ r.description }}
                     </p>
+                    @if (distanceTo(r); as d) { <p class="small text-body-secondary mb-1">A {{ d }} de ti</p> }
                     @if (r.expectedEndDate) {
                       <p class="small text-body-secondary mb-1">Fin previsto: {{ formatDate(r.expectedEndDate) }}</p>
                     }
@@ -73,7 +111,11 @@ type Load<T> = { status: 'loading' } | { status: 'ok'; items: T[] } | { status: 
           @case ('error') { <p class="mb-0" role="alert">No se han podido cargar los avisos del Ayuntamiento.</p> }
           @default {
             @if (workItems().length === 0) {
-              <p class="mb-0">No hay avisos del Ayuntamiento activos.</p>
+              @if (filter() === 'todos') {
+                <p class="mb-0">No hay avisos del Ayuntamiento activos.</p>
+              } @else if (!filterMessage()) {
+                <p class="mb-0">No hay obras ni cortes {{ filter() === 'cerca' ? 'a menos de 1 km de ti' : 'en tu ruta' }}.</p>
+              }
             } @else {
               <ul class="list-unstyled mb-0 za-alerts">
                 @for (w of workItems(); track w.id) {
@@ -83,6 +125,7 @@ type Load<T> = { status: 'loading' } | { status: 'ok'; items: T[] } | { status: 
                       <span aria-hidden="true">{{ w.type.icon }}</span> <strong>{{ w.address || w.title }}</strong>:
                       {{ w.description }}
                     </p>
+                    @if (distanceTo(w); as d) { <p class="small text-body-secondary mb-1">A {{ d }} de ti</p> }
                     @if (w.expectedEndDate) {
                       <p class="small text-body-secondary mb-1">Fin previsto: {{ formatDate(w.expectedEndDate) }}</p>
                     }
@@ -112,14 +155,77 @@ export class AlertsPage {
 
   protected readonly reports = signal<Load<PublicReport>>({ status: 'loading' });
   protected readonly works = signal<Load<OfficialWork>>({ status: 'loading' });
+  protected readonly filters = FILTERS;
+  protected readonly filter = signal<Filter>('todos');
+  /** Posición para «Cerca de mí»: null sin pedir, 'buscando', 'error' o el punto. */
+  protected readonly here = signal<Point | 'buscando' | 'error' | null>(null);
+  protected readonly lastRoute = inject(LastRouteService).route;
+
+  /** Explica por qué el filtro no puede aplicarse todavía (o null si se puede). */
+  protected readonly filterMessage = computed(() => {
+    const f = this.filter();
+    if (f === 'cerca') {
+      const h = this.here();
+      if (h === 'buscando') return 'Buscando tu ubicación…';
+      if (h === 'error' || h === null)
+        return 'No hemos podido saber dónde estás. Revisa el permiso de ubicación del navegador.';
+    }
+    if (f === 'ruta' && !this.lastRoute()) return 'Todavía no has calculado ninguna ruta.';
+    return null;
+  });
+
   protected readonly reportItems = computed(() => {
     const r = this.reports();
-    return r.status === 'ok' ? r.items : [];
+    return this.applyFilter(r.status === 'ok' ? r.items : [], new Set(this.lastRoute()?.nearbyReports.map((x) => x.id)));
   });
   protected readonly workItems = computed(() => {
     const w = this.works();
-    return w.status === 'ok' ? w.items : [];
+    return this.applyFilter(
+      w.status === 'ok' ? w.items : [],
+      new Set<string | number | undefined>((this.lastRoute()?.officialWorksOnRoute ?? []).map((x) => x.id)),
+    );
   });
+  /** Resumen para el lector al filtrar: cuántos quedan. */
+  protected readonly filterSummary = computed(() => {
+    const n = this.active() === 'usuarios' ? this.reportItems().length : this.workItems().length;
+    return `${n} ${n === 1 ? 'aviso' : 'avisos'} ${this.filter() === 'cerca' ? 'a menos de 1 km de ti' : 'en tu ruta'}.`;
+  });
+
+  private applyFilter<T extends Point & { id: string | number }>(items: T[], onRoute: Set<string | number | undefined>): T[] {
+    const f = this.filter();
+    if (f === 'ruta') return this.lastRoute() ? items.filter((i) => onRoute.has(i.id)) : [];
+    if (f === 'cerca') {
+      const h = this.here();
+      if (!h || typeof h === 'string') return [];
+      return items
+        .map((i) => ({ i, d: metersBetween(h, i) }))
+        .filter((x) => x.d <= NEAR_M)
+        .sort((a, b) => a.d - b.d)
+        .map((x) => x.i);
+    }
+    return items;
+  }
+
+  protected distanceTo(p: Point): string | null {
+    const h = this.here();
+    if (this.filter() !== 'cerca' || !h || typeof h === 'string') return null;
+    return formatDistance(metersBetween(h, p));
+  }
+
+  protected setFilter(f: Filter): void {
+    this.filter.set(f);
+    if (f !== 'cerca' || (this.here() && this.here() !== 'error')) return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      this.here.set('error');
+      return;
+    }
+    this.here.set('buscando');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => this.here.set({ lon: coords.longitude, lat: coords.latitude }),
+      () => this.here.set('error'),
+      { timeout: 10_000, maximumAge: 60_000 },
+    );
+  }
 
   constructor() {
     inject(ReportsApiService)

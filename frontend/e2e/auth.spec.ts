@@ -118,3 +118,19 @@ test('«Mi cuenta» resume lo aportado y «Borrar mi cuenta» pide confirmar, bo
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
 });
+
+test('«Avisar de un problema» sin sesión explica por qué hace falta cuenta; la contraseña se puede ver', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Avisar de un problema' }).first().click();
+  await expect(page).toHaveURL(/\/login\?volver=%2Favisar/);
+  await expect(page.getByText('Para avisar de un problema necesitas una cuenta')).toBeVisible();
+  const pw = page.getByLabel('Contraseña', { exact: true });
+  await pw.fill('secreta123');
+  await expect(pw).toHaveAttribute('type', 'password');
+  const ver = page.getByRole('button', { name: 'Mostrar contraseña' });
+  await ver.click();
+  await expect(ver).toHaveAttribute('aria-pressed', 'true');
+  await expect(pw).toHaveAttribute('type', 'text');
+  await page.getByText('¿Has olvidado tu contraseña?').click();
+  await expect(page.getByRole('link', { name: /@/ })).toBeVisible();
+});

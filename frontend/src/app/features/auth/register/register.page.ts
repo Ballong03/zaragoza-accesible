@@ -6,12 +6,13 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { PasswordToggle } from '../../../shared/password-toggle/password-toggle';
 
 type Field = 'name' | 'email' | 'password';
 
 @Component({
   selector: 'app-register-page',
-  imports: [Spinner, GoogleButton, ReactiveFormsModule, RouterLink, Logo],
+  imports: [Spinner, GoogleButton, ReactiveFormsModule, RouterLink, Logo, PasswordToggle],
   templateUrl: './register.page.html',
 })
 export class RegisterPage {

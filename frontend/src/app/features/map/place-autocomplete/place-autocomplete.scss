@@ -14,7 +14,7 @@
 .za-suggest-heading {
   list-style: none;
   padding: 0.5rem 1rem 0.25rem;
-  background: #fff;
+  background: var(--za-superficie);
   color: var(--za-texto-suave);
   font-size: 0.82rem;
   font-weight: 700;
@@ -30,7 +30,7 @@
   width: 16px;
   height: 16px;
   fill: var(--za-oro);
-  stroke: var(--za-tinta);
+  stroke: #1d2433; // sobre oro en los dos modos
   stroke-width: 1.5;
 }
 

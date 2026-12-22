@@ -17,7 +17,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
     </nav>
   `,
   styles: `
-    .za-admin-nav { background: #fff; border: 1px solid var(--za-linea); border-radius: 18px; padding: 0.5rem; }
+    .za-admin-nav { background: var(--za-superficie); border: 1px solid var(--za-linea); border-radius: 18px; padding: 0.5rem; }
     .za-admin-nav__list { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.25rem; overflow-x: auto; }
     .za-admin-nav__link {
       display: flex; align-items: center; min-height: 44px; padding: 0.5rem 0.9rem; border-radius: 10px;

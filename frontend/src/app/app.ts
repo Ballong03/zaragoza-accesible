@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { distinctUntilChanged, filter, map, skip, tap } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { StartupService } from './core/startup/startup.service';
+import { ThemeService } from './core/theme/theme.service';
 import { StartupScreen } from './shared/startup-screen/startup-screen';
 import { LoadingBar } from './shared/loading-bar/loading-bar';
 import { Logo } from './shared/logo/logo';
@@ -19,6 +20,7 @@ import { ServerStatusBanner } from './shared/server-status-banner/server-status-
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly startup = inject(StartupService);
+  protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   /** Menú plegable en pantallas estrechas. */

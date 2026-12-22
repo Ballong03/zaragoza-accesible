@@ -1,13 +1,13 @@
 // Tarjeta con borde, sin sombra: el contenido normal de las páginas.
 .za-card {
-  background: #fff;
+  background: var(--za-superficie);
   border: 1px solid var(--za-linea);
   border-radius: 18px;
 }
 
 // Lo único que lleva sombra: lo que flota sobre el mapa.
 .za-float {
-  background: #fff;
+  background: var(--za-superficie);
   border-radius: 18px;
   box-shadow: 0 12px 32px rgba(29, 36, 51, 0.22);
 }
@@ -27,19 +27,19 @@
     color: var(--za-ebro);
   }
   &--ladrillo {
-    background: #fbeee8;
+    background: var(--za-ladrillo-claro);
     color: var(--za-ladrillo);
   }
   &--oro {
     background: var(--za-oro);
-    color: var(--za-tinta);
+    color: #1d2433; // tinta fija: el oro es claro en los dos modos
   }
   &--neutro {
-    background: #e6eaed;
+    background: var(--za-neutro-fondo);
     color: var(--za-tinta);
   }
   &--verde {
-    background: #e3f1e7;
+    background: var(--za-verde-claro);
     color: var(--za-verde);
   }
 }
@@ -106,7 +106,7 @@
 
 // La caja de la tabla lleva el borde y se desplaza en horizontal si la tabla no cabe.
 .za-table-wrap {
-  background: #fff;
+  background: var(--za-superficie);
   border: 1px solid var(--za-linea);
   border-radius: 18px;
   overflow-x: auto;
@@ -132,6 +132,8 @@
 
 .za-dialog {
   border: 0;
+  background: var(--za-superficie);
+  color: var(--za-tinta);
   border-radius: 18px;
   padding: 1.5rem;
   max-width: min(560px, calc(100vw - 2rem));
@@ -376,7 +378,7 @@
   display: block;
   height: 14px;
   border-radius: 7px;
-  background: linear-gradient(90deg, #e6e9ed 25%, #f4f6f8 50%, #e6e9ed 75%);
+  background: linear-gradient(90deg, var(--za-neutro-fondo) 25%, var(--za-cierzo) 50%, var(--za-neutro-fondo) 75%);
   background-size: 300% 100%;
   animation: za-shine 1.4s linear infinite;
 }
@@ -440,7 +442,7 @@
     background: transparent;
   }
   &:hover {
-    background: #fff;
+    background: var(--za-superficie);
     color: var(--za-tinta);
   }
   &[aria-selected='true'] {
@@ -466,8 +468,8 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   .za-source-tabs__tab[aria-selected='true'] & {
-    background: var(--za-ebro);
-    border-color: var(--za-ebro);
+    background: var(--za-ebro-fondo);
+    border-color: var(--za-ebro-fondo);
     color: #fff;
   }
 }
@@ -485,7 +487,7 @@
   margin-bottom: 0.75rem;
   border: 1px solid var(--za-borde);
   border-radius: 16px;
-  background: #fff;
+  background: var(--za-superficie);
   // La ruta dorada entre las dos marcas.
   &::before {
     content: '';
@@ -566,7 +568,7 @@
   height: 44px;
   border: 1px solid var(--za-borde);
   border-radius: 50%;
-  background: #fff;
+  background: var(--za-superficie);
   color: var(--za-ebro);
   svg {
     width: 20px;
@@ -614,11 +616,11 @@
   }
   &:hover {
     border-color: var(--za-tinta);
-    background: #fff;
+    background: var(--za-superficie);
   }
   &[aria-pressed='true'] {
-    background: var(--za-ebro);
-    border-color: var(--za-ebro);
+    background: var(--za-ebro-fondo);
+    border-color: var(--za-ebro-fondo);
     color: #fff;
     svg {
       stroke: #fff;

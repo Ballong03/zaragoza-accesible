@@ -36,7 +36,7 @@ import { TURN_PATHS, turnOf } from './route-turns';
     .za-step-text { flex: 1 1 auto; }
     .za-ojo { list-style: none; padding: 0; margin: 0 0 1rem; }
     .za-ojo > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;
-      padding: 0.5rem 0.75rem; border-left: 4px solid var(--za-oro); background: #fff8e6; border-radius: 8px; }
+      padding: 0.5rem 0.75rem; border-left: 4px solid var(--za-oro); background: var(--za-aviso-fondo); border-radius: 8px; }
     .za-ojo > li + li { margin-top: 0.5rem; }
     .za-ojo .btn { min-height: 44px; }
     @keyframes za-aparece { from { opacity: 0; } to { opacity: 1; } }

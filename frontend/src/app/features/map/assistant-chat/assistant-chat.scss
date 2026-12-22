@@ -21,7 +21,7 @@
 
 // Problemas de la ruta: calculados sin IA, siempre visibles.
 .za-chat__warn {
-  background: #fbeee8;
+  background: var(--za-ladrillo-claro);
   color: var(--za-ladrillo);
   border-radius: 9px;
   padding: 0.5rem 0.75rem;
@@ -54,7 +54,7 @@
   padding: 0.45rem 0.9rem;
   border: 1px solid var(--za-ebro);
   border-radius: 999px;
-  background: #fff;
+  background: var(--za-superficie);
   color: var(--za-ebro);
   font: inherit;
   font-weight: 600;
@@ -82,7 +82,7 @@
   height: 44px;
   border: 1px solid var(--za-borde);
   border-radius: 50%;
-  background: #fff;
+  background: var(--za-superficie);
   color: var(--za-ebro);
   svg {
     width: 20px;
@@ -94,13 +94,13 @@
     stroke-linejoin: round;
   }
   &[aria-pressed='true'] {
-    background: var(--za-ladrillo);
-    border-color: var(--za-ladrillo);
+    background: var(--za-ladrillo-fondo);
+    border-color: var(--za-ladrillo-fondo);
     color: #fff;
   }
   &--enviar {
-    background: var(--za-ebro);
-    border-color: var(--za-ebro);
+    background: var(--za-ebro-fondo);
+    border-color: var(--za-ebro-fondo);
     color: #fff;
   }
 }

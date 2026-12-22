@@ -1,0 +1,42 @@
+# Anotaciones del diseñador de producto — diseño
+
+Fecha: 22-12-2026 · Rama de la primera entrega: `feat/retoques-anotaciones`
+
+## Por qué
+
+Un diseñador de producto probó la web y dejó un documento con capturas. Sus notas coinciden en buena parte con la
+revisión de usabilidad anterior (ruta visible en el móvil, duplicados del buscador, obras solo de tu ruta). Diego aprobó
+unirlas en siete entregas, en este orden. Cada una va en su rama, con revisión, y solo se une a `main` con su permiso.
+
+## Entregas
+
+1. **Retoques rápidos** (esta rama; detalle abajo).
+2. **Pulsar en el mapa en cualquier momento**: marcador con «Salir desde aquí», «Ir hasta aquí», «Guardar lugar». Con
+   origen, destino y perfil, la ruta se calcula sola. Los botones «Origen/Destino en el mapa» se quedan (teclado).
+3. **La ruta, aparte de la búsqueda**: vista «Tu ruta» (resumen, avisos, pasos con flechas de giro, «← Cambiar
+   búsqueda»); en el móvil, hoja inferior que deja ver la ruta. Incluye las obras solo de tu ruta, escaleras
+   localizadas y tiempo por perfil (prioridad 3 de la revisión anterior).
+4. **Asistente flotante**: botón redondo abajo a la derecha que abre una ventana de chat con presentación y tres
+   preguntas de ejemplo; desaparece la pestaña «Pregúntame».
+5. **Mi cuenta**: «Borrar mi cuenta» (con confirmación) y resumen «Has planificado N rutas, X km».
+6. **Modo oscuro** con interruptor en la cabecera.
+7. **Orden de lectura y «Saltar al contenido»** sobre el diseño nuevo; luego, el resto de la lista de usabilidad.
+
+Fuera de alcance (irán a la memoria como trabajo futuro): modo acompañante y puntos de interés / rutas recomendadas.
+Las confirmaciones de acciones críticas ya existen (borrar lugar, bloquear usuario, cambiar rol, borrar tipos y
+perfiles); el diseñador las valoró bien, no se tocan.
+
+## Entrega 1 — Retoques rápidos
+
+| Nota | Cambio |
+|---|---|
+| «Dictar» se entendería mejor con un micrófono | Icono de micrófono en «Dictar» y de avión de papel en «Enviar» (con su texto: el texto sigue siendo el nombre accesible). |
+| Márgenes del buscador y del desplegable | El texto del campo deja de pegarse al borde de foco (relleno horizontal, alineado con la etiqueta). El desplegable ocupa todo el ancho de la tarjeta de trayecto, por encima del botón de intercambiar, para que las direcciones no se partan en tres líneas. |
+| Direcciones repetidas (revisión anterior) | El servidor quita de la respuesta «, España», descarta las repetidas (misma etiqueta sin acentos ni mayúsculas) y devuelve como máximo 4. |
+| Una ✕ para borrar el texto | Botón «Borrar origen» / «Borrar destino» dentro del campo cuando tiene texto: vacía texto y valor, cierra la lista y devuelve el foco al campo. |
+| No se entiende qué hacen «Origen/Destino en el mapa» | El aviso «Pulsa en el mapa para elegir el destino» sale justo debajo de los botones (hoy sale tras «Calcular ruta») con un botón «Cancelar», y el mapa muestra una franja con el mismo texto. |
+| Iconos de salida y destino en el mapa | Origen y destino del mapa usan las mismas marcas que el formulario: punto con halo para el origen, chincheta ladrillo para el destino. |
+
+Decisiones mías (Claude): el límite de 4 resultados y quitar «, España» se hace en el servidor para que valga también
+para el asistente; la ✕ es un `<button>` real con nombre accesible, no un `input type=search`, para controlar el foco y
+que funcione igual en todos los navegadores.

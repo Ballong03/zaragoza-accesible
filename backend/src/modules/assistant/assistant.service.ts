@@ -9,7 +9,7 @@ import {
   type Preference,
 } from '../ai/ai-provider.js';
 import { listActiveProfiles } from '../profiles/profiles.routes.js';
-import type { LonLat } from '../routing/zaragoza.js';
+import { shortLabel, type LonLat } from '../routing/zaragoza.js';
 import type { OrsClient, Place } from '../routing/ors-client.js';
 import type { RouteResult } from '../routing/route-analysis.js';
 import { computeRoute, orsToHttpError } from '../routing/routing.service.js';
@@ -136,7 +136,7 @@ export async function runAssistant(
 async function geocode(ors: OrsClient, text: string): Promise<Place | null> {
   try {
     const [first] = await ors.autocomplete(text);
-    return first ?? null;
+    return first ? { ...first, label: shortLabel(first.label) } : null;
   } catch (err) {
     throw orsToHttpError(err);
   }

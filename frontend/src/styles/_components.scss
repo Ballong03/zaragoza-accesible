@@ -512,7 +512,11 @@
     color: var(--za-texto-suave);
   }
   .form-control {
-    padding: 0.15rem 0;
+    // Un poco de aire a los lados para que el texto no toque el borde de foco; el margen negativo
+    // lo mantiene alineado con la etiqueta.
+    width: calc(100% + 0.5rem);
+    margin-left: -0.5rem;
+    padding: 0.15rem 2.75rem 0.15rem 0.5rem;
     min-height: 36px;
     border: 0;
     background: transparent;
@@ -525,6 +529,12 @@
       font-weight: 400;
     }
   }
+}
+// El desplegable ocupa todo el ancho de la tarjeta (también por encima del botón de intercambiar),
+// para que las direcciones largas no se partan en tres líneas.
+.za-trip .za-trip__stop .suggestions {
+  left: -34px;
+  right: -3rem;
 }
 .za-trip__mark {
   align-self: end;
@@ -616,5 +626,23 @@
     .za-chip__fill {
       fill: #fff;
     }
+  }
+}
+
+// Aviso de «pulsa en el mapa», justo debajo de las fichas que lo activan.
+.za-pick-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: -0.25rem 0 1rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--za-ebro);
+  border-radius: 12px;
+  background: var(--za-cierzo);
+  font-weight: 600;
+  .btn {
+    min-height: 44px;
+    flex: none;
   }
 }

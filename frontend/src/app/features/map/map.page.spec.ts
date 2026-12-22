@@ -217,6 +217,19 @@ describe('MapPage', () => {
     expect(page.from()?.label).toBe('Basílica del Pilar');
   });
 
+  it('el aviso de «pulsa en el mapa» sale junto a las fichas y se puede cancelar', async () => {
+    setup();
+    const { el, f } = await render();
+    el.querySelector<HTMLButtonElement>('[data-testid="elegir-destino"]')!.click();
+    f.detectChanges();
+    const hint = el.querySelector<HTMLElement>('.za-trip-actions + [data-testid="aviso-mapa"]')!;
+    expect(hint.textContent).toContain('Pulsa en el mapa para elegir el destino');
+    hint.querySelector<HTMLButtonElement>('button')!.click();
+    f.detectChanges();
+    expect(el.querySelector('[data-testid="aviso-mapa"]')).toBeNull();
+    expect(el.querySelector('[data-testid="elegir-destino"]')!.getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('si un nuevo cálculo falla, la ruta anterior desaparece', async () => {
     let fail = false;
     setup({

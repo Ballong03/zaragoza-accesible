@@ -87,12 +87,16 @@
 
   <div class="d-flex flex-wrap gap-2 mt-2">
     <button type="submit" class="btn btn-primary" [disabled]="sending()" [attr.aria-busy]="sending() ? 'true' : null">
-      @if (sending()) { <app-spinner /> }{{ sending() ? 'Pensando…' : 'Enviar' }}
+      @if (sending()) { <app-spinner /> } @else {
+        <svg class="za-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" /></svg>
+      }{{ sending() ? 'Pensando…' : 'Enviar' }}
     </button>
     @if (canDictate) {
       <button type="button" class="btn btn-outline-secondary" [attr.aria-pressed]="listening()"
-              (click)="toggleDictation()">Dictar</button>
+              (click)="toggleDictation()">
+        <svg class="za-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>Dictar</button>
     }
-    <button type="button" class="btn btn-outline-secondary" (click)="useMyLocation()">Usar mi ubicación</button>
+    <button type="button" class="btn btn-outline-secondary" (click)="useMyLocation()">
+      <svg class="za-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2" /><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" /></svg>Usar mi ubicación</button>
   </div>
 </form>

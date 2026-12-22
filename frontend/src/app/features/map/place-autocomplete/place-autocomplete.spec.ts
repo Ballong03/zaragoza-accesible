@@ -65,6 +65,26 @@ describe('PlaceAutocomplete', () => {
     return { f, el, input, type, key, options };
   }
 
+  it('la ✕ borra el texto y el lugar, cierra la lista y deja el foco en el campo', async () => {
+    const { f, el, input, type } = render();
+    expect(el.querySelector('button[aria-label="Borrar Origen"]')).toBeNull();
+    f.componentInstance.value.set(aljaferia);
+    f.detectChanges();
+    type('Aljaf');
+    await vi.advanceTimersByTimeAsync(300);
+    queries[0]!.out.next([aljaferia, parque]);
+    f.detectChanges();
+    const clear = el.querySelector<HTMLButtonElement>('button[aria-label="Borrar Origen"]')!;
+    expect(clear.type).toBe('button');
+    clear.click();
+    f.detectChanges();
+    expect(input.value).toBe('');
+    expect(f.componentInstance.value()).toBeNull();
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(input);
+    expect(el.querySelector('button[aria-label="Borrar Origen"]')).toBeNull();
+  });
+
   it('tiene label asociado y el patrón combobox', () => {
     const { el, input } = render();
     expect(el.querySelector('label[for="origen"]')?.textContent).toContain('Origen');

@@ -139,6 +139,16 @@ export class PlaceAutocomplete {
     }
   }
 
+  /** La ✕ del campo: lo vacía y deja el foco en él para escribir otra dirección. */
+  protected clear(field: HTMLInputElement): void {
+    this.text.set('');
+    this.value.set(null);
+    this.shownLabel = null;
+    this.activeIndex.set(-1);
+    this.close();
+    field.focus();
+  }
+
   protected choose(place: Place): void {
     this.text.set(place.label);
     this.value.set(place);

@@ -15,12 +15,26 @@ import type { LonLat, Place, RouteResult } from '../../../core/routing/routing.m
 
 const CENTER: L.LatLngExpression = [41.6561, -0.8773];
 
+/** Origen: punto con halo, como en el formulario. */
+const ORIGIN_ICON = L.divIcon({ className: 'za-end-origen', html: '<span></span>', iconSize: [18, 18], iconAnchor: [9, 9] });
+/** Destino: chincheta con la punta en el sitio exacto, como en el formulario. */
+const DESTINATION_ICON = L.divIcon({
+  className: 'za-end-destino',
+  html: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2c-4 0-7 3-7 7 0 5.3 7 13 7 13s7-7.7 7-13c0-4-3-7-7-7z" /><circle cx="12" cy="9" r="2.6" fill="#fff" stroke="none" /></svg>',
+  iconSize: [34, 34],
+  iconAnchor: [17, 32],
+  tooltipAnchor: [0, -26],
+});
+
 /** Único componente que usa Leaflet. Pinta origen, destino y ruta, y avisa de los clics. */
 @Component({
   selector: 'app-map-view',
   template: `
     <div #map class="map" role="region" aria-label="Mapa de la ruta" [class.picking]="pickMode()"></div>
-    @if (parkingHidden()) {
+    @if (pickMode(); as mode) {
+      <!-- El aviso para lectores de pantalla ya está en el formulario. -->
+      <p class="za-map-hint za-map-hint--pick" aria-hidden="true">Pulsa en el mapa para elegir el {{ mode === 'from' ? 'origen' : 'destino' }}</p>
+    } @else if (parkingHidden()) {
       <p class="za-map-hint" role="status">Acércate para ver las plazas de aparcamiento</p>
     }
   `,
@@ -30,6 +44,16 @@ const CENTER: L.LatLngExpression = [41.6561, -0.8773];
       position: absolute; z-index: 600; left: 50%; top: 12px; transform: translateX(-50%); margin: 0;
       background: var(--za-tinta); color: #fff; border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.9rem;
       box-shadow: 0 4px 12px rgba(29, 36, 51, 0.3);
+    }
+    .za-map-hint--pick { background: var(--za-ebro); font-weight: 600; }
+    /* Origen y destino: las mismas marcas que el formulario (punto con halo y chincheta). */
+    :host ::ng-deep .za-end-origen span {
+      display: block; width: 18px; height: 18px; border-radius: 50%; background: #0b5f6e;
+      border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(11, 95, 110, 0.3), 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    :host ::ng-deep .za-end-destino svg {
+      display: block; width: 34px; height: 34px; fill: #9a3d1e; stroke: #fff; stroke-width: 1.5;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
     }
     /* Puntos oficiales: círculos con icono, distintos de las chinchetas de avisos. */
     :host ::ng-deep .za-official-marker {
@@ -154,12 +178,12 @@ export class MapView implements OnDestroy {
       L.polyline(line, { color: '#0b5f6e', weight: 6, opacity: 1 }).addTo(this.layers);
       bounds.push(...line);
     }
-    for (const [place, color, name] of [
-      [this.from(), '#0b5f6e', 'Origen'],
-      [this.to(), '#9a3d1e', 'Destino'],
+    for (const [place, icon, name] of [
+      [this.from(), ORIGIN_ICON, 'Origen'],
+      [this.to(), DESTINATION_ICON, 'Destino'],
     ] as const) {
       if (!place) continue;
-      L.circleMarker([place.lat, place.lon], { radius: 9, color: '#fff', weight: 3, fillColor: color, fillOpacity: 1 })
+      L.marker([place.lat, place.lon], { icon, keyboard: false })
         .bindTooltip(`${name}: ${place.label}`)
         .addTo(this.layers);
       bounds.push([place.lat, place.lon]);

@@ -223,15 +223,12 @@ describe('MapPage', () => {
     expect(el.querySelector('app-route-result-panel')).not.toBeNull();
   });
 
-  it('desde «Pregúntame», el globo del mapa vuelve a «Buscar ruta» y deja el foco en el campo rellenado', async () => {
+  it('el globo del mapa deja el foco en el campo rellenado', async () => {
     setup();
     const { f, el } = await render();
-    el.querySelector<HTMLButtonElement>('#tab-preguntar')!.click();
-    await settle(f);
     const stub = f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub;
     stub.pointAction.emit({ action: 'from', point: { lon: -0.878, lat: 41.656 } });
     await settle(f);
-    expect(el.querySelector('#panel-buscar')!.hasAttribute('hidden')).toBe(false);
     expect(document.activeElement).toBe(el.querySelector('#origen'));
   });
 
@@ -367,7 +364,7 @@ describe('MapPage', () => {
     const stub = f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub;
     stub.pointAction.emit({ action: 'save', point: { lon: -0.878, lat: 41.656 } });
     await settle(f);
-    const dialog = el.querySelector<HTMLDialogElement>('dialog')!;
+    const dialog = el.querySelector<HTMLDialogElement>('dialog.za-dialog')!;
     expect(dialog.hasAttribute('open')).toBe(true);
     expect(dialog.textContent).toContain('Basílica del Pilar');
     dialog.querySelector('form')!.dispatchEvent(new Event('submit'));
@@ -616,33 +613,65 @@ describe('MapPage', () => {
     expect(stub.focus()).toBeNull();
   });
 
-  it('tiene pestañas Buscar ruta / Pregúntame con roles ARIA y flechas', async () => {
+  it('el asistente se abre desde el botón flotante «Pregúntame» en una ventana; al cerrarla, el foco vuelve al botón', async () => {
     setup();
     const { el, f } = await render();
-    const tablist = el.querySelector('[role="tablist"]')!;
-    expect(tablist.getAttribute('aria-label')).toBe('Modo');
-    const buscar = el.querySelector<HTMLButtonElement>('#tab-buscar')!;
-    const preguntar = el.querySelector<HTMLButtonElement>('#tab-preguntar')!;
-    expect(buscar.getAttribute('role')).toBe('tab');
-    expect(buscar.textContent!.trim()).toBe('Buscar ruta');
-    expect(preguntar.textContent!.trim()).toBe('Pregúntame');
-    expect(buscar.getAttribute('aria-selected')).toBe('true');
-    const panelBuscar = el.querySelector<HTMLElement>(`#${buscar.getAttribute('aria-controls')}`)!;
-    const panelPreguntar = el.querySelector<HTMLElement>(`#${preguntar.getAttribute('aria-controls')}`)!;
-    expect(panelBuscar.getAttribute('role')).toBe('tabpanel');
-    expect(panelBuscar.getAttribute('aria-labelledby')).toBe('tab-buscar');
-    expect(panelPreguntar.hidden).toBe(true);
-    buscar.focus();
-    buscar.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(el.querySelector('[role="tablist"]')).toBeNull();
+    const fab = el.querySelector<HTMLButtonElement>('.za-fab')!;
+    expect(fab.textContent!.trim()).toBe('Pregúntame');
+    expect(fab.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(fab.getAttribute('aria-expanded')).toBe('false');
+    const dialog = el.querySelector<HTMLDialogElement>('dialog#chat-asistente')!;
+    expect(dialog.querySelector('app-assistant-chat')).not.toBeNull();
+    expect(dialog.getAttribute('aria-labelledby')).toBe('chat-titulo');
+    expect(dialog.open).toBe(false);
+    fab.focus();
+    fab.click();
     f.detectChanges();
-    expect(preguntar.getAttribute('aria-selected')).toBe('true');
-    expect(buscar.getAttribute('tabindex')).toBe('-1');
-    expect(document.activeElement).toBe(preguntar);
-    expect(panelPreguntar.hidden).toBe(false);
-    expect(panelBuscar.hidden).toBe(true);
-    // El buscador sigue en el DOM (conserva su estado).
-    expect(el.querySelector('form')).not.toBeNull();
-    expect(panelPreguntar.querySelector('app-assistant-chat')).not.toBeNull();
+    expect(dialog.open).toBe(true);
+    expect(fab.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(dialog.querySelector('#pregunta'));
+    dialog.querySelector<HTMLButtonElement>('[aria-label="Cerrar el asistente"]')!.click();
+    f.detectChanges();
+    expect(dialog.open).toBe(false);
+    expect(fab.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(fab);
+  });
+
+  it('«Ver la ruta en el mapa» desde el chat cierra la ventana y lleva a «Tu ruta»', async () => {
+    setup();
+    const { el, f } = await render();
+    el.querySelector<HTMLButtonElement>('.za-fab')!.click();
+    f.detectChanges();
+    const chat = f.debugElement.query((d) => d.name === 'app-assistant-chat').componentInstance as {
+      routeReady: { emit(v: unknown): void };
+      viewRoute: { emit(v: unknown): void };
+    };
+    const primera = { ...result, distanceM: 111 };
+    chat.routeReady.emit({ from: espana, to: aragon, profile: 'carrito', route: primera });
+    chat.routeReady.emit({ from: aragon, to: espana, profile: 'carrito', route: result });
+    await settle(f);
+    // Cambias el formulario: ya no hay ruta que enseñar…
+    (f.componentInstance as unknown as { to: { set(p: Place): void } }).to.set({ ...aragon, lon: -0.885 });
+    await settle(f);
+    // …y «Ver la ruta en el mapa» del primer mensaje enseña justo esa.
+    chat.viewRoute.emit({ from: espana, to: aragon, profile: 'carrito', route: primera });
+    await settle(f);
+    expect(el.querySelector<HTMLDialogElement>('dialog#chat-asistente')!.open).toBe(false);
+    expect(document.activeElement?.textContent?.trim()).toBe('Tu ruta');
+    const stub = f.debugElement.query(By.directive(MapViewStub)).componentInstance as MapViewStub;
+    expect(stub.route()).toBe(primera);
+  });
+
+  it('si el asistente responde con la ventana cerrada, la página lo anuncia', async () => {
+    setup();
+    const { el, f } = await render();
+    const chat = f.debugElement.query((d) => d.name === 'app-assistant-chat').componentInstance as {
+      replied: { emit(): void };
+    };
+    chat.replied.emit();
+    await settle(f);
+    expect(el.textContent).toContain('El asistente ha respondido. Abre «Pregúntame» para verlo.');
   });
 
   it('routeReady del asistente pinta la ruta y rellena origen, destino y perfil', async () => {
@@ -658,24 +687,11 @@ describe('MapPage', () => {
     const page = f.componentInstance as unknown as { from: () => Place | null; to: () => Place | null };
     expect(page.from()).toEqual(espana);
     expect(page.to()).toEqual(aragon);
-    // En «Buscar ruta» se ve la ruta; con «Cambiar búsqueda», el formulario con el perfil del asistente.
-    el.querySelector<HTMLButtonElement>('#tab-buscar')!.click();
-    f.detectChanges();
+    // En el panel se ve la ruta; con «Cambiar búsqueda», el formulario con el perfil del asistente.
     expect(el.querySelector('app-route-result-panel')).not.toBeNull();
     [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Cambiar búsqueda'))!.click();
     f.detectChanges();
     expect(el.querySelector<HTMLInputElement>('input[name="perfil"]:checked')!.value).toBe('carrito');
-  });
-
-  it('el control de Datos del Ayuntamiento se ve en ambas pestañas', async () => {
-    setup();
-    const { el, f } = await render();
-    const control = () => el.querySelector<HTMLElement>('app-official-layers')!;
-    expect(control()).not.toBeNull();
-    expect(control().closest('[hidden]')).toBeNull();
-    el.querySelector<HTMLButtonElement>('#tab-preguntar')!.click();
-    f.detectChanges();
-    expect(control().closest('[hidden]')).toBeNull();
   });
 
   it('carga las obras oficiales y se las pasa al mapa', async () => {

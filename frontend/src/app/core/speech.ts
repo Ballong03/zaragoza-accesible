@@ -8,6 +8,7 @@ export interface SpeechRecognitionLike {
   onerror: ((e: { error: string }) => void) | null;
   start(): void;
   stop(): void;
+  abort?(): void;
 }
 
 type Win = Record<string, unknown>;

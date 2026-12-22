@@ -1,5 +1,8 @@
-@if (messages().length || sending()) {
-  <ol class="za-chat" role="list" aria-label="Conversación con el asistente">
+<ol class="za-chat" role="list" aria-label="Conversación con el asistente">
+    <li class="za-chat__msg">
+      <span class="visually-hidden">Asistente:</span>
+      <p class="mb-0">{{ intro }}</p>
+    </li>
     @for (m of messages(); track $index) {
       <li class="za-chat__msg" [class.za-chat__msg--user]="m.role === 'user'">
         <span class="visually-hidden">{{ m.role === 'user' ? 'Tú:' : 'Asistente:' }}</span>
@@ -40,6 +43,7 @@
               }
             </ol>
           }
+          <button type="button" class="btn btn-sm btn-primary mb-2" (click)="viewRoute.emit(r.data)">Ver la ruta en el mapa</button>
           @if (canSpeak) {
             <div class="d-flex gap-2">
               <button type="button" class="btn btn-sm btn-outline-primary"
@@ -59,6 +63,13 @@
       </li>
     }
   </ol>
+
+@if (!messages().length && !sending()) {
+  <div class="za-chat__sugerencias" role="group" aria-label="Preguntas de ejemplo">
+    @for (q of suggestions; track q) {
+      <button type="button" class="za-chat__sugerencia" (click)="ask(q)">{{ q }}</button>
+    }
+  </div>
 }
 
 <div class="visually-hidden" aria-live="polite">
@@ -69,34 +80,38 @@
   }
 </div>
 
-<form (submit)="$event.preventDefault(); send()" novalidate>
-  <label for="pregunta" class="form-label fw-bold">Escribe lo que necesitas</label>
-  <textarea id="pregunta" class="form-control" rows="3" maxlength="500" [value]="draft()" (input)="onInput($event)"
-            aria-describedby="pregunta-ejemplo"></textarea>
-  <div id="pregunta-ejemplo" class="form-text">Por ejemplo: «Del Pilar a la Aljafería con el carrito, sin cuestas».</div>
-
+<form class="za-chat__form" (submit)="$event.preventDefault(); send()" novalidate>
+  <label for="pregunta" class="visually-hidden">Escribe tu pregunta</label>
   @if (error(); as msg) {
-    <div class="alert alert-danger mt-2 mb-0" role="alert">{{ msg }}</div>
+    <div class="alert alert-danger py-2 mb-2" role="alert">{{ msg }}</div>
   }
   @if (voiceStatus(); as msg) {
-    <p class="small mt-2 mb-0" role="status">{{ msg }}</p>
+    <p class="small mb-2" role="status">{{ msg }}</p>
   }
   @if (geoStatus(); as msg) {
-    <p class="small mt-2 mb-0" role="status">{{ msg }}</p>
+    <p class="small mb-2" role="status">{{ msg }}</p>
   }
-
-  <div class="d-flex flex-wrap gap-2 mt-2">
-    <button type="submit" class="btn btn-primary" [disabled]="sending()" [attr.aria-busy]="sending() ? 'true' : null">
-      @if (sending()) { <app-spinner /> } @else {
-        <svg class="za-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" /></svg>
-      }{{ sending() ? 'Pensando…' : 'Enviar' }}
-    </button>
+  <div class="za-chat__caja">
+    <textarea id="pregunta" #pregunta class="form-control" rows="2" maxlength="500"
+              placeholder="Escribe tu pregunta…" [value]="draft()" (input)="onInput($event)" (keydown)="onKeydown($event)"
+              aria-describedby="pregunta-ayuda"></textarea>
     @if (canDictate) {
-      <button type="button" class="btn btn-outline-secondary" [attr.aria-pressed]="listening()"
+      <button type="button" class="za-chat__icono" aria-label="Dictar" title="Dictar" [attr.aria-pressed]="listening()"
               (click)="toggleDictation()">
-        <svg class="za-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>Dictar</button>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+      </button>
     }
-    <button type="button" class="btn btn-outline-secondary" (click)="useMyLocation()">
-      <svg class="za-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2" /><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" /></svg>Usar mi ubicación</button>
+    <button type="submit" class="za-chat__icono za-chat__icono--enviar" [disabled]="sending()" [attr.aria-label]="sending() ? 'Enviando' : 'Enviar'"
+            [title]="sending() ? 'Enviando' : 'Enviar'" [attr.aria-busy]="sending() ? 'true' : null">
+      @if (sending()) { <app-spinner /> } @else {
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" /></svg>
+      }
+    </button>
+  </div>
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+    <span id="pregunta-ayuda" class="form-text m-0">Enter envía · Mayús + Enter, nueva línea</span>
+    <button type="button" class="za-chip za-chip--sm" (click)="useMyLocation()">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2" class="za-chip__fill" /><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" /></svg>Usar mi ubicación
+    </button>
   </div>
 </form>

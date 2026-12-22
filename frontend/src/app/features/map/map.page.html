@@ -10,16 +10,7 @@
     <h1 #panelTitle id="titulo-mapa" class="za-map-panel__title" tabindex="-1">¿A dónde vas?</h1>
     <p class="za-map-panel__sub">Rutas que evitan obras, escaleras y ascensores averiados.</p>
 
-    <div role="tablist" aria-label="Modo" class="za-tabs">
-      <button #tabBuscar type="button" role="tab" id="tab-buscar" aria-controls="panel-buscar" class="za-tabs__tab"
-              [attr.aria-selected]="mode() === 'buscar'" [attr.tabindex]="mode() === 'buscar' ? 0 : -1"
-              (click)="mode.set('buscar')" (keydown)="onTabKey($event)">Buscar ruta</button>
-      <button #tabPreguntar type="button" role="tab" id="tab-preguntar" aria-controls="panel-preguntar" class="za-tabs__tab"
-              [attr.aria-selected]="mode() === 'preguntar'" [attr.tabindex]="mode() === 'preguntar' ? 0 : -1"
-              (click)="mode.set('preguntar')" (keydown)="onTabKey($event)">Pregúntame</button>
-    </div>
-
-    <div role="tabpanel" id="panel-buscar" aria-labelledby="tab-buscar" [hidden]="mode() !== 'buscar'">
+    <div id="panel-buscar">
       @if (routeView() && shownResult(); as r) {
         <app-route-result-panel [result]="r" [fromLabel]="from()?.label ?? null" [toLabel]="to()?.label ?? null"
                                 [profileName]="profileName()" (back)="backToSearch()" (showOnMap)="showOnMap($event)" />
@@ -105,16 +96,41 @@
 
     </div>
 
-    <div role="tabpanel" id="panel-preguntar" aria-labelledby="tab-preguntar" [hidden]="mode() !== 'preguntar'">
-      <app-assistant-chat [profileSlug]="profileSlug()" (routeReady)="showAssistantRoute($event)" />
-    </div>
-
     <app-official-layers [center]="mapCenter()" (changed)="official.set($event)" />
 
     @if (reportsError()) {
       <p class="small text-body-secondary mt-3 mb-0" role="status">No se han podido cargar los avisos.</p>
     }
   </section>
+
+  <!-- Asistente: botón flotante abajo a la derecha y ventana de chat. -->
+  <button #chatButton type="button" class="za-fab" aria-haspopup="dialog" aria-controls="chat-asistente"
+          [attr.aria-expanded]="chatOpen()" (click)="openChat()">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M4 5h16v11H9l-5 4z" /><circle cx="9" cy="10.5" r="1" class="za-fab__dot" /><circle cx="12.5" cy="10.5" r="1" class="za-fab__dot" /><circle cx="16" cy="10.5" r="1" class="za-fab__dot" />
+    </svg>
+    Pregúntame
+  </button>
+  <!-- El clic en el velo cierra con ratón; con teclado ya cierran Escape y «Cerrar el asistente». -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+  <dialog #chatDialog id="chat-asistente" class="za-chat-window" aria-labelledby="chat-titulo" (close)="onChatClosed()" (click)="onChatBackdrop($event)">
+    <header class="za-chat-window__head">
+      <span class="za-chat-window__avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false"><path d="M4 5h16v11H9l-5 4z" /></svg>
+      </span>
+      <div class="flex-grow-1">
+        <h2 id="chat-titulo" class="za-chat-window__title">Asistente de Zaragoza a Paso</h2>
+        <p class="za-chat-window__sub">Te busco rutas accesibles por Zaragoza. No le cuentes datos personales.</p>
+      </div>
+      <button type="button" class="za-chat-window__close" aria-label="Cerrar el asistente" title="Cerrar el asistente"
+              (click)="closeChat()">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </header>
+    <div class="za-chat-window__body">
+      <app-assistant-chat [profileSlug]="profileSlug()" (routeReady)="showAssistantRoute($event)" (viewRoute)="viewAssistantRoute($event)" (replied)="onAssistantReplied()" />
+    </div>
+  </dialog>
 
   <dialog #saveDialog class="za-dialog" aria-labelledby="guardar-lugar-titulo" (cancel)="$event.preventDefault(); cancelSave()">
     <form (submit)="$event.preventDefault(); confirmSave()" novalidate>

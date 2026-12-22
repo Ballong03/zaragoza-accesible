@@ -51,20 +51,24 @@ Marca ✅ o ❌ en cada paso.
 ### 2. Mapa: buscar una ruta
 
 - [ ] El encabezado principal es «¿A dónde vas?».
-- [ ] Las pestañas «Buscar ruta» y «Pregúntame» se anuncian como pestañas, y las flechas cambian de una a otra.
 - [ ] «Origen» se anuncia como cuadro combinado editable. Al escribir «Plaza de España» se oyen las sugerencias disponibles. Con `↓` se oye cada sugerencia y `Intro` elige una.
 - [ ] Con sesión iniciada y algún lugar guardado, al entrar en Origen vacío se oye «Casa — … (lugar guardado)».
 - [ ] El botón ⇅ dice «Intercambiar origen y destino».
 - [ ] «Me desplazo» se anuncia como grupo de botones de opción, y las flechas cambian de perfil.
-- [ ] Al pulsar «Calcular ruta», el foco va al encabezado «Tu ruta». Se oye «Tu ruta, encabezado nivel 2», y con `↓` se lee el resumen. «Calculando…» solo cambia el texto del botón, y a veces no se anuncia.
+- [ ] Al pulsar «Calcular ruta», el panel pasa a «Tu ruta» y el foco va a su encabezado. Se oye «Tu ruta, encabezado nivel 2», y con `↓` se lee el resumen. «Calculando…» solo cambia el texto del botón, y a veces no se anuncia.
 - [ ] Los pasos de la ruta se pueden leer uno a uno como lista.
 - [ ] Si la ruta tiene que pasar por obras, se oye el aviso de obras como alerta.
+- [ ] Si hay escaleras, «Ojo en el camino» dice en qué paso; «Ver en el mapa» anuncia «Mapa centrado en las escaleras del paso N».
+- [ ] «Cambiar búsqueda» vuelve al formulario con el foco en Origen.
 
-### 3. Mapa: «Pregúntame»
+### 3. Mapa: el asistente («Pregúntame»)
 
-- [ ] La conversación se anuncia como lista. Mientras el asistente piensa, el botón dice «Pensando…». Si recorres la conversación, se oye «El asistente está pensando…».
-- [ ] La respuesta se lee sola al llegar.
-- [ ] El botón de dictado dice para qué sirve.
+- [ ] El botón flotante se oye «Pregúntame, botón, contraído» (o «emergente»). Al pulsarlo se oye «Asistente de Zaragoza a Paso, diálogo» y el foco está en «Escribe tu pregunta».
+- [ ] La presentación y las tres preguntas de ejemplo se pueden recorrer; pulsar una la envía.
+- [ ] La conversación se anuncia como lista. Si la recorres mientras espera, se oye «El asistente está pensando…». La respuesta se lee sola al llegar.
+- [ ] Los botones de icono dicen «Dictar» (activado/desactivado) y «Enviar».
+- [ ] Escape o «Cerrar el asistente» cierran y el foco vuelve a «Pregúntame». Si la respuesta llega con la ventana cerrada, se oye «El asistente ha respondido».
+- [ ] «Ver la ruta en el mapa» cierra la ventana y deja el foco en «Tu ruta».
 
 ### 4. «Avisos»
 

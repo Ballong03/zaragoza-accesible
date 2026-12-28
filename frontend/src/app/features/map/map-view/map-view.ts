@@ -119,6 +119,15 @@ export class MapView implements OnDestroy {
   readonly reports = input<PublicReport[]>([]);
   /** Si se indica, el mapa se centra ahí con zoom de calle y lo resalta. */
   readonly focus = input<LonLat | null>(null);
+
+  /** Centra el mapa en el punto destacado y lo marca con un círculo. */
+  private drawFocus(): void {
+    this.focusLayer.clearLayers();
+    const f = this.focus();
+    if (!f || !this.map) return;
+    this.map.setView([f.lat, f.lon], 18, { animate: false });
+    L.circle([f.lat, f.lon], { radius: 20, color: '#9a3d1e', weight: 3, fillOpacity: 0.1 }).addTo(this.focusLayer);
+  }
   /** Centra el mapa en este punto (p. ej. «Ver en el mapa» de unas escaleras); `n` cambia en cada petición. */
   readonly flyTo = input<{ lon: number; lat: number; n: number } | null>(null);
   readonly picked = output<LonLat>();
@@ -190,11 +199,12 @@ export class MapView implements OnDestroy {
       });
       this.redraw();
       this.drawReports();
-      const f = this.focus();
-      if (f) {
-        this.map.setView([f.lat, f.lon], 18, { animate: false });
-        L.circle([f.lat, f.lon], { radius: 20, color: '#9a3d1e', weight: 3, fillOpacity: 0.1 }).addTo(this.focusLayer);
-      }
+      this.drawFocus();
+    });
+    // Un punto destacado que llega después (p. ej. un aseo que propone el asistente).
+    effect(() => {
+      this.focus();
+      if (this.map) this.drawFocus();
     });
     effect(() => {
       const p = this.flyTo();

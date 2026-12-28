@@ -162,6 +162,26 @@ describe('MapPage', () => {
     expect(api.route).not.toHaveBeenCalled();
   });
 
+  it('el error «Elige el origen y el destino» se borra en cuanto se escribe en Origen', async () => {
+    setup();
+    const { el, f, submit } = await render();
+    await submit();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Elige el origen y el destino.');
+    const origen = el.querySelector<HTMLInputElement>('#origen')!;
+    origen.value = 'Pla';
+    origen.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    expect(el.textContent).not.toContain('Elige el origen y el destino.');
+  });
+
+  it('orden de lectura: el panel (título y formulario) va antes que el mapa', async () => {
+    setup();
+    const { el } = await render();
+    const panel = el.querySelector('section.za-map-panel')!;
+    const map = el.querySelector('.za-map-stage__map')!;
+    expect(panel.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('un origen fuera de Zaragoza muestra el error y no llama a route()', async () => {
     const { api } = setup();
     const { el, page, submit } = await render();
@@ -434,7 +454,7 @@ describe('MapPage', () => {
     back();
     await settle(f);
     expect(document.activeElement).toBe(el.querySelector('#origen'));
-    expect(ver()!.textContent).toContain('Ver tu ruta · 12 min');
+    expect(ver()!.textContent).toContain('Ver tu ruta · 12\u00a0min');
     ver()!.click();
     await settle(f);
     expect(document.activeElement?.textContent).toContain('Tu ruta');

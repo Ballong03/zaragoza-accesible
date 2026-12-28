@@ -43,15 +43,20 @@ export type ParsedRequest =
       profile: string | null;
       preferences: Preference[];
     }
+  | { kind: 'places'; layer: PlaceLayer; near: string | null }
   | { kind: 'question'; text: string };
+
+/** Capas del Ayuntamiento por las que se puede preguntar al asistente. */
+export type PlaceLayer = 'aseos' | 'aparcamiento-pmr';
+export const PLACE_LAYERS: PlaceLayer[] = ['aseos', 'aparcamiento-pmr'];
 
 export interface ExplainInput {
   profileName: string;
   distanceM: number;
   durationS: number;
   steps: { instruction: string; distanceM: number }[];
-  nearbyReports: { typeName: string; description: string }[];
-  fallbackWarnings: string[];
+  /** Es la ruta alternativa (no cumple todo el perfil). Sus problemas y los avisos cercanos los muestra la web aparte. */
+  fallback: boolean;
 }
 
 /** Proveedor de IA intercambiable. Toda función lanza AiUnavailableError si la IA no está disponible. */

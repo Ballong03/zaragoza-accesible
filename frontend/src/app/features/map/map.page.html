@@ -1,11 +1,4 @@
 <div class="za-map-stage" [class.za-map-stage--ruta]="routeView() && !!shownResult()">
-  <div class="za-map-stage__map">
-    <app-map-view [route]="shownResult()" [from]="from()" [to]="to()" [pickMode]="pickMode()" [reports]="mapReports()" [focus]="focus()"
-                  [officialFeatures]="official()" [officialWorks]="mapWorks()" [flyTo]="flyTo()"
-                  [canSave]="!!auth.user()" (pointAction)="onPointAction($event)"
-                  (picked)="onPicked($event)" (centerChanged)="mapCenter.set($event)" />
-  </div>
-
   <section class="za-map-panel za-float" aria-labelledby="titulo-mapa">
     <h1 #panelTitle id="titulo-mapa" class="za-map-panel__title" tabindex="-1">¿A dónde vas?</h1>
     <p class="za-map-panel__sub">Rutas que evitan obras, escaleras y ascensores averiados.</p>
@@ -23,14 +16,14 @@
         <div class="za-trip">
           <div class="za-trip__stop">
             <span class="za-trip__mark za-trip__mark--origen" aria-hidden="true"></span>
-            <app-place-autocomplete label="Origen" inputId="origen" [showSaved]="true" [(value)]="from" />
+            <app-place-autocomplete label="Origen" inputId="origen" [showSaved]="true" [(value)]="from" (typed)="clearMissingError()" />
           </div>
           <div class="za-trip__stop">
             <svg class="za-trip__mark za-trip__mark--destino" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M12 2c-4 0-7 3-7 7 0 5.3 7 13 7 13s7-7.7 7-13c0-4-3-7-7-7z" />
               <circle cx="12" cy="9" r="2.6" fill="#fff" />
             </svg>
-            <app-place-autocomplete label="Destino" inputId="destino" [showSaved]="true" [(value)]="to" />
+            <app-place-autocomplete label="Destino" inputId="destino" [showSaved]="true" [(value)]="to" (typed)="clearMissingError()" />
           </div>
           <button type="button" class="za-trip__swap" aria-label="Intercambiar origen y destino" title="Intercambiar origen y destino"
                   (click)="swap()">
@@ -103,6 +96,14 @@
     }
   </section>
 
+  <!-- El mapa va después del panel en el orden de lectura y de tabulación; en el móvil se ve encima (CSS). -->
+  <div class="za-map-stage__map">
+    <app-map-view [route]="shownResult()" [from]="from()" [to]="to()" [pickMode]="pickMode()" [reports]="mapReports()" [focus]="focus()"
+                  [officialFeatures]="official()" [officialWorks]="mapWorks()" [flyTo]="flyTo()"
+                  [canSave]="!!auth.user()" (pointAction)="onPointAction($event)"
+                  (picked)="onPicked($event)" (centerChanged)="mapCenter.set($event)" />
+  </div>
+
   <!-- Asistente: botón flotante abajo a la derecha y ventana de chat. -->
   <button #chatButton type="button" class="za-fab" aria-haspopup="dialog" aria-controls="chat-asistente"
           [attr.aria-expanded]="chatOpen()" (click)="openChat()">
@@ -128,7 +129,8 @@
       </button>
     </header>
     <div class="za-chat-window__body">
-      <app-assistant-chat [profileSlug]="profileSlug()" (routeReady)="showAssistantRoute($event)" (viewRoute)="viewAssistantRoute($event)" (replied)="onAssistantReplied()" />
+      <app-assistant-chat [profileSlug]="profileSlug()" (routeReady)="showAssistantRoute($event)" (viewRoute)="viewAssistantRoute($event)" (replied)="onAssistantReplied()"
+                          (showPlace)="showAssistantPlace($event)" />
     </div>
   </dialog>
 

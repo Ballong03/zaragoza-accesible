@@ -51,6 +51,27 @@
               <button type="button" class="btn btn-sm btn-outline-secondary" (click)="stop()">Detener</button>
             </div>
           }
+        } @else if (m.places; as pl) {
+          <p class="mb-1">{{ pl.intro }}</p>
+          @if (pl.items.length) {
+            <ul class="list-unstyled mb-2 za-chat__places">
+              @for (p of pl.items; track $index) {
+                <li>
+                  <p class="fw-bold mb-0">{{ p.title }} <span class="fw-normal">· a {{ formatDistance(p.distanceM) }}</span></p>
+                  @if (p.address && p.address !== p.title) { <p class="mb-0">{{ p.address }}</p> }
+                  @if (p.details) { <p class="small mb-1">{{ p.details }}</p> }
+                  <button type="button" class="btn btn-sm btn-outline-primary"
+                          [attr.aria-label]="'Ver en el mapa: ' + p.title" (click)="showPlace.emit({ lon: p.lon, lat: p.lat, title: p.title })">Ver en el mapa</button>
+                </li>
+              }
+            </ul>
+          }
+          @if (canSpeak) {
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="listen(m.text)">Escuchar</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="stop()">Detener</button>
+            </div>
+          }
         } @else {
           <p class="mb-0">{{ m.text }}</p>
         }

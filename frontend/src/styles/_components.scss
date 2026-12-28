@@ -658,3 +658,13 @@
   background: var(--za-cierzo);
   font-weight: 600;
 }
+
+// «¿Has olvidado tu contraseña?» en el acceso: un desplegable con zona de toque cómoda.
+.za-forgot > summary {
+  display: list-item; // conserva el triángulo
+  width: fit-content;
+  padding-block: 0.6rem;
+  color: var(--za-ebro);
+  text-decoration: underline;
+  cursor: pointer;
+}

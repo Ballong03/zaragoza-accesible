@@ -28,12 +28,12 @@ function render(result: RouteResult) {
 }
 
 describe('formato', () => {
-  it('formatea 850 m / 1234 m como "850 m" / "1,2 km" y la duración en minutos', () => {
-    expect(formatDistance(850)).toBe('850 m');
-    expect(formatDistance(1234)).toBe('1,2 km');
-    expect(formatDuration(20)).toBe('1 min');
-    expect(formatDuration(720)).toBe('12 min');
-    expect(formatDuration(3900)).toBe('1 h 5 min');
+  it('formatea 850\u00a0m / 1234\u00a0m como "850\u00a0m" / "1,2\u00a0km" y la duración en minutos', () => {
+    expect(formatDistance(850)).toBe('850\u00a0m');
+    expect(formatDistance(1234)).toBe('1,2\u00a0km');
+    expect(formatDuration(20)).toBe('1\u00a0min');
+    expect(formatDuration(720)).toBe('12\u00a0min');
+    expect(formatDuration(3900)).toBe('1\u00a0h 5\u00a0min');
   });
 });
 
@@ -43,8 +43,8 @@ describe('RouteResultPanel', () => {
     const h2 = el.querySelector('h2')!;
     expect(h2.textContent).toContain('Tu ruta');
     expect(h2.getAttribute('tabindex')).toBe('-1');
-    expect(el.textContent).toContain('958 m');
-    expect(el.textContent).toContain('12 min');
+    expect(el.textContent).toContain('958\u00a0m');
+    expect(el.textContent).toContain('12\u00a0min');
   });
 
   it('status ok no muestra ninguna alerta', () => {
@@ -56,8 +56,8 @@ describe('RouteResultPanel', () => {
       ...base,
       status: 'fallback',
       warnings: [
-        { kind: 'steps', distanceM: 19, message: 'La ruta incluye escaleras (≈ 19 m).' },
-        { kind: 'steep', distanceM: 201, message: 'La ruta tiene tramos con más pendiente de la que indicaste (≈ 201 m).' },
+        { kind: 'steps', distanceM: 19, message: 'La ruta incluye escaleras (≈ 19\u00a0m).' },
+        { kind: 'steep', distanceM: 201, message: 'La ruta tiene tramos con más pendiente de la que indicaste (≈ 201\u00a0m).' },
       ],
     });
     const alert = el.querySelector('[role="alert"]')!;
@@ -65,8 +65,8 @@ describe('RouteResultPanel', () => {
       'No hemos encontrado una ruta que cumpla tu perfil. Esta es la alternativa menos exigente; revisa estos problemas:',
     );
     expect([...alert.querySelectorAll('li')].map((li) => li.textContent?.trim())).toEqual([
-      'La ruta incluye escaleras (≈ 19 m).',
-      'La ruta tiene tramos con más pendiente de la que indicaste (≈ 201 m).',
+      'La ruta incluye escaleras (≈ 19\u00a0m).',
+      'La ruta tiene tramos con más pendiente de la que indicaste (≈ 201\u00a0m).',
     ]);
   });
 
@@ -75,7 +75,7 @@ describe('RouteResultPanel', () => {
     const items = [...el.querySelectorAll('ol li')];
     expect(items).toHaveLength(2);
     expect(items[1]!.textContent).toContain('Gira a la derecha en Calle Coso');
-    expect(items[1]!.textContent).toContain('838 m');
+    expect(items[1]!.textContent).toContain('838\u00a0m');
     expect(el.textContent).toContain(base.dataNotice);
     expect(el.textContent).toContain('Un 20 % del recorrido no tiene datos de superficie.');
     expect(render({ ...base, unknownSurfacePct: 0 }).textContent).not.toContain('datos de superficie');
@@ -101,8 +101,8 @@ describe('RouteResultPanel', () => {
 
   it('muestra la duración destacada en .za-route-duration y la distancia al lado', () => {
     const el = render(base);
-    expect(el.querySelector('.za-route-duration')?.textContent?.trim()).toBe('12 min');
-    expect(el.querySelector('.za-route-distance')?.textContent).toContain('958 m');
+    expect(el.querySelector('.za-route-duration')?.textContent?.trim()).toBe('12\u00a0min');
+    expect(el.querySelector('.za-route-distance')?.textContent).toContain('958\u00a0m');
   });
 
   it('el número de avisos cerca va en una .za-pill--ladrillo sin emoticonos', () => {

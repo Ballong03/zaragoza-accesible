@@ -65,7 +65,7 @@ describe('OfficialLayersPanel', () => {
   it('muestra las dos casillas apagadas con nombre, número y fecha de copia', async () => {
     setup(all);
     const { el } = await render();
-    expect(el.querySelector('summary')?.textContent).toContain('Datos del Ayuntamiento');
+    expect(el.querySelector('summary')?.textContent).toContain('Mostrar en el mapa: aseos, plazas PMR y obras');
     for (const [slug, text] of [['aparcamiento-pmr', 'Aparcamiento PMR (1236)'], ['aseos', 'Aseos públicos (49)']]) {
       const box = el.querySelector<HTMLInputElement>(`#capa-${slug}`)!;
       expect(box.type).toBe('checkbox');

@@ -108,3 +108,11 @@
   min-height: 44px;
   font-size: 0.85rem;
 }
+
+.za-chat__places > li {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--za-linea);
+  &:last-child {
+    border-bottom: 0;
+  }
+}

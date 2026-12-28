@@ -47,7 +47,7 @@ async function mockOfficial(page: Page) {
   });
 }
 async function openControl(page: Page) {
-  await page.getByText('Datos del Ayuntamiento', { exact: true }).click();
+  await page.getByText('Mostrar en el mapa: aseos, plazas PMR y obras', { exact: true }).click();
 }
 const markers = (page: Page, slug: string) => page.locator(`.za-official-marker--${slug}`);
 
